@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1900 1430" width="1900" height="1430" font-family="Helvetica, Arial, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+<title>MediTrust all features on Sethu</title>
+<defs><marker id="aB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#185FA5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="aP" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#B0485A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="aG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#666" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="aT" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#0F6E56" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect width="1900" height="1430" fill="#FFFFFF"/>
+<text x="950" y="52" text-anchor="middle" font-size="36" font-weight="bold" fill="#1F1F1F">MediTrust: every actor, credential and feature on one shared registry</text>
+<text x="950" y="84" text-anchor="middle" font-size="16" fill="#555">The Government issues the licences and the ABHA card. Doctor, Pharmacy and Manufacturer then issue their own credentials. Sethu is the shared registry every check reads.</text>
+
+<line x1="1310" y1="330" x2="592" y2="330" stroke="#B0485A" stroke-width="2" marker-end="url(#aP)"/>
+<line x1="230" y1="612" x2="230" y2="868" stroke="#B0485A" stroke-width="2" marker-start="url(#aP)" marker-end="url(#aP)"/>
+<line x1="1400" y1="612" x2="1400" y2="868" stroke="#B0485A" stroke-width="2" marker-end="url(#aP)"/>
+<line x1="592" y1="935" x2="1308" y2="935" stroke="#B0485A" stroke-width="2" marker-start="url(#aP)" marker-end="url(#aP)"/>
+<line x1="592" y1="590" x2="1308" y2="890" stroke="#B0485A" stroke-width="2" marker-start="url(#aP)" marker-end="url(#aP)"/>
+<line x1="1308" y1="590" x2="592" y2="890" stroke="#B0485A" stroke-width="2" marker-end="url(#aP)"/>
+<line x1="420" y1="612" x2="420" y2="868" stroke="#0F6E56" stroke-width="2.2" marker-end="url(#aT)"/>
+<line x1="1600" y1="612" x2="1600" y2="868" stroke="#0F6E56" stroke-width="2.2" marker-end="url(#aT)"/>
+<line x1="1308" y1="990" x2="592" y2="990" stroke="#0F6E56" stroke-width="2.2" marker-end="url(#aT)"/>
+<line x1="850" y1="190" x2="340" y2="247" fill="none" stroke="#185FA5" stroke-width="2.2" marker-end="url(#aB)"/>
+<line x1="1050" y1="190" x2="1560" y2="247" fill="none" stroke="#185FA5" stroke-width="2.2" marker-end="url(#aB)"/>
+<path d="M800 150 H36 V1060 H68" fill="none" stroke="#185FA5" stroke-width="2.2" marker-end="url(#aB)" stroke-linejoin="round"/>
+<path d="M1100 150 H1864 V1060 H1832" fill="none" stroke="#185FA5" stroke-width="2.2" marker-end="url(#aB)" stroke-linejoin="round"/>
+<line x1="950" y1="190" x2="950" y2="638" stroke="#666" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#aG)"/>
+<text x="600" y="203" text-anchor="middle" font-size="13" fill="#185FA5">issues licence</text>
+<text x="1300" y="203" text-anchor="middle" font-size="13" fill="#185FA5">issues licence</text>
+<text transform="rotate(-90 20 620)" x="20" y="620" text-anchor="middle" font-size="13" fill="#185FA5">issues ABHA card</text>
+<text transform="rotate(90 1880 620)" x="1880" y="620" text-anchor="middle" font-size="13" fill="#185FA5">issues licence</text>
+<text x="962" y="262" text-anchor="start" font-size="12" fill="#555">registers issuer DIDs</text>
+<text x="962" y="278" text-anchor="start" font-size="12" fill="#555">and schemas</text>
+<text x="770" y="320" text-anchor="middle" font-size="12" fill="#B0485A">licence + batch maker shown</text>
+<text x="242" y="732" text-anchor="start" font-size="12" fill="#B0485A">licence check;</text>
+<text x="242" y="748" text-anchor="start" font-size="12" fill="#B0485A">history shared (consent)</text>
+<text x="432" y="740" text-anchor="start" font-size="12" fill="#0F6E56">prescription + bill</text>
+<text x="1412" y="740" text-anchor="start" font-size="12" fill="#B0485A">licence shown</text>
+<text x="1612" y="732" text-anchor="start" font-size="12" fill="#0F6E56">batch, supply authorisation,</text>
+<text x="1612" y="748" text-anchor="start" font-size="12" fill="#0F6E56">lab certificate</text>
+<text x="950" y="925" text-anchor="middle" font-size="12" fill="#B0485A">shows prescription · checks licence both ways</text>
+<text x="950" y="1010" text-anchor="middle" font-size="12" fill="#0F6E56">receipt with batch numbers</text>
+<rect x="800" y="110" width="300" height="80" rx="16" fill="#E6F1FB" stroke="#185FA5" stroke-width="1.8"/>
+<text x="950" y="146" text-anchor="middle" font-size="24" font-weight="bold" fill="#0C447C">GOVERNMENT</text>
+<text x="950" y="170" text-anchor="middle" font-size="13" fill="#185FA5">ISSUER · root of trust</text>
+<rect x="760" y="640" width="380" height="200" rx="26" fill="#EEF2F6" stroke="#333" stroke-width="2.2"/>
+<text x="950" y="690" text-anchor="middle" font-size="36" font-weight="bold" fill="#1F1F1F">SETHU</text>
+<text x="950" y="716" text-anchor="middle" font-size="17" fill="#333">shared registry</text>
+<text x="950" y="752" text-anchor="middle" font-size="14" fill="#444">DIDs and public keys</text>
+<text x="950" y="773" text-anchor="middle" font-size="14" fill="#444">schemas and approved issuers</text>
+<text x="950" y="794" text-anchor="middle" font-size="14" fill="#444">revoke · suspend · valid_until</text>
+<text x="950" y="822" text-anchor="middle" font-size="12" font-style="italic" fill="#777">no personal data stored</text>
+<rect x="790" y="852" width="320" height="30" rx="10" fill="#F4F4F4" stroke="#888" stroke-dasharray="5 4"/>
+<text x="950" y="872" text-anchor="middle" font-size="12" fill="#555">App backend: hashes, counters, stock, prices</text>
+<rect x="70" y="250" width="520" height="360" rx="18" fill="#FBE4E6" stroke="#B0485A" stroke-width="2"/>
+<text x="330" y="288" text-anchor="middle" font-size="26" font-weight="bold" fill="#6B1F2E">Doctor (via hospital app)</text>
+<text x="330" y="310" text-anchor="middle" font-size="12" font-weight="bold" fill="#8A3344">HOLDER + VERIFIER + ISSUER</text>
+<text x="94" y="340" font-size="14" fill="#6B1F2E"><tspan font-weight="bold">Holds:</tspan> Doctor licence</text>
+<text x="94" y="361" font-size="14" fill="#6B1F2E"><tspan font-weight="bold">Issues:</tspan> Prescription, Bill</text>
+<text x="94" y="382" font-size="14" fill="#6B1F2E"><tspan font-weight="bold">Verifies:</tspan> Patient, Pharmacy, Manufacturer</text>
+<line x1="94" y1="398" x2="566" y2="398" stroke="#B0485A" stroke-opacity="0.5"/>
+<circle cx="100" cy="420" r="5" fill="#185FA5"/>
+<text x="116" y="424" font-size="13.5" fill="#2A2A2A">Licence checked live before every prescription</text>
+<circle cx="100" cy="439" r="5" fill="#8A8A8A"/>
+<text x="116" y="443" font-size="13.5" fill="#2A2A2A">Passkey (fingerprint or face) signs each prescription</text>
+<circle cx="100" cy="458" r="5" fill="#185FA5"/>
+<text x="116" y="462" font-size="13.5" fill="#2A2A2A">Live licence QR, refreshes every 30 seconds</text>
+<circle cx="100" cy="477" r="5" fill="#185FA5"/>
+<text x="116" y="481" font-size="13.5" fill="#2A2A2A">See patient history and diagnosis codes, with consent</text>
+<circle cx="100" cy="496" r="5" fill="#8A8A8A"/>
+<text x="116" y="500" font-size="13.5" fill="#2A2A2A">Interaction check from the patient's other medicines</text>
+<circle cx="100" cy="515" r="5" fill="#8A8A8A"/>
+<text x="116" y="519" font-size="13.5" fill="#2A2A2A">Child-dose prompt: age band and weight required</text>
+<circle cx="100" cy="534" r="5" fill="#185FA5"/>
+<text x="116" y="538" font-size="13.5" fill="#2A2A2A">Warning if a prescribed batch or brand is recalled</text>
+<circle cx="100" cy="553" r="5" fill="#185FA5"/>
+<text x="116" y="557" font-size="13.5" fill="#2A2A2A">Cancel (revoke) or pause (suspend) a prescription</text>
+<circle cx="100" cy="572" r="5" fill="#8A8A8A"/>
+<text x="116" y="576" font-size="13.5" fill="#2A2A2A">Follow-up view: bought vs still pending</text>
+<circle cx="100" cy="591" r="5" fill="#185FA5"/>
+<text x="116" y="595" font-size="13.5" fill="#2A2A2A">Generic-allowed flag on the prescription</text>
+<rect x="1310" y="250" width="520" height="360" rx="18" fill="#FAEEDA" stroke="#BA7517" stroke-width="2"/>
+<text x="1570" y="288" text-anchor="middle" font-size="26" font-weight="bold" fill="#633806">Manufacturer</text>
+<text x="1570" y="310" text-anchor="middle" font-size="12" font-weight="bold" fill="#854F0B">ISSUER + HOLDER · does not verify patients</text>
+<text x="1334" y="340" font-size="14" fill="#633806"><tspan font-weight="bold">Holds:</tspan> Manufacturing licence</text>
+<text x="1334" y="361" font-size="14" fill="#633806"><tspan font-weight="bold">Issues:</tspan> Batch, Supply authorisation, Lab certificate</text>
+<text x="1334" y="382" font-size="14" fill="#633806"><tspan font-weight="bold">Verified by:</tspan> Patient, Doctor, Pharmacy</text>
+<line x1="1334" y1="398" x2="1806" y2="398" stroke="#BA7517" stroke-opacity="0.5"/>
+<circle cx="1340" cy="420" r="5" fill="#185FA5"/>
+<text x="1356" y="424" font-size="13.5" fill="#2A2A2A">Batch credential: expiry as valid_until, pack serial proof</text>
+<circle cx="1340" cy="439" r="5" fill="#185FA5"/>
+<text x="1356" y="443" font-size="13.5" fill="#2A2A2A">Lab-test certificate per batch (e.g. toxin test)</text>
+<circle cx="1340" cy="458" r="5" fill="#185FA5"/>
+<text x="1356" y="462" font-size="13.5" fill="#2A2A2A">Recall a batch: revoke, plus a notice with the reason</text>
+<circle cx="1340" cy="477" r="5" fill="#185FA5"/>
+<text x="1356" y="481" font-size="13.5" fill="#2A2A2A">Supply authorisation per pharmacy: suspend or revoke</text>
+<circle cx="1340" cy="496" r="5" fill="#185FA5"/>
+<text x="1356" y="500" font-size="13.5" fill="#2A2A2A">Dispatch record to each pharmacy (asset transfer)</text>
+<circle cx="1340" cy="515" r="5" fill="#8A8A8A"/>
+<text x="1356" y="519" font-size="13.5" fill="#2A2A2A">Diversion watch: units shipped vs units verified sold</text>
+<circle cx="1340" cy="534" r="5" fill="#8A8A8A"/>
+<text x="1356" y="538" font-size="13.5" fill="#2A2A2A">Clone alerts: one serial scanned in many cities</text>
+<circle cx="1340" cy="553" r="5" fill="#8A8A8A"/>
+<text x="1356" y="557" font-size="13.5" fill="#2A2A2A">Recall reach: how many alerted, never who</text>
+<rect x="70" y="870" width="520" height="380" rx="18" fill="#FBE4E6" stroke="#B0485A" stroke-width="2"/>
+<text x="330" y="908" text-anchor="middle" font-size="26" font-weight="bold" fill="#6B1F2E">Patient</text>
+<text x="330" y="930" text-anchor="middle" font-size="12" font-weight="bold" fill="#8A3344">HOLDER + VERIFIER</text>
+<text x="94" y="960" font-size="14" fill="#6B1F2E"><tspan font-weight="bold">Holds:</tspan> ABHA card, prescription, bills, receipts</text>
+<text x="94" y="981" font-size="14" fill="#6B1F2E"><tspan font-weight="bold">Issues:</tspan> nothing</text>
+<text x="94" y="1002" font-size="14" fill="#6B1F2E"><tspan font-weight="bold">Verifies:</tspan> Doctor, Pharmacy, Manufacturer</text>
+<line x1="94" y1="1018" x2="566" y2="1018" stroke="#B0485A" stroke-opacity="0.5"/>
+<circle cx="100" cy="1040" r="5" fill="#185FA5"/>
+<text x="116" y="1044" font-size="13.5" fill="#2A2A2A">Check a doctor before the visit: licence, speciality, years</text>
+<circle cx="100" cy="1059" r="5" fill="#185FA5"/>
+<text x="116" y="1063" font-size="13.5" fill="#2A2A2A">Check a pharmacy licence before planning to buy</text>
+<circle cx="100" cy="1078" r="5" fill="#8A8A8A"/>
+<text x="116" y="1082" font-size="13.5" fill="#2A2A2A">See stock and price at each pharmacy</text>
+<circle cx="100" cy="1097" r="5" fill="#8A8A8A"/>
+<text x="116" y="1101" font-size="13.5" fill="#2A2A2A">Buy in parts: bought vs left to buy, finish anywhere</text>
+<circle cx="100" cy="1116" r="5" fill="#185FA5"/>
+<text x="116" y="1120" font-size="13.5" fill="#2A2A2A">Digital bill and receipt for every purchase, verify anytime</text>
+<circle cx="100" cy="1135" r="5" fill="#185FA5"/>
+<text x="116" y="1139" font-size="13.5" fill="#2A2A2A">Recall alert if a bought batch is revoked</text>
+<circle cx="100" cy="1154" r="5" fill="#185FA5"/>
+<text x="116" y="1158" font-size="13.5" fill="#2A2A2A">Choose what to show: phone, age, weight, GST</text>
+<rect x="1310" y="870" width="520" height="380" rx="18" fill="#FBE4E6" stroke="#B0485A" stroke-width="2"/>
+<text x="1570" y="908" text-anchor="middle" font-size="26" font-weight="bold" fill="#6B1F2E">Pharmacy</text>
+<text x="1570" y="930" text-anchor="middle" font-size="12" font-weight="bold" fill="#8A3344">HOLDER + VERIFIER + ISSUER</text>
+<text x="1334" y="960" font-size="14" fill="#6B1F2E"><tspan font-weight="bold">Holds:</tspan> Pharmacy licence, supply authorisation, batches</text>
+<text x="1334" y="981" font-size="14" fill="#6B1F2E"><tspan font-weight="bold">Issues:</tspan> Receipt</text>
+<text x="1334" y="1002" font-size="14" fill="#6B1F2E"><tspan font-weight="bold">Verifies:</tspan> Patient, Doctor, Manufacturer</text>
+<line x1="1334" y1="1018" x2="1806" y2="1018" stroke="#B0485A" stroke-opacity="0.5"/>
+<circle cx="1340" cy="1040" r="5" fill="#185FA5"/>
+<text x="1356" y="1044" font-size="13.5" fill="#2A2A2A">Verify without calling the hospital; diagnosis hidden</text>
+<circle cx="1340" cy="1059" r="5" fill="#8A8A8A"/>
+<text x="1356" y="1063" font-size="13.5" fill="#2A2A2A">Balance and partial fills (refill counter)</text>
+<circle cx="1340" cy="1078" r="5" fill="#185FA5"/>
+<text x="1356" y="1082" font-size="13.5" fill="#2A2A2A">Pack scan: block recalled or expired batches</text>
+<circle cx="1340" cy="1097" r="5" fill="#185FA5"/>
+<text x="1356" y="1101" font-size="13.5" fill="#2A2A2A">Signed receipt with batch numbers</text>
+<circle cx="1340" cy="1116" r="5" fill="#185FA5"/>
+<text x="1356" y="1120" font-size="13.5" fill="#2A2A2A">Return or correction: revoke own receipt</text>
+<circle cx="1340" cy="1135" r="5" fill="#8A8A8A"/>
+<text x="1356" y="1139" font-size="13.5" fill="#2A2A2A">Digital H1 register (hash-chained sales log)</text>
+<circle cx="1340" cy="1154" r="5" fill="#8A8A8A"/>
+<text x="1356" y="1158" font-size="13.5" fill="#2A2A2A">Stock and price listing for patients</text>
+<circle cx="1340" cy="1173" r="5" fill="#8A8A8A"/>
+<text x="1356" y="1177" font-size="13.5" fill="#2A2A2A">Expiry and recall quarantine list</text>
+<circle cx="1340" cy="1192" r="5" fill="#185FA5"/>
+<text x="1356" y="1196" font-size="13.5" fill="#2A2A2A">GST invoice: GSTIN and tax amount only</text>
+<circle cx="1340" cy="1211" r="5" fill="#185FA5"/>
+<text x="1356" y="1215" font-size="13.5" fill="#2A2A2A">Confirm supply authorisation before reordering</text>
+<line x1="60" y1="1300" x2="120" y2="1300" stroke="#185FA5" stroke-width="2.2" marker-end="url(#aB)"/><text x="132" y="1304" font-size="14" fill="#333">Government issues a credential</text>
+<line x1="420" y1="1300" x2="480" y2="1300" stroke="#0F6E56" stroke-width="2.2" marker-end="url(#aT)"/><text x="492" y="1304" font-size="14" fill="#333">an actor issues its own credential</text>
+<line x1="820" y1="1300" x2="880" y2="1300" stroke="#B0485A" stroke-width="2" marker-start="url(#aP)" marker-end="url(#aP)"/><text x="892" y="1304" font-size="14" fill="#333">shows only the fields the other side needs (nonce + audience); one head = one way</text>
+<line x1="1500" y1="1300" x2="1560" y2="1300" stroke="#666" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#aG)"/><text x="1572" y="1304" font-size="14" fill="#333">registers on Sethu</text>
+<circle cx="66" cy="1338" r="6" fill="#185FA5"/><text x="82" y="1343" font-size="14" fill="#333">feature runs on Sethu (credential, revocation, selective disclosure)</text>
+<circle cx="640" cy="1338" r="6" fill="#8A8A8A"/><text x="656" y="1343" font-size="14" fill="#333">feature runs in the app backend (Sethu holds no stock, prices or health data)</text>
+<text x="1330" y="1343" font-size="14" fill="#333">Diagonal arrows pass behind Sethu: every pair can verify</text>
+<text x="950" y="1386" text-anchor="middle" font-size="15" font-weight="bold" fill="#A32D2D">Every check reads Sethu: is the issuer approved, and is this credential still valid, suspended or revoked?</text>
+<text x="950" y="1412" text-anchor="middle" font-size="12" fill="#777">Revocation reasons travel in a separate notice credential. Demo uses made-up test data only.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYToxYmZmYjVmYS0yODA4LTQ5ZWUtYTU0ZS02OGNiMjAyMjRiZWMAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaFnWQ59PhrFoOixXPHw4ElIAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo0YjcwYzNhYS1lYWNhLTQxMjgtODEyOS05NGRkMjdmMWIxYmRscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoXpSUIU9NhbpTJHdIDyaQiQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggdfN5SPk+NYrSkbYL+ZRSFfWnZnlZ/XY6cKNkqtwBC8ekZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaGuOYOApHXO8QsBY/58KhIUAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIJkdTLuPdSGrqJ4PsxLo5MFf2PDVMm37mw+AbHqz1lPKZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GUE/Zmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjFiZmZiNWZhLTI4MDgtNDllZS1hNTRlLTY4Y2IyMDIyNGJlYy9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjJjNGU4YmUxLTE0NmMtNDBmNC05NGQ2LTUyYjIxZmQ5YTY0N3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCB183lI+T41itKRtgv5lFIV9admeVn9djpwo2Sq3AELx6JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg8KzFpvs81ujPD6c46n/2efC9XyA88/tha0g8+vlNGvWiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggcsgOLOUTQA8v8IyXgHIYIpwfnRIdB2HT/JiIddQjVT10Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQIiEPiwO/jMl4T8XPExcZoF1qPWTjTdi7lBojm8CsRzmiPj6bSuSp+KNOb3+OwQ/ZQjEDCHHX2kODdmQuhBP9dc=</c2pa:manifest></metadata></svg>
