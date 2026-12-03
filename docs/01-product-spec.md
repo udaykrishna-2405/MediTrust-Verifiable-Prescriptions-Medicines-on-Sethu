@@ -59,6 +59,8 @@ insurance APIs, native mobile apps, SMS fallback, drug-interaction checking, mul
 
 ## 4. Trust triangles
 
+![Six MediTrust trust triangles: issuer, holder, verifier and who revokes each credential](assets/trust-triangles.svg)
+
 | # | Triangle | Issuer | Holder | Verifier | Credential | Verifier sees | Stays hidden |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | T1 | Prescription | Hospital | Patient | Pharmacy | `Prescription` | Drug, strength, dose, quantity, hospital, prescriber, patient name, age band, weight | Diagnosis |

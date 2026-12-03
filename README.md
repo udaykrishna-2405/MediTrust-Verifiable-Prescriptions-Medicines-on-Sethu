@@ -49,7 +49,9 @@ modules in parallel. To avoid building the wrong thing:
 | [Open questions](docs/open-questions.md) | What we still need to confirm with the organisers |
 | [Decisions](docs/decisions/) | Architecture decision records (why we chose what we chose) |
 
-## The five trust triangles
+## The six trust triangles
+
+![Six MediTrust trust triangles: issuer, holder, verifier and who revokes each credential](docs/assets/trust-triangles.svg)
 
 | # | Issuer | Holder | Verifier | Credential |
 | --- | --- | --- | --- | --- |
