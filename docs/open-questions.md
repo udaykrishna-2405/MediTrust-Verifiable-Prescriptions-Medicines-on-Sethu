@@ -12,10 +12,9 @@
 | 6 | Can `/presentations/create` be called for a platform-held holder by our backend on the holder's behalf? | Presentation broker (M4) | Patient uses console-style flow via backend proxy | _open_ |
 | 7 | Will `/presentations/verify` accept an SD-JWT + KB-JWT built off-platform for a `did:key` holder? | v2 self-custody (M2) | Stay on v1 | _open_ |
 | 8 | Hackathon duration, judging criteria, deliverables, submission deadline | Scope of P3/P4 | Plan for 24 h build | _open_ |
-| 9 | Is `agent` a valid DID type in this sandbox (lecture yes, console shows Organization/Human)? | Stretch delegation | Use `human` type for the agent | _open_ |
 | 10 | Can we read a credential's revocation bit without a presentation (a status endpoint)? | Live status on the Doctor Identity QR page (M4, M3) | Status from our revocation log, labelled `statusSource: revocation_log`; "Confirm in person" gives a ledger-verified answer | _open_ |
-| 11 | Can a `did:sethu` DID document take an extra verification method (the doctor's passkey key), or can a doctor hold a `did:key`? | v2 doctor key custody (M4, M1) | v1: passkey bound in our DB + Setu-held DID key used only after a valid passkey assertion | _open_ |
-| 12 | Can we run a mock Health Regulator DID that issues `PractitionerLicence`, or does a regulator persona exist in the sandbox? | T7 (M5) | Our own seeded `Health_Regulator_TN`, labelled "Demo regulator" / `DEMO-SEED` | _open_ |
+| 11 | Can a `did:sethu` DID document take an extra verification method (the doctor's passkey key), or can a doctor hold a `did:key`? | v2 doctor key custody and DID proof (M4, M1) | v1: passkey bound in our DB; no DID proof | _open_ |
+| 12 | Can we run a mock Health Regulator DID that issues `PractitionerLicence` and `PharmacyLicence`, or does a regulator persona exist in the sandbox? | T1 and T2 (M5) | Our own seeded `Health_Regulator_TN`, labelled "Demo regulator" / `DEMO-SEED` | _open_ |
 | 13 | Policy: when a doctor's licence is suspended, are their earlier prescriptions still valid? | Dispense rules (M4, M3) | Our default: H1/X blocked, other drugs need a logged pharmacist review; confirm with a mentor or pharmacist | _open_ |
 
 ## Settled

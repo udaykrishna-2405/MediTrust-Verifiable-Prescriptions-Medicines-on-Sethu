@@ -1,28 +1,46 @@
 # 02 · Architecture
 
 **Phone apps hold the patient's data, a thin backend holds only hashes and counters, and Setu holds
-keys, schemas and revocation bits — the lecture's three-tier model.**
+DIDs, schemas, issuer approvals and revocation bits — the lecture's three-tier model. Four trust
+triangles share that one ledger.**
 
-## 1. Layers
+## 1. Trust triangles on Setu
+
+![Four MediTrust trust triangles around the Setu ledger](assets/trust-triangles.svg)
+
+| # | Issuer | Holder | Verifier | Credential | Who revokes |
+| --- | --- | --- | --- | --- | --- |
+| T1 | Government (demo regulator) | Doctor (own DID) | Hospital, pharmacy, patient | `PractitionerLicence` | Government |
+| T2 | Government (demo regulator) | Pharmacy | Patient vault | `PharmacyLicence` | Government |
+| T3 | Hospital (doctor approves with passkey) | Patient | Pharmacy | `Prescription` | Hospital |
+| T4 | Manufacturer | Batch DID | Patient, public, pharmacy | `MedicineBatch` | Manufacturer |
+
+- **Off Setu:** credentials travel issuer → holder → verifier. The credential itself (names, drugs)
+  never goes on the ledger.
+- **Writes to Setu:** each issuer registers its DID and schema and flips the revocation bit when it
+  revokes. The government also approves which DIDs may issue which schema.
+- **Reads from Setu:** each verifier checks the signature, issuer approval, revocation bit, nonce
+  and audience directly on Setu, without calling the issuer.
+
+## 2. Layers
 
 ```mermaid
 flowchart TB
   subgraph C["Clients · React + Vite PWAs"]
-    DOC["Doctor app (M1)<br/>own DID + passkey, authorise Rx, Doctor Identity QR, hospital bills"]
-    VAULT["Patient vault (M2)<br/>Tier 3 on phone: Rx, bills, receipts, recall alerts"]
-    PHARM["Pharmacy app (M3)<br/>request QR, verify, pack scan, receipts"]
-    PUB["Public verify (M3)<br/>scan pack / Doctor Identity / Prescription QR / claim check, no app"]
-    REG["Regulator view (M5)<br/>practitioner + pharmacy licences, recalls, alerts, stock vs sales"]
+    DOC["Doctor app (M1)<br/>own DID + passkey, approve Rx, Doctor Identity QR, prescriber list (admin)"]
+    VAULT["Patient vault (M2)<br/>Tier 3 on phone: Rx, dispense records, recall alerts"]
+    PHARM["Pharmacy app (M3)<br/>scan Rx QR, verify, pack scan, dispense"]
+    PUB["Public verify (M3)<br/>Doctor Identity / Prescription / pack QR, no app"]
+    REG["Regulator + manufacturer view (M5)<br/>doctor + pharmacy licences, batches, recalls, alerts"]
   end
   subgraph B["MediTrust backend (M4) · Node.js + Express"]
     AUTH[Auth: OTP, staff login, WebAuthn]
-    ISS[Issuance service]
-    DAZ[Doctor authorisation<br/>passkey + DID proof over content hash]
+    LIC[Licences T1 + T2]
+    RX[Prescriptions T3<br/>draft, passkey approval, issue]
     PRES[Presentation broker]
     VER[Verification service]
     REF[Refill counter]
-    BILL[Bills and receipts]
-    BATCH[Batch + Merkle service]
+    BATCH[Batches T4 + Merkle]
     RCL[Recall and clone watch]
     AUD[Audit log]
     SC[Setu client]
@@ -48,28 +66,31 @@ Rules that keep the architecture honest:
 
 1. **Only `services/backend` talks to Setu.** The Bearer token and API key never ship to a browser.
 2. **No raw patient health data in Postgres.** Prescriptions are tracked by `sha256(rx_id)`;
-   diagnoses, item lists and names live only inside credentials (vault) and encrypted IPFS files.
-   One short-lived exception: a prescription draft is held AES-GCM encrypted for at most 10 minutes
-   between the doctor's review and passkey authorisation, then deleted.
+   diagnoses and names live only inside credentials (vault) and encrypted IPFS files. One
+   short-lived exception: a prescription draft is held AES-GCM encrypted for at most 10 minutes
+   between the doctor's review and passkey approval, then deleted.
 3. **Every app talks to the backend only through `contracts/openapi.yaml`.**
 4. **QR codes carry small payloads** (request ids, pack proofs, a doctor DID, a prescription verify
    token), never full credentials, except the paper-fallback link.
-5. **The doctor authorises, the hospital issues.** No prescription is issued unless the doctor's
-   passkey (bound to the doctor's own DID) and the doctor's DID proof both sign its content hash, and
-   the doctor's `PractitionerLicence` and `DoctorAffiliation` are both active (decision 008).
+5. **Whoever can vouch for a fact issues it** (decision 009). The government licenses doctors and
+   pharmacies, the hospital issues prescriptions, the manufacturer issues batches. Only the issuer
+   revokes.
+6. **The doctor approves, the hospital issues.** No prescription is issued unless the doctor's
+   passkey (bound to the doctor's own DID) signed its content hash, the doctor's licence is active,
+   and the doctor is on the hospital's prescriber list (decision 008).
 
-## 2. Storage tiers
+## 3. Storage tiers
 
 | Tier | Where | Holds | Never holds |
 | --- | --- | --- | --- |
 | 1 | Setu ledger | DIDs, public keys, schemas, issuer approvals, credential hashes, revocation bits | Any PII |
-| 2 | IPFS (Kubo locally / Pinata) | AES-256-GCM encrypted: prescription PDFs, bill PDFs, doctor photos, batch serial manifests | Plaintext anything |
-| 3a | Patient vault (IndexedDB on phone) | Credentials (SD-JWT strings), decoded claims, receipts, profile, IPFS keys | — |
-| 3b | Backend Postgres/Redis | Hashes, counters, request state, licence status cache, audit chain, scan events | Diagnoses, names, item lists |
+| 2 | IPFS (Kubo locally / Pinata) | AES-256-GCM encrypted: prescription PDFs, doctor photos, batch serial manifests | Plaintext anything |
+| 3a | Patient vault (IndexedDB on phone) | Prescriptions (SD-JWT strings), decoded claims, dispense records, profile, IPFS keys | — |
+| 3b | Backend Postgres/Redis | Hashes, counters, request state, licence status cache, prescriber lists, audit chain, scan events | Diagnoses, names, item lists |
 
-## 3. Key sequences
+## 4. Key sequences
 
-### F1 · Prescribe (doctor authorises, hospital issues)
+### F1 · Prescribe (doctor approves, hospital issues)
 
 ```mermaid
 sequenceDiagram
@@ -80,19 +101,16 @@ sequenceDiagram
   participant I as IPFS
   participant V as Patient vault
   D->>B: POST /api/prescriptions/drafts {patientDid, patient, drug}
-  B->>B: gate: doctor DID has active PractitionerLicence + active DoctorAffiliation (prescribing_rights = yes)
+  B->>B: gate: doctor's T1 licence active + doctor on hospital prescriber list
   B->>B: fix issued_at + random salt, content_hash = sha256(canonical content)
   B-->>D: {draftId, contentHash, summary, webauthnOptions(challenge = contentHash)}
   D->>D: doctor reviews summary, navigator.credentials.get() (fingerprint)
   D->>B: POST /api/prescriptions {draftId, passkeyAssertion}
   B->>B: verify assertion: challenge == contentHash, passkey bound to doctor DID, counter ok
-  B->>S: POST /presentations/create {holder: doctor DID, PractitionerLicence, nonce: contentHash, audience: hospital DID}
-  B->>S: POST /presentations/verify {same nonce + audience}
-  S-->>B: Pass (signature, not revoked)
-  B->>B: insert doctor_authorisations(assertion, did_proof, content_hash)
+  B->>B: insert doctor_authorisations(assertion, content_hash)
   B->>I: upload AES-GCM encrypted PDF
   I-->>B: CID
-  B->>S: POST /credentials/issue {issuerDid: hospital, holderDid: patient, mt-rx-v1, claims + prescriber_did + content_hash + doctor_authz_id}
+  B->>S: POST /credentials/issue {issuerDid: City_Hospital, holderDid: patient, mt-rx-v1, claims + prescriber_did + content_hash + doctor_authz_id}
   S-->>B: credential (SD-JWT) + credential id
   B->>B: insert prescriptions(rx_id_hash, verify_token_hash, quantity_left, ...), delete draft
   B-->>D: 201 {rxId, credentialId, rxQr, verifyUrl}
@@ -117,47 +135,46 @@ sequenceDiagram
     B-->>P: {requestId, nonce, audienceDid, qr}
     V->>V: scan QR, decode mt:req
   end
-  V->>B: GET /api/presentation-requests/{id} (public info + verifier licence check)
-  V->>V: consent screen (what will be shared)
+  V->>B: GET /api/presentation-requests/{id} (verifier + its T2 licence status)
+  V->>V: consent screen (what will be shared; diagnosis hidden)
   V->>B: POST /api/presentation-requests/{id}/respond {credentialId, disclose[]}
   B->>S: POST /presentations/create {credential, disclose, audience, nonce}
   B->>S: POST /presentations/verify {presentation, nonce, audience}
   S-->>B: Pass / Fail
-  B->>B: MediTrust rules: refill left? schedule? expiry?
-  B->>B: doctor authorisation: passkey + DID proof over this credential's content_hash
-  B->>S: prescriber licence still active? (status / revocation log)
+  B->>B: MediTrust rules: refill left? schedule? expiry? doctor passkey over content_hash?
+  B->>S: prescriber's T1 licence still active? (status / revocation log)
   P->>B: GET /api/presentation-requests/{id} (poll every 1 s)
   B-->>P: {status: verified, disclosed claims, checks[]}
-  P->>B: POST /api/packs/verify (each pack)
-  P->>B: POST /api/dispenses {requestId, quantity, packs[]}
-  B->>B: decrement refill counter, audit entry, pack_sales
+  P->>B: POST /api/packs/verify (each pack, T4)
+  P->>B: POST /api/dispenses {requestId, quantity, lineItems}
+  B->>B: decrement refill counter, pack_sales, audit entry
   alt quantity_left == 0
     B->>S: revoke prescription credential (bit 0 -> 1)
   end
-  B->>S: POST /credentials/issue (MedicalBill receipt to patient)
-  B-->>P: {remaining, receiptCredentialId}
+  B->>B: dispense record (pharmacy, batch nos, time, hash) -> vault outbox
+  B-->>P: {quantityLeft, rxRevoked, batchNos}
 ```
 
-### F5 · Recall
+### F4 · Recall
 
 ```mermaid
 sequenceDiagram
   autonumber
-  participant R as Regulator view
+  participant M as Manufacturer view
   participant B as Backend
   participant S as Setu
   participant V as Patient vault
   participant P as Pharmacy app
-  R->>B: POST /api/recalls {batchNo, reason, severity}
+  M->>B: POST /api/recalls {batchNo, reasonCode, reasonText, severity}
   B->>S: revoke MedicineBatch credential (bit 0 -> 1)
-  B->>B: recalls table + audit entry
+  B->>B: recalls + revocation log + audit entry
   V->>B: GET /api/recalls?since=... (on open + every 60 s)
-  V->>V: match batchNos in local receipts -> alert
+  V->>V: match batch nos in local dispense records -> alert
   P->>B: POST /api/packs/verify (that batch)
   B-->>P: {result: recalled}
 ```
 
-### F6 · Scan Before You Consult (permanent Doctor Identity QR)
+### F5 · Scan Before You Consult (Doctor Identity QR)
 
 ```mermaid
 sequenceDiagram
@@ -168,20 +185,20 @@ sequenceDiagram
   participant D as Doctor app
   W->>W: scan permanent QR mt:doc {did} (/d/<payload>)
   W->>B: GET /api/doctors/{doctorDid}
-  B->>S: licence + affiliation status (revocation bits, or our revocation log)
-  B-->>W: licence (Demo regulator), affiliations, status, photo
-  W->>W: amber "Licence valid — compare the photo" + button Confirm in person
+  B->>S: T1 licence revocation status (or our revocation log)
+  B-->>W: licence (Demo regulator), status, photo
+  W->>W: amber "Licence valid — compare the photo" + Confirm in person
   W->>B: POST /api/doctor-checks {doctorDid}
   B-->>W: {checkId, matchCode}
   D->>B: GET /api/doctor-checks (poll) -> pending check + matchCode
   D->>D: doctor sees match code, approves with passkey
   D->>B: POST /api/doctor-checks/{checkId}/respond {allow, passkeyAssertion}
-  B->>S: presentations/create + verify (PractitionerLicence + DoctorAffiliation, audience = public verifier, nonce)
+  B->>S: presentations/create + verify (PractitionerLicence, audience = public verifier, nonce)
   W->>B: GET /api/doctor-checks/{checkId} (poll)
-  B-->>W: {status: verified, doctor: licence + affiliations}
+  B-->>W: {status: verified, doctor}
 ```
 
-### F9 · Verify a prescription (Prescription Verification QR)
+### F6 · Verify a prescription (Prescription QR)
 
 ```mermaid
 sequenceDiagram
@@ -192,29 +209,30 @@ sequenceDiagram
   W->>W: scan mt:rx {t} (/r/<payload>)
   W->>B: GET /api/rx-verify/{token}
   B->>B: sha256(token) -> prescription row (no claims stored)
-  B->>B: re-check stored doctor authorisation (passkey sig + DID proof nonce == content_hash)
-  B->>S: revocation bit of the Prescription; prescriber licence status
-  B-->>W: outcome, hospital, prescriber + licence status, authorisation ✓, dispensing status
+  B->>B: re-check stored passkey signature over content_hash
+  B->>S: revocation bit of the Prescription; prescriber's T1 licence status
+  B-->>W: outcome, hospital, prescriber + licence status, passkey ✓, dispensing status
 ```
 
-## 4. Component responsibilities
+## 5. Component responsibilities
 
 | Component | Owner | Responsibilities |
 | --- | --- | --- |
-| Auth | M4 | Phone OTP (mocked in demo), staff login, WebAuthn registration/assertion, session tokens |
-| Issuance service | M4 | Licence + affiliation gate, IPFS upload, Setu issue for Rx, practitioner and pharmacy licences, affiliations, stockists, batches, bills |
-| Doctor authorisation | M4 | Drafts and content hash, passkey assertion bound to the doctor DID, DID proof (presentation with nonce = content hash), stored authorisation, re-check at dispense and on the Prescription QR |
-| Doctor identity | M4 | Public profile behind the Doctor Identity QR, live checks with match code |
-| Revocation service | M4 | Issuer-only revocation (docs/11), reason log, banned-formulation list, review queue, evidence-pack validation |
-| Presentation broker | M4 | Create requests (nonce, audience), accept vault responses, call Setu create + verify |
-| Verification service | M4 | Setu verify + MediTrust rules (refills, schedule, verifier licence, recall, doctor authorisation, prescriber licence) |
+| Auth | M4 | Phone OTP (mocked in demo), staff login, WebAuthn registration bound to the doctor DID, session tokens |
+| Licences (T1, T2) | M4 | Regulator issues and revokes doctor and pharmacy licences; status cache; alerts hospitals when a listed doctor is suspended |
+| Prescriber list | M4 | Hospital adds a doctor DID only with an active T1 licence; removal stops new prescriptions |
+| Prescriptions (T3) | M4 | Drafts and content hash, passkey approval, IPFS upload, Setu issue, Prescription QR tokens, public `rx-verify` |
+| Presentation broker | M4 | Create requests (nonce, audience), vault inbox routing, call Setu create + verify |
+| Verification service | M4 | Setu verify + MediTrust rules (refills, schedule, pharmacy licence, doctor passkey, prescriber licence) |
 | Refill counter | M4 | Atomic decrement on `rx_id_hash`, revoke at zero |
-| Batch + Merkle | M4 | Build Merkle tree of serials, manifest to IPFS, issue batch credential, pack proofs |
-| Recall and clone watch | M4 | Revoke batches, recall feed, scan-count + distance anomaly flags |
-| Audit log | M4 | Hash-chained events for dispenses, recalls, suspensions |
+| Batches (T4) + Merkle | M4 | Merkle tree of serials, manifest to IPFS, batch DID + credential, pack proofs |
+| Recall and clone watch | M4 | Manufacturer revokes its batches, recall feed, scan-count + distance clone flags |
+| Revocation log | M4 | Issuer-only revocation (docs/11), reason codes and text off-chain |
+| Doctor identity | M4 | Public profile behind the Doctor Identity QR, live checks with match code |
+| Audit log | M4 | Hash-chained events for dispenses, revocations, licence and prescriber changes |
 | Setu client | M4 | Typed wrapper for sandbox REST (see `docs/03`) |
 
-## 5. Deployment (demo)
+## 6. Deployment (demo)
 
 - `docker compose up` runs Postgres 16, Redis 7, IPFS Kubo.
 - Backend on Render (or a laptop with a tunnel such as `cloudflared` for phone access over HTTPS —

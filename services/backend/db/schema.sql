@@ -1,9 +1,10 @@
 -- MediTrust backend schema (Tier 3b). No diagnoses, item lists, patient names or plaintext phones.
 -- Owner: M4. Loaded automatically by docker compose on first start.
+-- Four trust triangles (decision 009): doctor licence, pharmacy licence, prescription, medicine batch.
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
-CREATE TYPE user_role AS ENUM ('doctor','hospital_admin','pharmacist','insurer','regulator','manufacturer');
+CREATE TYPE user_role AS ENUM ('doctor','hospital_admin','pharmacist','regulator','manufacturer');
 
 CREATE TABLE users (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -36,11 +37,12 @@ CREATE TABLE webauthn_credentials (
   created_at    timestamptz NOT NULL DEFAULT now()
 );
 
--- Credentials waiting for the vault; deleted on ack, swept after 7 days.
+-- Credentials and dispense records waiting for the vault; deleted on ack, swept after 7 days.
 CREATE TABLE vault_outbox (
-  credential_id     text PRIMARY KEY,
+  credential_id     text PRIMARY KEY,    -- credential id, or 'dispense:<dispense id>'
+  kind              text NOT NULL DEFAULT 'credential',  -- credential|dispense_record
   patient_did       text NOT NULL,
-  payload_encrypted bytea NOT NULL,      -- AES-GCM(VaultCredential JSON) with server key
+  payload_encrypted bytea NOT NULL,      -- AES-GCM(VaultCredential or VaultDispenseRecord JSON) with server key
   created_at        timestamptz NOT NULL DEFAULT now(),
   expires_at        timestamptz NOT NULL DEFAULT now() + interval '7 days'
 );
@@ -101,7 +103,9 @@ CREATE TABLE dispenses (
   pharmacy_did          text NOT NULL,
   quantity              int NOT NULL CHECK (quantity > 0),
   pack_serials          text[] NOT NULL DEFAULT '{}',
-  receipt_credential_id text,
+  batch_nos             text[] NOT NULL DEFAULT '{}',
+  record_hash           char(64) NOT NULL,    -- sha256 of the dispense record sent to the vault; in audit_log
+  pharmacist_reviewed_prescriber boolean NOT NULL DEFAULT false,
   created_at            timestamptz NOT NULL DEFAULT now()
 );
 
@@ -142,36 +146,27 @@ CREATE TABLE pack_scans (
 );
 CREATE INDEX ON pack_scans (serial, scanned_at);
 
-CREATE TABLE stock_receipts (
-  id           bigserial PRIMARY KEY,
-  pharmacy_did text NOT NULL,
-  batch_no     text NOT NULL REFERENCES batches(batch_no),
-  quantity     int NOT NULL CHECK (quantity > 0),
-  received_at  timestamptz NOT NULL DEFAULT now()
-);
-
 CREATE TABLE recalls (
   batch_no    text PRIMARY KEY REFERENCES batches(batch_no),
-  reason_code text NOT NULL,      -- quality_recall|formulation_discontinued|regulatory_ban
+  reason_code text NOT NULL,      -- quality_recall|formulation_discontinued
   reason_text text NOT NULL,
   severity    text NOT NULL,
   recalled_at timestamptz NOT NULL DEFAULT now()
 );
 
--- Government pharmacy licences (issuer: Health Regulator)
+-- T2 pharmacy licences (issuer: government / demo regulator)
 CREATE TABLE licences (
   credential_id   text PRIMARY KEY,
-  holder_did      text NOT NULL,
-  org_did         text NOT NULL,          -- pharmacy issuer DID it belongs to (Pharmacy_X)
+  holder_did      text NOT NULL,          -- pharmacy DID (Pharmacy_X)
   subject_name    text NOT NULL,
   drug_licence_no text NOT NULL,
   status          text NOT NULL DEFAULT 'active',  -- active|revoked|expired
   valid_until     date NOT NULL,
   created_at      timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX ON licences (org_did);
+CREATE INDEX ON licences (holder_did);
 
--- Practitioner licences (issuer: health regulator → doctor's own DID, T7).
+-- T1 doctor licences (issuer: government / demo regulator → doctor's own DID).
 -- Demo: the issuer is our seeded mock regulator; register_source = 'DEMO-SEED'.
 CREATE TABLE practitioner_licences (
   credential_id   text PRIMARY KEY,
@@ -191,28 +186,21 @@ CREATE TABLE practitioner_licences (
 CREATE INDEX ON practitioner_licences (holder_did);
 CREATE UNIQUE INDEX ON practitioner_licences (council, reg_no) WHERE status = 'active';
 
--- Doctor affiliations (issuer: hospital → doctor DID, T6). Issued only after the hospital verified
--- the same DID's PractitionerLicence. Signing needs both active and prescribing_rights = 'yes'.
-CREATE TABLE affiliations (
-  credential_id         text PRIMARY KEY,
-  doctor_user_id        uuid NOT NULL REFERENCES users(id),
-  holder_did            text NOT NULL,
-  hospital_did          text NOT NULL,
-  doctor_name           text NOT NULL,
-  practitioner_reg_no   text NOT NULL,
-  licence_credential_id text NOT NULL REFERENCES practitioner_licences(credential_id),
-  designation           text NOT NULL,
-  prescribing_rights    text NOT NULL CHECK (prescribing_rights IN ('yes','no')),
-  status                text NOT NULL DEFAULT 'active',  -- active|revoked|expired
-  valid_until           date NOT NULL,
-  created_at            timestamptz NOT NULL DEFAULT now()
+-- The hospital's own prescriber list (not a credential). A doctor is added only with an active
+-- PractitionerLicence; removing them stops new prescriptions at once.
+CREATE TABLE hospital_prescribers (
+  hospital_did   text NOT NULL,
+  doctor_did     text NOT NULL,
+  department     text,
+  can_prescribe  boolean NOT NULL DEFAULT true,
+  added_by       uuid REFERENCES users(id),
+  added_at       timestamptz NOT NULL DEFAULT now(),
+  removed_at     timestamptz,
+  PRIMARY KEY (hospital_did, doctor_did)
 );
-CREATE INDEX ON affiliations (doctor_user_id);
-CREATE INDEX ON affiliations (holder_did);
 
--- One row per prescription: the doctor's approval of the content hash (decision 008).
--- No patient data: the assertion's clientDataJSON holds only the challenge (= content hash),
--- and the DID proof discloses only the licence's always-shown fields.
+-- One row per prescription: the doctor's passkey approval of the content hash (decisions 008, 009).
+-- No patient data: the assertion's clientDataJSON holds only the challenge (= content hash).
 CREATE TABLE doctor_authorisations (
   id                      uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   prescriber_did          text NOT NULL,
@@ -222,24 +210,10 @@ CREATE TABLE doctor_authorisations (
   authenticator_data      text NOT NULL,  -- base64url
   client_data_json        text NOT NULL,  -- base64url
   signature               text NOT NULL,  -- base64url
-  did_proof               text NOT NULL,  -- VP-JWT, nonce = content_hash, audience = hospital_did
+  did_proof               text,           -- stretch v2: VP-JWT, nonce = content_hash, audience = hospital_did
   licence_credential_id   text NOT NULL REFERENCES practitioner_licences(credential_id),
-  affiliation_credential_id text NOT NULL REFERENCES affiliations(credential_id),
   authorised_at           timestamptz NOT NULL DEFAULT now()
 );
-
--- Authorised stockists (issuer: manufacturer)
-CREATE TABLE stockists (
-  credential_id    text PRIMARY KEY,
-  manufacturer_did text NOT NULL,
-  pharmacy_did     text NOT NULL,      -- pharmacy issuer DID (Pharmacy_X)
-  pharmacy_name    text NOT NULL,
-  product_scope    text NOT NULL DEFAULT 'all',
-  status           text NOT NULL DEFAULT 'active',  -- active|revoked|expired
-  valid_until      date NOT NULL,
-  created_at       timestamptz NOT NULL DEFAULT now()
-);
-CREATE INDEX ON stockists (pharmacy_did, manufacturer_did);
 
 -- Revocation log: reasons live here, not on Setu (docs/11 §3)
 CREATE TABLE revocations (
@@ -254,16 +228,6 @@ CREATE TABLE revocations (
 );
 CREATE INDEX ON revocations (revoked_at);
 
--- Regulator's signed banned-formulation list (applies to every manufacturer)
-CREATE TABLE banned_formulations (
-  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  generic        text NOT NULL,
-  strength       text,
-  reason_text    text NOT NULL,
-  effective_from date NOT NULL,
-  created_at     timestamptz NOT NULL DEFAULT now()
-);
-
 CREATE TABLE stock_returns (
   id           bigserial PRIMARY KEY,
   pharmacy_did text NOT NULL,
@@ -271,13 +235,6 @@ CREATE TABLE stock_returns (
   quantity     int NOT NULL CHECK (quantity > 0),
   reason_code  text NOT NULL,
   returned_at  timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE TABLE bills (
-  bill_no       text PRIMARY KEY,
-  credential_id text UNIQUE NOT NULL,
-  issuer_did    text NOT NULL,
-  issued_at     timestamptz NOT NULL DEFAULT now()
 );
 
 -- Live checks started from the permanent Doctor Identity QR ("Confirm in person").
@@ -297,9 +254,9 @@ CREATE TABLE reports (
   id            bigserial PRIMARY KEY,
   kind          text NOT NULL,     -- doctor|pack|pharmacy
   ref           text NOT NULL,
-  reporter_role text NOT NULL DEFAULT 'public',  -- public|patient|manufacturer|pharmacist
+  reporter_role text NOT NULL DEFAULT 'public',  -- public|patient|pharmacist
   note          text,
-  evidence      jsonb,             -- evidence pack for pharmacy reports (receipt + statuses, no diagnosis)
+  evidence      jsonb,             -- evidence pack for pharmacy reports (dispense record + batch revocation, no diagnosis)
   evidence_valid boolean,
   status        text NOT NULL DEFAULT 'open',    -- open|actioned|dismissed
   geo_lat    double precision,
@@ -309,7 +266,7 @@ CREATE TABLE reports (
 
 CREATE TABLE alerts (
   id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  kind       text NOT NULL,     -- clone|doctor_report|pack_report|pharmacy_report|stockist_revoked|practitioner_licence_revoked|volume|stock_mismatch
+  kind       text NOT NULL,     -- clone|doctor_report|pack_report|pharmacy_report|practitioner_licence_revoked|volume
   ref        text NOT NULL,
   detail     text NOT NULL,
   geo_lat    double precision,
@@ -320,7 +277,7 @@ CREATE TABLE alerts (
 -- Hash chain: hash = sha256(prev_hash || event || payload_hash)
 CREATE TABLE audit_log (
   seq          bigserial PRIMARY KEY,
-  event        text NOT NULL,       -- dispense|revocation|ban|stockist_issue|return|review_decision
+  event        text NOT NULL,       -- dispense|revocation|licence_issue|prescriber_change|return
   payload_hash char(64) NOT NULL,
   prev_hash    char(64) NOT NULL,
   hash         char(64) NOT NULL,

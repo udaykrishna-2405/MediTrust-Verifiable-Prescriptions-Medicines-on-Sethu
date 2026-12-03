@@ -1,6 +1,6 @@
 # 007 · Issuer-only revocation, with reasons off-chain
 
-**Status:** Accepted
+**Status:** Accepted — amended by [009](009-four-triangles.md): `AuthorisedStockist`, bills, affiliations, the ban list and the review queue are dropped. The rule stands: government revokes licences, hospital revokes prescriptions, manufacturer revokes batches.
 
 **Context.** Setu lets only the issuer flip a credential's revocation bit. The team wanted manufacturers to be able to stop a pharmacy, and the government to keep control of licences.
 

@@ -8,13 +8,11 @@
 
 1. Staff login
 2. New sale: scan the patient's Prescription QR (`mt:rx` → request goes to their vault) or show a request QR + 120 s countdown; poll
-3. Result panel with every check, incl. doctor passkey, DID proof, prescriber licence; amber review banner when the prescriber's licence became inactive
-4. Pack scan + status list
-5. Dispense with line items → receipt
+3. Result panel with every check, incl. doctor passkey and prescriber licence; amber review banner when the prescriber's licence became inactive
+4. Pack scan + status list (recalled, expired, clone, already sold)
+5. Dispense with line items → dispense record to the patient's vault
 6. Digital H1 register (session view)
-7. Stock in
-8. Return-to-manufacturer list (recalled, banned, unauthorised stock)
-9. Authorisations panel (licence + stockist credentials)
+7. Return-to-manufacturer list (recalled, discontinued, expired stock)
 
 ## Endpoints you call (contract: `contracts/openapi.yaml`)
 
@@ -23,8 +21,7 @@
 - `POST /api/presentation-requests` (with `rxToken` when scanned) · `GET /api/presentation-requests/{id}`
 - `POST /api/packs/verify`
 - `POST /api/dispenses`
-- `POST /api/stock/receive · GET /api/stock/returns · POST /api/stock/return`
-- `GET /api/stockists`
+- `GET /api/stock/returns · POST /api/stock/return`
 
 ## Planned dependencies
 

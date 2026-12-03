@@ -1,6 +1,6 @@
 # 008 · Doctor professional identity and per-prescription authorisation
 
-**Status:** Accepted (contract v0.3.0). Extends [005](005-hospital-as-issuer.md).
+**Status:** Accepted (contract v0.3.0), amended by [009](009-four-triangles.md): the licence is now T1; `DoctorAffiliation` is replaced by the hospital's prescriber list; the per-prescription DID proof (step 4, bullet 3) moves to stretch v2, so v1 approval is the passkey signature over the content hash.
 
 ## Context
 

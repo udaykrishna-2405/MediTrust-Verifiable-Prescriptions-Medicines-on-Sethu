@@ -2,7 +2,7 @@
   "name": "meditrust",
   "version": "0.1.0",
   "private": true,
-  "description": "MediTrust — a Setu trust bridge for prescriptions, bills and medicines",
+  "description": "MediTrust — verifiable doctors, prescriptions and medicines on Setu",
   "workspaces": [
     "packages/*",
     "services/*",

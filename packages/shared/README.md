@@ -10,7 +10,7 @@ Everything two or more modules must agree on. Import from `@meditrust/shared`; n
 | `src/errors.ts` | Error codes and messages | M4 |
 | `src/qr.ts` | `mt:<kind>:<base64url>` codecs and verify-web URLs (`doc` = permanent Doctor Identity QR, `rx` = Prescription Verification QR) | M3 (with M1, M2) |
 | `src/merkle.ts` | Pack serial Merkle tree and proof verification | M4 |
-| `src/rx-hash.ts` | Prescription `content_hash` (canonical JSON + salt) that the doctor's passkey and DID proof sign; WebAuthn challenge helper | M4 (M1 displays, M3 re-checks) |
+| `src/rx-hash.ts` | Prescription `content_hash` (canonical JSON + salt) that the doctor's passkey signs; WebAuthn challenge helper | M4 (M1 displays, M3 re-checks) |
 
 Changes here are contract changes: open a PR, tag every module that imports the changed export.
 

@@ -4,10 +4,10 @@
  *
  * Two doctor-related QRs, deliberately separate (decision 008):
  * - `doc` — permanent Doctor Identity QR. Holds only the doctor's DID. Scanning shows the live
- *   licence and affiliation status; "Confirm in person" asks the doctor's app for a fresh proof.
+ *   licence status (T1); "Confirm in person" asks the doctor's app for a fresh proof.
  * - `rx`  — unique Prescription Verification QR. Holds a random verify token for one
  *   prescription. Scanning shows authenticity, the doctor's authorisation and dispensing status,
- *   never the drug, diagnosis or patient.
+ *   never the drug, diagnosis or patient (T3).
  */
 
 export interface ReqPayload { v: 1; rid: string; api: string }

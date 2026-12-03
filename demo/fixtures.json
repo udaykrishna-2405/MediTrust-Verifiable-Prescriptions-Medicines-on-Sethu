@@ -1,6 +1,6 @@
 {
-  "version": "0.3.0",
-  "note": "Demo data used by the seed script and the demo script. Fictional people and brands.",
+  "version": "0.4.0",
+  "note": "Demo data used by the seed script and the demo script (four triangles, decision 009). Fictional people and brands.",
   "staff": [
     {
       "role": "regulator",
@@ -26,22 +26,20 @@
         "registerSource": "DEMO-SEED",
         "validUntil": "2030-03-31"
       },
-      "affiliation": {
-        "issuedBy": "City_Hospital",
+      "passkey": "enrolled on the doctor's demo phone at first login; bound to didEnv",
+      "prescriberList": {
+        "hospital": "City_Hospital",
         "department": "Paediatrics",
-        "designation": "Consultant",
-        "prescribingRights": "yes",
-        "validUntil": "2029-03-31"
-      },
-      "passkey": "enrolled on the doctor's demo phone at first login; bound to didEnv"
+        "canPrescribe": true
+      }
     },
     {
       "role": "doctor",
-      "email": "dr.b@sunrisehospital.demo",
+      "email": "dr.b@cityhospital.demo",
       "displayName": "Dr. Bala Krishnan",
       "didEnv": "DID_DR_B",
-      "orgDidEnv": "DID_SUNRISE_HOSPITAL",
-      "orgName": "Sunrise Hospital",
+      "orgDidEnv": "DID_CITY_HOSPITAL",
+      "orgName": "City Hospital",
       "practitionerLicence": {
         "issuedBy": "Health_Regulator_TN (seeded mock regulator — DEMO-SEED)",
         "fullName": "Bala Krishnan",
@@ -53,34 +51,25 @@
         "registerSource": "DEMO-SEED",
         "validUntil": "2030-03-31"
       },
-      "affiliation": {
-        "issuedBy": "Sunrise_Hospital",
+      "passkey": "enrolled on the doctor's demo phone at first login; bound to didEnv",
+      "prescriberList": {
+        "hospital": "City_Hospital",
         "department": "General Medicine",
-        "designation": "Consultant",
-        "prescribingRights": "yes",
-        "validUntil": "2028-12-31"
-      },
-      "passkey": "enrolled on the doctor's demo phone at first login; bound to didEnv"
+        "canPrescribe": true
+      }
     },
     {
       "role": "hospital_admin",
-      "email": "billing@cityhospital.demo",
-      "displayName": "City Hospital Billing",
+      "email": "admin@cityhospital.demo",
+      "displayName": "City Hospital Admin",
       "orgDidEnv": "DID_CITY_HOSPITAL",
       "orgName": "City Hospital"
-    },
-    {
-      "role": "hospital_admin",
-      "email": "billing@sunrisehospital.demo",
-      "displayName": "Sunrise Hospital Admin",
-      "orgDidEnv": "DID_SUNRISE_HOSPITAL",
-      "orgName": "Sunrise Hospital"
     },
     {
       "role": "pharmacist",
       "email": "counter@pharmacyx.demo",
       "displayName": "Pharmacy X Counter",
-      "didEnv": "DID_PHARMACY_X_COUNTER",
+      "didEnv": "DID_PHARMACY_X",
       "orgDidEnv": "DID_PHARMACY_X",
       "orgName": "Pharmacy X",
       "licence": {
@@ -88,22 +77,8 @@
         "gstin": "33ABCDE1234F1Z5",
         "address": "12 Anna Salai, Chennai",
         "validUntil": "2028-06-30",
-        "issuedBy": "Health_Regulator_TN"
-      },
-      "stockists": [
-        {
-          "manufacturer": "PharmaCo",
-          "productScope": "all",
-          "territory": "Chennai",
-          "validUntil": "2027-12-31"
-        }
-      ]
-    },
-    {
-      "role": "insurer",
-      "email": "claims@insurer.demo",
-      "displayName": "Demo Health Insurance",
-      "orgDidEnv": "DID_INSURER_DEMO"
+        "issuedBy": "Health_Regulator_TN (demo regulator) — T2 PharmacyLicence"
+      }
     },
     {
       "role": "manufacturer",
@@ -193,51 +168,44 @@
       "formulationVersion": "v1-2024"
     }
   ],
-  "stock": [
-    {
-      "pharmacy": "Pharmacy X",
-      "batchNo": "PX22",
-      "quantity": 30
-    },
-    {
-      "pharmacy": "Pharmacy X",
-      "batchNo": "SR13",
-      "quantity": 20
-    }
-  ],
   "demoRevocations": [
     {
-      "step": "9",
+      "step": "7",
       "issuer": "Health_Regulator_TN (demo regulator)",
-      "credential": "PractitionerLicence of Dr. B",
+      "credential": "PractitionerLicence of Dr. B (T1)",
       "reasonCode": "licence_suspended",
       "reasonText": "Suspended by the council pending a disciplinary inquiry (demo)"
     },
     {
-      "step": "9b",
+      "step": "8",
       "issuer": "PharmaCo",
-      "credential": "MedicineBatch SR13",
-      "reasonCode": "formulation_discontinued",
-      "reasonText": "Old composition v1-2024 replaced by v2-2026; return stock to distributor"
-    },
-    {
-      "step": "11",
-      "issuer": "PharmaCo",
-      "credential": "MedicineBatch PX22",
+      "credential": "MedicineBatch PX22 (T4)",
       "reasonCode": "quality_recall",
       "reasonText": "Failed stability test; stop use immediately"
+    },
+    {
+      "step": "extra",
+      "issuer": "PharmaCo",
+      "credential": "MedicineBatch SR13 (T4)",
+      "reasonCode": "formulation_discontinued",
+      "reasonText": "Old composition v1-2024 replaced by v2-2026; return stock to distributor"
     }
   ],
   "demoAttacks": [
     {
-      "step": "2b",
+      "step": "2",
       "attack": "Impostor shows a copy of Dr. A's Doctor Identity QR",
       "expected": "Amber until Confirm in person; real Dr. A's phone shows the match code and must approve with passkey"
     },
     {
-      "step": "7",
+      "step": "6",
       "attack": "Insider changes dose 5 ml → 50 ml after Dr. A signed the draft",
       "expected": "AUTHORISATION_MISMATCH; nothing issued"
+    },
+    {
+      "step": "6",
+      "attack": "Copied pack QR scanned after the genuine sale",
+      "expected": "Already dispensed elsewhere + clone alert"
     }
   ]
 }

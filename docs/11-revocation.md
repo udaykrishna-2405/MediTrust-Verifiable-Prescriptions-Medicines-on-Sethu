@@ -1,39 +1,34 @@
 # 11 · Revocation: who can revoke what, and why
 
-**Every issuer can revoke only what it issued (Setu: the issuer flips its own credential's
-revocation bit, 0 → 1). The government revokes pharmacy and practitioner licences; hospitals
-revoke prescriptions and doctor affiliations; manufacturers revoke batches and stockist authorisations; pharmacies revoke receipts.**
+**Only the issuer of a credential can revoke it (Setu: the issuer flips its own credential's
+revocation bit, 0 → 1). The government revokes doctor and pharmacy licences, the hospital revokes
+prescriptions, the manufacturer revokes batches.** Everyone else files a report.
 
 ## 1. Revocation matrix
 
 | Issuer | Credential it issues | It revokes when… (reason code) | Effect once revoked |
 | --- | --- | --- | --- |
-| **Health Regulator (government)** | `PharmacyLicence` | `licence_suspended`, `licence_cancelled` | Vaults refuse to present to that pharmacy; it cannot dispense anything |
-| Health Regulator (demo: seeded mock) | `PractitionerLicence` (T7) | `licence_suspended`, `removed_from_register`, `not_renewed`, `issued_in_error` | Doctor cannot authorise any prescription at any hospital; Doctor Identity QR turns red; hospitals with an active affiliation are alerted; that doctor's earlier H1/X prescriptions are blocked at the counter, others need pharmacist review |
-| Health Regulator | Banned-formulation list (signed list, not a credential) | `regulatory_ban` | Packs of that generic + strength fail at every counter, from every manufacturer |
-| **Hospital** | `Prescription` | `used_up` (refill counter hit zero), `cancelled_by_doctor`, `issued_in_error` | Any pharmacy's verification fails |
-| Hospital | (time-bound) `Prescription` "valid until" | — expires automatically, no revocation needed | Verification fails after that day (UTC) |
-| Hospital | `DoctorAffiliation` (T6) | `doctor_left`, `prescribing_withdrawn`, `doctor_suspended_by_hospital` | Doctor can no longer authorise prescriptions for that hospital; the affiliation disappears from their Doctor Identity page. Their licence and other hospitals' affiliations are unaffected |
-| Hospital | `MedicalBill` | `bill_cancelled`, `refunded` | Insurer / employer claims fail |
-| **Manufacturer** | `MedicineBatch` | `quality_recall`, `formulation_discontinued`, `regulatory_ban` | Pack scans fail everywhere; vaults holding that batch alert; pharmacies cannot sell it |
-| Manufacturer | `AuthorisedStockist` | `agreement_ended`, `diversion_suspected`, `counterfeit_suspected`, `non_compliance` | That pharmacy can no longer receive or sell this manufacturer's products; regulator is alerted |
-| **Pharmacy** | `MedicalBill` (sale receipt) | `refunded`, `bill_cancelled` | Receipt no longer valid for claims |
+| **Government** (demo regulator) | `PractitionerLicence` (T1) | `licence_suspended`, `removed_from_register`, `not_renewed`, `issued_in_error` | Doctor cannot get any prescription issued; Doctor Identity QR turns red; hospitals that list the doctor are alerted; that doctor's earlier H1/X prescriptions are blocked at the counter, others need a logged pharmacist review |
+| **Government** (demo regulator) | `PharmacyLicence` (T2) | `licence_suspended`, `licence_cancelled` | Vaults refuse to present to that pharmacy, so it cannot dispense through MediTrust |
+| **Hospital** | `Prescription` (T3) | `used_up` (refill counter hit zero), `cancelled_by_doctor`, `issued_in_error` | Every pharmacy's verification fails; the Prescription QR page shows "used up" or "cancelled" |
+| Hospital | `Prescription` "valid until" | — expires automatically, no revocation needed | Verification fails after that day (UTC) |
+| **Manufacturer** | `MedicineBatch` (T4) | `quality_recall`, `formulation_discontinued` | Pack scans fail everywhere; vaults holding that batch alert; pharmacies cannot sell it |
 
-What an issuer **cannot** do: a manufacturer cannot revoke a pharmacy's government licence, a
-hospital cannot revoke a doctor's practitioner licence (only its own affiliation), and a hospital
-cannot recall a batch. They file a signed **report** instead (§4), and the issuer of that
-credential decides.
+Not credentials, so not revoked on Setu:
+- **Hospital prescriber list** — the hospital removes a doctor who leaves; new prescriptions stop at once.
+- **Passkey binding** — the hospital or the doctor removes a lost phone's passkey.
 
-## 2. Two layers of trust between manufacturer and pharmacy
+What an issuer **cannot** do: a manufacturer cannot revoke a pharmacy's licence, a hospital cannot
+revoke a doctor's licence or recall a batch, and the government cannot revoke a prescription or a
+batch. They file a **report** instead (§4), and the issuer of that credential decides.
 
-| Layer | Issued by | Question it answers | Revoked by |
-| --- | --- | --- | --- |
-| `PharmacyLicence` | Government | May this pharmacy sell medicines at all? | Government only |
-| `AuthorisedStockist` | Each manufacturer | Does *this manufacturer* trust this pharmacy to sell *its* products? | That manufacturer only |
+## 2. Why the government does not issue (or revoke) everything
 
-A pharmacy needs **both** to sell a manufacturer's product through MediTrust. Losing a stockist
-credential is a commercial decision by one manufacturer; it does not stop the pharmacy selling
-other brands. Losing the licence stops everything.
+If the government issued prescriptions and batches, only the government could revoke them. A
+recall or a cancelled prescription would then wait for a government action, and the government
+would vouch for facts it never saw. Keeping each issuer responsible for its own fact keeps
+revocation fast: the manufacturer recalls in minutes, the hospital cancels in one tap
+([decision 009](decisions/009-four-triangles.md)).
 
 ## 3. Reasons live off-chain
 
@@ -47,29 +42,29 @@ revocation log (`revocations` table), hash-chained in the audit log:
 | `issuer_did` | PharmaCo's DID |
 | `reason_code` | `formulation_discontinued` |
 | `reason_text` | "Old composition replaced by v2-2026; return stock to distributor" |
-| `visibility` | `public` (batches, bans) or `restricted` (licences, stockists, affiliations) |
+| `visibility` | `public` (batches) or `restricted` (licences, prescriptions) |
 | `revoked_at` | ledger time of the revocation |
 
-- **Public:** batch recalls and bans — patients need the reason in their alert.
-- **Restricted:** licence suspensions, stockist terminations, doctor affiliation revocations —
-  shown only to the regulator and the affected party, because they can be sensitive or contested.
+- **Public:** batch recalls and discontinuations — patients need the reason in their alert. A
+  licence's *status* (active / suspended) is public on the Doctor Identity page; its reason text is not.
+- **Restricted:** licence reasons and prescription cancellations — shown only to the regulator and
+  the affected party.
 
 ## 4. Reports (when you are not the issuer)
 
 | Who reports | About | Goes to | Who can act |
 | --- | --- | --- | --- |
-| Manufacturer | A pharmacy (diversion, fakes) | Regulator review queue | Regulator → `PharmacyLicence` |
-| Patient | A pharmacy that sold a revoked batch (with evidence pack) | Regulator review queue | Regulator |
-| Patient / public | A fake doctor or pack | Regulator alerts | Hospital / regulator |
-| Pharmacy | A suspicious batch | Manufacturer + regulator | Manufacturer → `MedicineBatch` |
+| Patient / public | A fake doctor | Regulator alerts | Regulator → `PractitionerLicence` |
+| Patient | A pharmacy that sold a revoked batch (with evidence pack) | Regulator alerts | Regulator → `PharmacyLicence` |
+| Patient / public / pharmacy | A suspicious pack or batch | Regulator alerts + manufacturer | Manufacturer → `MedicineBatch` |
+| Manufacturer | A pharmacy selling fakes or diverting stock | Regulator alerts | Regulator → `PharmacyLicence` |
 
 ## 5. Old-formulation and recalled stock
 
 1. Manufacturer revokes the batch credential with `formulation_discontinued` (or `quality_recall`)
    and deactivates the batch DID.
-2. The pharmacy counter blocks the sale (`PACK_RECALLED`). The pharmacy's "Return to manufacturer"
-   list shows the stock; returns are recorded so stock-vs-sales does not flag the pharmacy.
-3. Vaults holding receipts with that batch alert the patient.
+2. The pharmacy counter blocks the sale (`PACK_RECALLED`); the "Return to manufacturer" list shows the stock.
+3. Vaults holding dispense records with that batch alert the patient with the public reason.
 4. Liability starts at the ledger's revocation time, not before: stock bought before a recall is
    not the pharmacy's fault.
 
@@ -79,17 +74,17 @@ If a pharmacy sells a revoked batch through MediTrust, the patient's vault expor
 
 | Part | Proves |
 | --- | --- |
-| Pharmacy's signed `MedicalBill` receipt (batch numbers, `issued_at`) | The pharmacy made the sale and when — it cannot deny its own signature |
+| Dispense record (pharmacy, batch numbers, `dispensedAt`, `recordHash`) | The sale and its time; `recordHash` is in the backend's hash-chained audit log |
 | Batch credential status + revocation time from the ledger | The batch was revoked before the sale |
 | Revocation reason (public) | Why it was revoked |
 | Pack verification result | The pack is part of that batch |
 
-The pack is a JSON file anyone can re-verify, attached to a "Report pharmacy" to the regulator and
-usable in a complaint to the drug controller or a consumer forum. MediTrust provides evidence; it
-does not decide legal liability. Sales made for cash outside MediTrust produce no signed receipt —
-the patient's scan still shows "Recalled" and the report still records where it was bought.
+The pack is a JSON file anyone can re-check, attached to a "Report pharmacy" and usable in a
+complaint to the drug controller or a consumer forum. MediTrust provides evidence; it does not
+decide legal liability. A signed receipt credential from the pharmacy would make this stronger; it
+was dropped to keep the build light and can return as a stretch goal.
 
 ## 7. Reinstatement
 
-A revoked credential stays revoked. To restore trust (licence reinstated, agreement renewed), the
-issuer issues a **new** credential. The old one remains revoked as history.
+A revoked credential stays revoked. To restore trust (licence reinstated), the issuer issues a
+**new** credential. The old one remains revoked as history.

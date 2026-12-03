@@ -5,7 +5,7 @@
 ## Git workflow
 
 - `main` is always demo-able. No direct pushes; every change goes through a pull request.
-- Branch names: `<module>/<short-topic>`, e.g. `m2/consent-screen`, `m4/refill-counter`, `contract/add-bill-pdf`.
+- Branch names: `<module>/<short-topic>`, e.g. `m2/consent-screen`, `m4/refill-counter`, `contract/add-batch-field`.
 - Commits: [Conventional Commits](https://www.conventionalcommits.org/) — `feat(vault): consent screen`, `fix(backend): nonce expiry`.
 - One reviewer from another module approves each PR. Contract changes (`contracts/`, `schemas/`,
   `packages/shared/`) need M4 plus every affected module owner.

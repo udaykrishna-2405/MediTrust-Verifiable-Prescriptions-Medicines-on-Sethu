@@ -11,10 +11,10 @@ export const ERROR_CODES = {
   OTP_INVALID: 'OTP is wrong or expired',
   PASSKEY_REQUIRED: 'Confirm with your passkey to sign',
   PASSKEY_INVALID: 'Passkey confirmation failed',
-  // doctor identity and authorisation (decision 008)
+  // doctor licence and approval (decisions 008, 009)
   PRACTITIONER_LICENCE_MISSING: 'This doctor has no PractitionerLicence on their DID',
   PRACTITIONER_LICENCE_INACTIVE: 'This doctor\'s practitioner licence is suspended, revoked or expired',
-  NO_PRESCRIBING_RIGHTS: 'This hospital has not given the doctor prescribing rights',
+  NOT_ON_PRESCRIBER_LIST: 'This doctor is not on the hospital\'s prescriber list',
   DRAFT_EXPIRED: 'This prescription draft expired — review and sign again',
   DRAFT_ALREADY_USED: 'This prescription draft was already signed',
   AUTHORISATION_MISMATCH: 'The passkey signature does not match this prescription',
@@ -24,7 +24,6 @@ export const ERROR_CODES = {
   RX_TOKEN_INVALID: 'This prescription QR is not recognised',
   DOCTOR_CHECK_DECLINED: 'The doctor did not approve this check',
   // issuance
-  AFFILIATION_REVOKED: 'This doctor is no longer authorised by the hospital to prescribe',
   LICENCE_REVOKED: 'Pharmacy licence is suspended or cancelled',
   LICENCE_EXPIRED: 'Licence has expired',
   NOT_ISSUER: 'Only the issuer of a credential can revoke it — file a report instead',
@@ -43,11 +42,9 @@ export const ERROR_CODES = {
   QUANTITY_EXCEEDS_LIMIT: 'Quantity exceeds max per fill or quantity left',
   // packs and batches
   PACK_INVALID: 'Pack code is not part of any signed batch',
-  PACK_RECALLED: 'This batch has been recalled',
+  PACK_RECALLED: 'This batch has been recalled or discontinued by the manufacturer',
   PACK_EXPIRED: 'This pack has expired',
   PACK_ALREADY_SOLD: 'This pack was already dispensed elsewhere',
-  FORMULATION_BANNED: 'This formulation is banned by the regulator',
-  NOT_AUTHORISED_STOCKIST: 'This pharmacy is not an authorised stockist for this manufacturer',
   BATCH_EXISTS: 'Batch number already exists',
 } as const;
 

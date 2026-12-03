@@ -86,8 +86,8 @@ test('rx content hash rejects a prescriber DID that differs from the claim', asy
 test('disclosure map blocks diagnosis and employer items', () => {
   assert.equal(isDisclosureAllowed('dispense', ['drug_generic', 'patient_name']), true);
   assert.equal(isDisclosureAllowed('dispense', ['diagnosis']), false);
-  assert.equal(isDisclosureAllowed('claim-employer', ['items']), false);
+  assert.equal(isDisclosureAllowed('dispense', ['pdf_cid']), false);
   assert.equal(isDisclosureAllowed('dispense', ['content_salt']), false);
-  assert.equal(isDisclosureAllowed('rx-authorisation', ['photo_cid']), false);
+  assert.equal(isDisclosureAllowed('doctor-licence', ['registration_date']), false);
   assert.equal(isDisclosureAllowed('doctor-licence', ['photo_cid', 'qualification']), true);
 });

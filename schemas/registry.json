@@ -1,7 +1,8 @@
 {
-  "version": "0.3.0",
+  "version": "0.4.0",
   "schemas": [
     {
+      "triangle": "T1",
       "schemaId": "mt-practitioner-licence-v1",
       "name": "MediTrust Practitioner Licence",
       "version": "1.0",
@@ -33,35 +34,7 @@
       "file": "mt-practitioner-licence-v1.schema.json"
     },
     {
-      "schemaId": "mt-doctor-affiliation-v1",
-      "name": "MediTrust Doctor Affiliation",
-      "version": "1.0",
-      "credentialType": "DoctorAffiliation",
-      "format": "SD-JWT",
-      "disclosable": [
-        "department",
-        "designation"
-      ],
-      "alwaysDisclosed": [
-        "doctor_name",
-        "practitioner_reg_no",
-        "hospital_name",
-        "prescribing_rights"
-      ],
-      "approvedIssuers": [
-        "City_Hospital",
-        "Sunrise_Hospital"
-      ],
-      "revokedBy": "Issuing hospital",
-      "revocationReasons": [
-        "doctor_left",
-        "prescribing_withdrawn",
-        "doctor_suspended_by_hospital"
-      ],
-      "validUntil": "end of contract; revoked when the doctor leaves or is suspended",
-      "file": "mt-doctor-affiliation-v1.schema.json"
-    },
-    {
+      "triangle": "T2",
       "schemaId": "mt-pharmacy-licence-v1",
       "name": "MediTrust Pharmacy Licence",
       "version": "1.0",
@@ -87,33 +60,7 @@
       "file": "mt-pharmacy-licence-v1.schema.json"
     },
     {
-      "schemaId": "mt-stockist-v1",
-      "name": "MediTrust Authorised Stockist",
-      "version": "1.0",
-      "credentialType": "AuthorisedStockist",
-      "format": "VC-JWT",
-      "disclosable": [],
-      "alwaysDisclosed": [
-        "manufacturer_name",
-        "pharmacy_name",
-        "pharmacy_licence_no",
-        "product_scope",
-        "territory"
-      ],
-      "approvedIssuers": [
-        "PharmaCo"
-      ],
-      "revokedBy": "Issuing manufacturer",
-      "revocationReasons": [
-        "agreement_ended",
-        "diversion_suspected",
-        "counterfeit_suspected",
-        "non_compliance"
-      ],
-      "validUntil": "agreement end date",
-      "file": "mt-stockist-v1.schema.json"
-    },
-    {
+      "triangle": "T3",
       "schemaId": "mt-rx-v1",
       "name": "MediTrust Prescription",
       "version": "1.0",
@@ -145,8 +92,7 @@
         "doctor_authz_id"
       ],
       "approvedIssuers": [
-        "City_Hospital",
-        "Sunrise_Hospital"
+        "City_Hospital"
       ],
       "revokedBy": "Issuing hospital",
       "revocationReasons": [
@@ -158,6 +104,7 @@
       "file": "mt-rx-v1.schema.json"
     },
     {
+      "triangle": "T4",
       "schemaId": "mt-batch-v1",
       "name": "MediTrust Medicine Batch",
       "version": "1.0",
@@ -185,71 +132,10 @@
       "revokedBy": "Issuing manufacturer",
       "revocationReasons": [
         "quality_recall",
-        "formulation_discontinued",
-        "regulatory_ban"
+        "formulation_discontinued"
       ],
       "validUntil": "batch expiry date",
       "file": "mt-batch-v1.schema.json"
-    },
-    {
-      "schemaId": "mt-bill-v1",
-      "name": "MediTrust Medical Bill",
-      "version": "1.0",
-      "credentialType": "MedicalBill",
-      "format": "SD-JWT",
-      "disclosable": [
-        "gst_amount",
-        "items",
-        "batch_nos",
-        "patient_name",
-        "diagnosis_code",
-        "pdf_cid"
-      ],
-      "alwaysDisclosed": [
-        "bill_no",
-        "issuer_type",
-        "issuer_name",
-        "bill_date",
-        "issued_at",
-        "amount_total",
-        "gstin"
-      ],
-      "approvedIssuers": [
-        "City_Hospital",
-        "Sunrise_Hospital",
-        "Pharmacy_X"
-      ],
-      "revokedBy": "Issuing hospital or pharmacy",
-      "revocationReasons": [
-        "bill_cancelled",
-        "refunded"
-      ],
-      "validUntil": "none",
-      "file": "mt-bill-v1.schema.json"
-    },
-    {
-      "schemaId": "mt-delegation-v1",
-      "name": "MediTrust Care Delegation (stretch)",
-      "version": "1.0",
-      "credentialType": "CareDelegation",
-      "format": "VC-JWT",
-      "disclosable": [],
-      "alwaysDisclosed": [
-        "delegate_did",
-        "scope",
-        "rx_id",
-        "max_uses",
-        "granted_by_name"
-      ],
-      "approvedIssuers": [
-        "City_Hospital"
-      ],
-      "revokedBy": "Issuing hospital",
-      "revocationReasons": [
-        "withdrawn_by_patient"
-      ],
-      "validUntil": "delegation end date",
-      "file": "mt-delegation-v1.schema.json"
     }
   ]
 }

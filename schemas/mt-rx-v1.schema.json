@@ -22,7 +22,7 @@
     },
     "prescriber_did": {
       "type": "string",
-      "description": "DID of the doctor who authorised this prescription with a passkey"
+      "description": "DID of the doctor who approved this prescription with a passkey"
     },
     "drug_generic": {
       "type": "string",
@@ -104,7 +104,7 @@
     },
     "content_hash": {
       "type": "string",
-      "description": "sha256 hex of the canonical prescription content (packages/shared/src/rx-hash.ts); the doctor's passkey and DID proof both sign this value",
+      "description": "sha256 hex of the canonical prescription content (packages/shared/src/rx-hash.ts); the doctor's passkey signs this value",
       "pattern": "^[0-9a-f]{64}$"
     },
     "content_salt": {
@@ -114,7 +114,7 @@
     },
     "doctor_authz_id": {
       "type": "string",
-      "description": "Id of the stored doctor authorisation (passkey assertion + DID proof) the verifier fetches"
+      "description": "Id of the stored doctor authorisation (passkey assertion over content_hash) the verifier fetches"
     }
   },
   "required": [

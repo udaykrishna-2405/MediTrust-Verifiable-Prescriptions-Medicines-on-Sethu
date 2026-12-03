@@ -1,10 +1,11 @@
 /**
  * Prescription content hash (decision 008). Owner: M4; M1 shows the hash, M3 and the regulator
- * recompute it.
+ * re-check it.
  *
- * The doctor's passkey assertion (challenge) and the doctor's DID proof (presentation nonce) both
- * sign `content_hash`. The hospital's Prescription VC carries the same `content_hash`, so the
- * hospital's signature ties the doctor's approval to exactly these claims.
+ * The doctor's passkey assertion signs `content_hash` (WebAuthn challenge = its 32 bytes). The
+ * hospital's Prescription VC carries the same `content_hash`, so the hospital's signature ties the
+ * doctor's approval to exactly these claims. (Stretch v2: a DID proof from the doctor's DID with
+ * nonce = content_hash.)
  *
  * content_hash = sha256( canonicalJson({
  *   v: 1, issuer_did, holder_did, prescriber_did, issued_at, salt, claims

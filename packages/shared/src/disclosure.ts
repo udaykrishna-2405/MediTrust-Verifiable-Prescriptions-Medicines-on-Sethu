@@ -5,16 +5,7 @@
  */
 import { SCHEMA_IDS, type SchemaId } from './credentials';
 
-export const PURPOSES = [
-  'dispense',
-  'claim-insurer',
-  'claim-employer',
-  'claim-gst',
-  'doctor-licence',
-  'doctor-affiliation',
-  'rx-authorisation',
-  'affiliation-onboarding',
-] as const;
+export const PURPOSES = ['dispense', 'doctor-licence'] as const;
 export type Purpose = (typeof PURPOSES)[number];
 
 export interface DisclosureRule {
@@ -28,6 +19,7 @@ export interface DisclosureRule {
 }
 
 export const DISCLOSURE: Record<Purpose, DisclosureRule> = {
+  /** T3: patient → pharmacy. The diagnosis never leaves the vault. */
   dispense: {
     schemaId: SCHEMA_IDS.prescription,
     disclose: [
@@ -37,55 +29,12 @@ export const DISCLOSURE: Record<Purpose, DisclosureRule> = {
     forbidden: ['diagnosis', 'pdf_cid', 'content_salt'],
     labelKey: 'purpose.dispense',
   },
-  'claim-insurer': {
-    schemaId: SCHEMA_IDS.bill,
-    disclose: ['items', 'patient_name', 'diagnosis_code', 'batch_nos'],
-    forbidden: ['pdf_cid'],
-    labelKey: 'purpose.claimInsurer',
-  },
-  'claim-employer': {
-    schemaId: SCHEMA_IDS.bill,
-    disclose: [],
-    forbidden: ['items', 'diagnosis_code', 'batch_nos', 'patient_name', 'pdf_cid'],
-    labelKey: 'purpose.claimEmployer',
-  },
-  'claim-gst': {
-    schemaId: SCHEMA_IDS.bill,
-    disclose: ['gst_amount'],
-    forbidden: ['items', 'diagnosis_code', 'batch_nos', 'patient_name', 'pdf_cid'],
-    labelKey: 'purpose.claimGst',
-  },
-  /** Live doctor identity check from the permanent Doctor Identity QR (T7). Holder: doctor. */
+  /** T1: doctor → patient, the live "Confirm in person" check from the Doctor Identity QR. */
   'doctor-licence': {
     schemaId: SCHEMA_IDS.practitionerLicence,
     disclose: ['qualification', 'specialty', 'photo_cid'],
     forbidden: ['registration_date'],
     labelKey: 'purpose.doctorLicence',
-  },
-  /** Same live check, second credential: where the doctor works (T6). Holder: doctor. */
-  'doctor-affiliation': {
-    schemaId: SCHEMA_IDS.doctorAffiliation,
-    disclose: ['department', 'designation'],
-    forbidden: [],
-    labelKey: 'purpose.doctorAffiliation',
-  },
-  /**
-   * The doctor's DID proof for one prescription: a presentation of the PractitionerLicence whose
-   * nonce is the prescription content_hash and whose audience is the issuing hospital DID.
-   * Only always-disclosed fields (name, reg no, council, register source).
-   */
-  'rx-authorisation': {
-    schemaId: SCHEMA_IDS.practitionerLicence,
-    disclose: [],
-    forbidden: ['registration_date', 'qualification', 'specialty', 'photo_cid'],
-    labelKey: 'purpose.rxAuthorisation',
-  },
-  /** Hospital verifies the doctor's licence before issuing a DoctorAffiliation. */
-  'affiliation-onboarding': {
-    schemaId: SCHEMA_IDS.practitionerLicence,
-    disclose: ['registration_date', 'qualification', 'specialty', 'photo_cid'],
-    forbidden: [],
-    labelKey: 'purpose.affiliationOnboarding',
   },
 };
 

@@ -1,14 +1,16 @@
 # MediTrust
 
-**A Setu trust bridge for prescriptions, bills and medicines.**
+**Verifiable doctors, prescriptions and medicines on Setu.**
 
-> No wet signature. No fake doctor. No fake prescription. No fake medicine. No over-shared bill.
+> No wet signature. No fake doctor. No fake prescription. No fake medicine.
 
-MediTrust turns every prescription, bill and medicine pack into a verifiable credential on
-**Setu** (Sovereign Empowerment and Trust Harbor Utility), the IIT Madras / CyStar decentralised
-trust layer. Every doctor has their own DID and a licence credential from the health regulator, and
-authorises each prescription with a passkey; the hospital issues it. Patients keep their credentials in a vault on their phone. Pharmacies, insurers and
-the public verify them in seconds, without calling the hospital and without seeing more than they need.
+MediTrust turns doctor and pharmacy licences, prescriptions and medicine batches into verifiable
+credentials on **Setu** (Sovereign Empowerment and Trust Harbor Utility), the IIT Madras / CyStar
+decentralised trust layer. The government licenses doctors and pharmacies, hospitals issue
+prescriptions that the doctor approves with a passkey, and manufacturers sign every batch.
+Patients keep prescriptions in a vault on their phone and share them without the diagnosis.
+Anyone verifies a doctor, a prescription or a pack in seconds, against Setu, without calling
+the issuer.
 
 Built by **Team Sudo Phish** for the internal hackathon of the CyStar IIT Madras Winter School on
 Decentralised Trust (December 2026). The sandbox console spells the platform "Sethu"; these docs
@@ -42,7 +44,7 @@ modules in parallel. To avoid building the wrong thing:
 | [04 Security](docs/04-security.md) | Security features and threat model |
 | [05 API guide](docs/05-api-guide.md) | How the modules talk to the backend, endpoint by endpoint |
 | [06 Data models](docs/06-data-models.md) | Postgres tables, vault storage, IPFS objects, QR payloads |
-| [07 Demo script](docs/07-demo-script.md) | The 6-minute demo and its fixtures |
+| [07 Demo script](docs/07-demo-script.md) | The 4-minute demo and its fixtures |
 | [08 Team modules](docs/08-team-modules.md) | Five module briefs: scope, deliverables, acceptance criteria |
 | [09 Conventions](docs/09-conventions.md) | Git workflow, ports, env vars, code style, definition of done |
 | [10 Submission text](docs/10-submission.md) | Ready-to-paste text for the project submission form |
@@ -50,24 +52,28 @@ modules in parallel. To avoid building the wrong thing:
 | [Open questions](docs/open-questions.md) | What we still need to confirm with the organisers |
 | [Decisions](docs/decisions/) | Architecture decision records (why we chose what we chose) |
 
-## The seven trust triangles
+## Four trust triangles, one Setu ledger
 
-![Seven MediTrust trust triangles: issuer, holder, verifier and who revokes each credential](docs/assets/trust-triangles.svg)
+![Four MediTrust trust triangles around the Setu ledger: issuers write DIDs, schemas and revocation bits; verifiers read them](docs/assets/trust-triangles.svg)
 
-| # | Issuer | Holder | Verifier | Credential |
-| --- | --- | --- | --- | --- |
-| T1 | Hospital (doctor authorises: passkey + DID proof over the content hash) | Patient | Pharmacy | `Prescription` (time-bound; hospital revokes; unique Prescription Verification QR) |
-| T2 | Health Regulator (government) | Pharmacy | Patient vault, before it shares anything | `PharmacyLicence` |
-| T3 | Manufacturer | Pharmacy | Pharmacy counter, regulator | `AuthorisedStockist` |
-| T4 | Manufacturer | Batch digital twin | Pharmacy, patient, public | `MedicineBatch` + pack Merkle proof |
-| T5 | Hospital or pharmacy | Patient | Insurer, employer, GST claim | `MedicalBill` |
-| T6 | Hospital | Doctor (own DID) | Patient, pharmacy | `DoctorAffiliation` (where the doctor works, prescribing rights) |
-| T7 | Health Regulator (demo: seeded mock regulator DID) | Doctor (own DID) | Hospital, pharmacy, patient | `PractitionerLicence` (registered doctor; permanent Doctor Identity QR) |
+| # | Triangle | Issuer | Holder | Verifier | Credential | Who revokes |
+| --- | --- | --- | --- | --- | --- | --- |
+| T1 | Doctor licence | Government (demo regulator) | Doctor (own DID) | Hospital, pharmacy, patient | `PractitionerLicence` | Government |
+| T2 | Pharmacy licence | Government (demo regulator) | Pharmacy | Patient vault, before it shares anything | `PharmacyLicence` | Government |
+| T3 | Prescription | Hospital (doctor approves with passkey) | Patient | Pharmacy | `Prescription` | Hospital |
+| T4 | Medicine batch | Manufacturer | Batch DID (digital twin) | Patient, public, pharmacy | `MedicineBatch` + pack Merkle proof | Manufacturer |
 
-**Every issuer can revoke only what it issued** ([docs/11](docs/11-revocation.md)): the government
-revokes pharmacy and practitioner licences, hospitals revoke prescriptions and doctor affiliations, manufacturers
-revoke batches and stockist authorisations, pharmacies revoke receipts. Reasons are logged
-off-chain; the revocation bit on Setu makes every verifier reject the credential at once.
+**One rule for issuers: whoever can vouch for the fact issues it.** The government vouches that a
+person is a registered doctor and a shop is a licensed pharmacy. The hospital vouches that its
+doctor prescribed this, for this patient, today. The manufacturer vouches that it made this batch.
+The government's second job is to approve who may issue what on Setu (issuer approval), so it is
+the root of trust, not the signer of everything ([decision 009](docs/decisions/009-four-triangles.md)).
+
+**Only the issuer revokes** ([docs/11](docs/11-revocation.md)). Reasons are logged off-chain; the
+revocation bit on Setu makes every verifier reject the credential at once.
+
+**Three QR codes** carry everything people scan: the doctor's permanent **Doctor Identity QR**
+(T1), each prescription's **Prescription QR** (T3), and the **pack QR** on every strip (T4).
 
 For a story-style walkthrough of one patient, see the [worked example in docs/07](docs/07-demo-script.md#worked-example-ashas-journey).
 
@@ -79,14 +85,13 @@ flowchart TB
     DOC[Doctor app<br/>apps/doctor]
     VAULT[Patient vault<br/>apps/vault]
     PHARM[Pharmacy app<br/>apps/pharmacy]
-    REG[Regulator view<br/>apps/regulator]
+    REG[Regulator + manufacturer view<br/>apps/regulator]
     PUB[Public verify<br/>apps/verify-web]
   end
   subgraph Backend["MediTrust backend · services/backend"]
-    ISS[Issuance] --- VER[Verification]
+    ISS[Issuance<br/>licences, prescriptions, batches] --- VER[Verification]
     VER --- REF[Refill counter]
-    BILL[Bills and receipts] --- REC[Recall and clone watch]
-    REC --- AUD[Audit log]
+    REC[Recall and clone watch] --- AUD[Audit log]
     DB[(Postgres + Redis<br/>hashes, counters only)]
   end
   subgraph Setu["Setu ledger · Tier 1"]
@@ -109,7 +114,7 @@ meditrust/
 │   ├── vault/         M2  Patient vault (PWA)
 │   ├── pharmacy/      M3  Pharmacy counter app
 │   ├── verify-web/    M3  Public "scan this medicine / doctor / prescription" pages
-│   └── regulator/     M5  Regulator view
+│   └── regulator/     M5  Regulator + manufacturer view
 ├── services/
 │   └── backend/       M4  Node.js + Express backend (only thing that talks to Setu)
 ├── packages/
@@ -130,7 +135,7 @@ meditrust/
 | M2 Patient vault | `apps/vault` | Person 2 |
 | M3 Pharmacy app + public verify | `apps/pharmacy`, `apps/verify-web` | Person 3 |
 | M4 Backend services | `services/backend` | Person 4 |
-| M5 Setu setup, regulator view, demo | `scripts`, `apps/regulator`, `demo`, `docs` | Person 5 |
+| M5 Setu setup, regulator + manufacturer view, demo | `scripts`, `apps/regulator`, `demo`, `docs` | Person 5 |
 
 Update `.github/CODEOWNERS` with real GitHub handles once everyone has joined the repo.
 
@@ -154,6 +159,6 @@ Each app's README says how to start it once it is scaffolded. Ports are fixed in
 
 ## Status
 
-Planning complete; contracts v0.1 drafted. Next step: each owner scaffolds their module and
+Planning complete; contracts v0.4 (four triangles). Next step: each owner scaffolds their module and
 builds against the mock server. See [`docs/open-questions.md`](docs/open-questions.md) before
 touching revocation or IPFS.

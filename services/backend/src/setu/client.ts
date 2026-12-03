@@ -70,13 +70,12 @@ export interface SetuClient {
 }
 
 /**
- * Doctor authorisation for one prescription (decision 008), built from the calls above:
+ * Doctor approval for one prescription (decisions 008, 009), v1:
  * 1. backend verifies the WebAuthn assertion (challenge = content_hash) against the passkey
- *    bound to the doctor's DID;
- * 2. createPresentation({ holderDid: doctorDid, credentialId: practitionerLicenceId,
- *    disclose: [], audience: hospitalDid, nonce: contentHash }) — the DID proof;
- * 3. verifyPresentation({ presentation, expectedNonce: contentHash, expectedAudience: hospitalDid });
- * 4. issueCredential({ issuerDid: hospitalDid, holderDid: patientDid, schemaId: 'mt-rx-v1', claims })
+ *    bound to the doctor's DID, and checks the doctor's PractitionerLicence is not revoked and the
+ *    doctor is on the hospital's prescriber list;
+ * 2. issueCredential({ issuerDid: hospitalDid, holderDid: patientDid, schemaId: 'mt-rx-v1', claims })
  *    with claims.content_hash = contentHash and claims.prescriber_did = doctorDid.
- * Step 2 uses the Setu-held doctor key in v1 and only runs after step 1 succeeds.
+ * Stretch v2: between 1 and 2, createPresentation({ holderDid: doctorDid, credentialId:
+ * practitionerLicenceId, disclose: [], audience: hospitalDid, nonce: contentHash }) as a DID proof.
  */
