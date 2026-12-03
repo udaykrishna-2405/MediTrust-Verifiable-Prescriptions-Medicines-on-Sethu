@@ -1,10 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://meditrust.local/schemas/mt-doctor-licence-v1.json",
-  "title": "MediTrust Practitioner Licence",
+  "$id": "https://meditrust.local/schemas/mt-doctor-affiliation-v1.json",
+  "title": "MediTrust Doctor Affiliation",
   "type": "object",
   "properties": {
-    "name": {
+    "doctor_name": {
       "type": "string",
       "description": "Doctor's full name"
     },
@@ -18,22 +18,31 @@
     },
     "specialty": {
       "type": "string",
-      "description": "Specialty, e.g. General Medicine"
+      "description": "Specialty"
     },
     "council": {
       "type": "string",
-      "description": "Registering council, e.g. Tamil Nadu Medical Council"
+      "description": "Registering council, verified by the hospital at hiring"
     },
     "reg_no": {
       "type": "string",
-      "description": "Council registration number"
+      "description": "Council registration number, verified by the hospital"
+    },
+    "hospital_name": {
+      "type": "string",
+      "description": "Issuing hospital"
+    },
+    "department": {
+      "type": "string",
+      "description": "Department"
     }
   },
   "required": [
-    "name",
+    "doctor_name",
     "qualification",
     "council",
-    "reg_no"
+    "reg_no",
+    "hospital_name"
   ],
   "additionalProperties": false
 }

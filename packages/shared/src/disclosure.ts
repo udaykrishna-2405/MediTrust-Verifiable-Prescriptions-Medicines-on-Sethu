@@ -53,8 +53,8 @@ export const DISCLOSURE: Record<Purpose, DisclosureRule> = {
     labelKey: 'purpose.claimGst',
   },
   'doctor-check': {
-    schemaId: SCHEMA_IDS.doctorLicence,
-    disclose: ['name', 'photo_cid', 'qualification', 'specialty'],
+    schemaId: SCHEMA_IDS.doctorAffiliation,
+    disclose: ['doctor_name', 'photo_cid', 'qualification', 'specialty', 'council'],
     forbidden: [],
     labelKey: 'purpose.doctorCheck',
   },

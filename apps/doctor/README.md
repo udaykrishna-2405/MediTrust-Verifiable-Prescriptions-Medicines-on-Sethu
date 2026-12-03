@@ -9,8 +9,9 @@
 1. Staff login + passkey enrolment
 2. New prescription (scan patient `mt:pat` QR, drug template, Sign with passkey)
 3. Prescription history + cancel
-4. Live licence QR (F6) with Allow prompt
-5. Hospital billing tab (`hospital_admin`)
+4. Live doctor QR (F6, presents the hospital-issued affiliation) with Allow prompt
+5. Hospital billing tab (`hospital_admin`) + bill revoke
+6. Doctors tab (`hospital_admin`): issue and revoke `DoctorAffiliation` with reasons
 
 ## Endpoints you call (contract: `contracts/openapi.yaml`)
 
@@ -19,7 +20,8 @@
 - `POST /api/webauthn/authenticate/options`
 - `POST /api/prescriptions · GET /api/prescriptions`
 - `POST /api/prescriptions/{rxId}/cancel`
-- `POST /api/bills`
+- `POST /api/bills · POST /api/bills/{billNo}/revoke`
+- `POST /api/affiliations · GET /api/affiliations · POST /api/affiliations/{credentialId}/revoke`
 - `POST /api/doctor-sessions · GET /api/doctor-sessions/{id}`
 - `POST /api/doctor-checks/{checkId}/respond`
 

@@ -2,8 +2,8 @@
 
 **Status:** Accepted
 
-**Context.** Only 5 issuer DIDs are allowed. Making every doctor an issuer does not scale, and the team sketch shows the hospital as issuer.
+**Context.** Only 5 issuer DIDs are allowed. If doctors issued prescriptions, every verifier would have to re-check each doctor's credentials with the hospital or government. The team decided the hospital is the most trusted issuer.
 
-**Decision.** City_Hospital (organization) and Dr_B_Clinic (a solo doctor, human) are prescription issuers. Doctors hold `PractitionerLicence` credentials; the hospital's issuance service signs only after the doctor's licence verifies and the doctor's passkey confirms. The prescription carries `prescriber_name` and `prescriber_reg_no`.
+**Decision.** Only hospitals (City_Hospital, Sunrise_Hospital) issue prescriptions. A hospital vets its doctors at hiring and issues each a `DoctorAffiliation`; it signs a prescription only while that affiliation is active and the doctor confirms with a passkey. The pharmacy checks the hospital's issuer approval, not the doctor — there is no pharmacy-to-doctor link. Prescriptions are time-bound (valid until) and the hospital revokes them when used up or cancelled. The prescription still names `prescriber_name` and `prescriber_reg_no` for the H1 register.
 
-**Consequences.** Shows both models (hospital and solo clinic) within quota. Doctor accountability rests on the licence gate and passkey audit, not on the doctor's own issuer signature.
+**Consequences.** One check at the counter; fits the quota. Doctors in private clinics with no hospital are out of scope (phase 2: the regulator onboards clinics as issuers). Doctor accountability rests on the hospital's affiliation and the passkey audit.

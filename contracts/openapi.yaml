@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: MediTrust backend API
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Contract between the MediTrust apps (doctor, vault, pharmacy, verify-web, regulator) and
     services/backend. Mirrors packages/shared/src/api.ts — change both in one PR.
@@ -179,9 +179,14 @@ paths:
     post:
       tags: [prescriptions]
       operationId: cancelPrescription
-      summary: Cancel → revocation bit on Setu
+      summary: Hospital cancels a prescription → revocation bit on Setu (reasonCode cancelled_by_doctor | issued_in_error)
       parameters:
         - { name: rxId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Revoke' }
       responses:
         '204': { description: Cancelled }
         '404': { $ref: '#/components/responses/Error' }
@@ -338,6 +343,33 @@ paths:
       responses:
         '204': { description: Recorded }
 
+  /api/stock/returns:
+    get:
+      tags: [packs]
+      operationId: listStockToReturn
+      summary: Pharmacy's recalled, banned or unauthorised stock to return to the manufacturer
+      responses:
+        '200':
+          description: List
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ReturnListItem' }
+
+  /api/stock/return:
+    post:
+      tags: [packs]
+      operationId: returnStock
+      summary: Record stock returned (excluded from stock-vs-sales gaps)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StockReturn' }
+      responses:
+        '204': { description: Recorded }
+
   /api/dispenses:
     post:
       tags: [dispensing]
@@ -373,11 +405,91 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/CreateBillResult' }
 
+  /api/bills/{billNo}/revoke:
+    post:
+      tags: [bills]
+      operationId: revokeBill
+      summary: Issuer (hospital or pharmacy) revokes its own bill or receipt
+      parameters:
+        - { name: billNo, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Revoke' }
+      responses:
+        '204': { description: Revoked }
+        '403': { $ref: '#/components/responses/Error' }
+
+  /api/revocations:
+    get:
+      tags: [recalls]
+      operationId: listRevocations
+      summary: Revocation log — public entries for everyone, all entries for the regulator
+      security: []
+      parameters:
+        - { name: since, in: query, required: false, schema: { type: string, format: date-time } }
+        - { name: schemaId, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: Entries, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/RevocationEntry' }
+
+  /api/credentials/{credentialId}/status:
+    get:
+      tags: [recalls]
+      operationId: getCredentialStatus
+      summary: Revocation status of any credential (used by the evidence pack)
+      security: []
+      parameters:
+        - { name: credentialId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Status
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CredentialStatus' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /api/banned-formulations:
+    post:
+      tags: [recalls]
+      operationId: createBannedFormulation
+      summary: Regulator bans a formulation across all manufacturers (signed list)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateBannedFormulation' }
+      responses:
+        '201':
+          description: Added
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BannedFormulation' }
+    get:
+      tags: [recalls]
+      operationId: listBannedFormulations
+      summary: Public list of banned formulations
+      security: []
+      responses:
+        '200':
+          description: List
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/BannedFormulation' }
+
   /api/recalls:
     post:
       tags: [recalls]
       operationId: createRecall
-      summary: Recall a batch → revocation bit on Setu (regulator or manufacturer)
+      summary: Manufacturer recalls or discontinues its own batch → revocation bit on Setu
       requestBody:
         required: true
         content:
@@ -419,23 +531,6 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/Licence' }
 
-  /api/licences/doctors:
-    post:
-      tags: [licences]
-      operationId: issueDoctorLicence
-      summary: Issue a PractitionerLicence
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/CreateDoctorLicence' }
-      responses:
-        '201':
-          description: Issued
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Licence' }
-
   /api/licences/pharmacies:
     post:
       tags: [licences]
@@ -453,20 +548,112 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Licence' }
 
-  /api/licences/{credentialId}/suspend:
+  /api/licences/{credentialId}/revoke:
     post:
       tags: [licences]
-      operationId: suspendLicence
-      summary: Suspend a licence (revocation bit)
+      operationId: revokeLicence
+      summary: Government (regulator) suspends or cancels a pharmacy licence
       parameters:
         - { name: credentialId, in: path, required: true, schema: { type: string } }
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/SuspendLicence' }
+            schema: { $ref: '#/components/schemas/Revoke' }
       responses:
-        '204': { description: Suspended (revocation bit set) }
+        '204': { description: Revoked (revocation bit set) }
+        '403': { $ref: '#/components/responses/Error' }
+
+  /api/affiliations:
+    get:
+      tags: [licences]
+      operationId: listAffiliations
+      summary: Hospital's doctor affiliations
+      responses:
+        '200':
+          description: List
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Affiliation' }
+    post:
+      tags: [licences]
+      operationId: issueAffiliation
+      summary: Hospital issues a DoctorAffiliation after vetting the doctor's registration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateAffiliation' }
+      responses:
+        '201':
+          description: Issued
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Affiliation' }
+
+  /api/affiliations/{credentialId}/revoke:
+    post:
+      tags: [licences]
+      operationId: revokeAffiliation
+      summary: Hospital revokes a doctor's affiliation (doctor_left | doctor_suspended | registration_invalid)
+      parameters:
+        - { name: credentialId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Revoke' }
+      responses:
+        '204': { description: Revoked }
+        '403': { $ref: '#/components/responses/Error' }
+
+  /api/stockists:
+    get:
+      tags: [licences]
+      operationId: listStockists
+      summary: Manufacturer's authorised stockists (or a pharmacy's own authorisations)
+      responses:
+        '200':
+          description: List
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Stockist' }
+    post:
+      tags: [licences]
+      operationId: issueStockist
+      summary: Manufacturer authorises a licensed pharmacy to sell its products
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateStockist' }
+      responses:
+        '201':
+          description: Issued
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Stockist' }
+        '400': { $ref: '#/components/responses/Error' }
+
+  /api/stockists/{credentialId}/revoke:
+    post:
+      tags: [licences]
+      operationId: revokeStockist
+      summary: Manufacturer revokes its own stockist authorisation; regulator is alerted
+      parameters:
+        - { name: credentialId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Revoke' }
+      responses:
+        '204': { description: Revoked }
+        '403': { $ref: '#/components/responses/Error' }
 
   /api/doctor-sessions:
     post:
@@ -555,7 +742,7 @@ paths:
     post:
       tags: [regulator]
       operationId: createReport
-      summary: Public "Report" button for a fake doctor or pack
+      summary: Report a fake doctor or pack (public), a pharmacy with an evidence pack (patient), or a stockist (manufacturer)
       security: []
       requestBody:
         required: true
@@ -578,6 +765,40 @@ paths:
               schema:
                 type: array
                 items: { $ref: '#/components/schemas/Alert' }
+
+  /api/regulator/reviews:
+    get:
+      tags: [regulator]
+      operationId: listReviews
+      summary: Reports awaiting regulator review (manufacturer and patient reports about pharmacies)
+      responses:
+        '200':
+          description: Review queue
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ReviewItem' }
+
+  /api/regulator/reviews/{id}:
+    post:
+      tags: [regulator]
+      operationId: decideReview
+      summary: Close a review; revoking a licence is a separate call to /api/licences/{id}/revoke
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [actioned, dismissed] }
+                note: { type: string }
+      responses:
+        '204': { description: Updated }
 
   /api/regulator/stock-vs-sales:
     get:
@@ -919,7 +1140,7 @@ components:
       type: object
       required: [result]
       properties:
-        result: { type: string, enum: [genuine, recalled, expired, already_dispensed, suspected_clone, invalid] }
+        result: { type: string, enum: [genuine, recalled, banned, expired, already_dispensed, suspected_clone, unauthorised_seller, invalid] }
         serial: { type: string }
         batch: { $ref: '#/components/schemas/BatchInfo' }
         sale:
@@ -928,12 +1149,29 @@ components:
           properties:
             pharmacyName: { type: string }
             soldAt: { type: string, format: date-time }
-        recall:
+        revocation:
           type: object
-          required: [reason, recalledAt]
+          required: [reasonCode, reasonText, revokedAt]
           properties:
-            reason: { type: string }
-            recalledAt: { type: string, format: date-time }
+            reasonCode: { type: string, examples: [formulation_discontinued] }
+            reasonText: { type: string }
+            revokedAt: { type: string, format: date-time }
+    StockReturn:
+      type: object
+      required: [batchNo, quantity, reasonCode]
+      properties:
+        batchNo: { type: string }
+        quantity: { type: integer, minimum: 1 }
+        reasonCode: { type: string, enum: [quality_recall, formulation_discontinued, regulatory_ban, stockist_revoked, expired] }
+    ReturnListItem:
+      type: object
+      required: [batchNo, brand, reasonCode, reasonText, quantityHeld]
+      properties:
+        batchNo: { type: string }
+        brand: { type: string }
+        reasonCode: { type: string }
+        reasonText: { type: string }
+        quantityHeld: { type: integer }
     StockReceive:
       type: object
       required: [batchNo, quantity]
@@ -991,44 +1229,126 @@ components:
         billNo: { type: string }
         credentialId: { type: string }
 
+    Revoke:
+      type: object
+      required: [reasonCode, reasonText]
+      description: reasonCode must be one of the schema's revocationReasons in schemas/registry.json
+      properties:
+        reasonCode: { type: string }
+        reasonText: { type: string, minLength: 3, maxLength: 500 }
+    RevocationEntry:
+      type: object
+      required: [credentialId, schemaId, issuerDid, issuerName, reasonCode, visibility, revokedAt]
+      properties:
+        credentialId: { type: string }
+        schemaId: { type: string }
+        issuerDid: { type: string }
+        issuerName: { type: string }
+        reasonCode: { type: string }
+        reasonText: { type: string, description: 'Public entries, or regulator and affected party only' }
+        visibility: { type: string, enum: [public, restricted] }
+        revokedAt: { type: string, format: date-time }
+    CredentialStatus:
+      type: object
+      required: [credentialId, schemaId, revoked]
+      properties:
+        credentialId: { type: string }
+        schemaId: { type: string }
+        revoked: { type: boolean }
+        revokedAt: { type: string, format: date-time }
+        reasonCode: { type: string }
+        reasonText: { type: string }
     CreateRecall:
       type: object
-      required: [batchNo, reason, severity]
+      required: [batchNo, reasonCode, reasonText, severity]
       properties:
         batchNo: { type: string }
-        reason: { type: string, minLength: 3 }
+        reasonCode: { type: string, enum: [quality_recall, formulation_discontinued, regulatory_ban] }
+        reasonText: { type: string, minLength: 3, maxLength: 500 }
         severity: { type: string, enum: [low, high, critical] }
     Recall:
       type: object
-      required: [batchNo, brand, reason, severity, recalledAt]
+      required: [batchNo, brand, reasonCode, reasonText, severity, recalledAt]
       properties:
         batchNo: { type: string }
         brand: { type: string }
-        reason: { type: string }
+        reasonCode: { type: string, enum: [quality_recall, formulation_discontinued, regulatory_ban] }
+        reasonText: { type: string }
         severity: { type: string, enum: [low, high, critical] }
         recalledAt: { type: string, format: date-time }
+    CreateBannedFormulation:
+      type: object
+      required: [generic, reasonText, effectiveFrom]
+      properties:
+        generic: { type: string }
+        strength: { type: string }
+        reasonText: { type: string, minLength: 3, maxLength: 500 }
+        effectiveFrom: { $ref: '#/components/schemas/IsoDate' }
+    BannedFormulation:
+      type: object
+      required: [id, generic, reasonText, effectiveFrom, createdAt]
+      properties:
+        id: { type: string }
+        generic: { type: string }
+        strength: { type: string }
+        reasonText: { type: string }
+        effectiveFrom: { $ref: '#/components/schemas/IsoDate' }
+        createdAt: { type: string, format: date-time }
 
     Licence:
       type: object
-      required: [credentialId, type, holderDid, subjectName, status, validUntil]
+      required: [credentialId, type, holderDid, subjectName, drugLicenceNo, status, validUntil]
       properties:
         credentialId: { type: string }
-        type: { type: string, enum: [doctor, pharmacy] }
+        type: { type: string, const: pharmacy }
         holderDid: { type: string }
         subjectName: { type: string }
-        status: { type: string, enum: [active, suspended, expired] }
+        drugLicenceNo: { type: string }
+        status: { type: string, enum: [active, revoked, expired] }
         validUntil: { $ref: '#/components/schemas/IsoDate' }
-    CreateDoctorLicence:
+    CreateAffiliation:
       type: object
-      required: [holderDid, name, qualification, council, regNo, validUntil]
+      required: [holderDid, doctorName, qualification, council, regNo, validUntil]
       properties:
         holderDid: { type: string }
-        name: { type: string }
+        doctorName: { type: string }
         qualification: { type: string }
         specialty: { type: string }
         council: { type: string }
         regNo: { type: string }
+        department: { type: string }
         photoBase64: { type: string }
+        validUntil: { $ref: '#/components/schemas/IsoDate' }
+    Affiliation:
+      type: object
+      required: [credentialId, holderDid, doctorName, hospitalName, status, validUntil]
+      properties:
+        credentialId: { type: string }
+        holderDid: { type: string }
+        doctorName: { type: string }
+        hospitalName: { type: string }
+        status: { type: string, enum: [active, revoked, expired] }
+        validUntil: { $ref: '#/components/schemas/IsoDate' }
+    CreateStockist:
+      type: object
+      required: [pharmacyDid, pharmacyName, pharmacyLicenceNo, validUntil]
+      properties:
+        pharmacyDid: { type: string }
+        pharmacyName: { type: string }
+        pharmacyLicenceNo: { type: string }
+        productScope: { type: string, default: all }
+        territory: { type: string }
+        validUntil: { $ref: '#/components/schemas/IsoDate' }
+    Stockist:
+      type: object
+      required: [credentialId, manufacturerName, pharmacyDid, pharmacyName, productScope, status, validUntil]
+      properties:
+        credentialId: { type: string }
+        manufacturerName: { type: string }
+        pharmacyDid: { type: string }
+        pharmacyName: { type: string }
+        productScope: { type: string }
+        status: { type: string, enum: [active, revoked, expired] }
         validUntil: { $ref: '#/components/schemas/IsoDate' }
     CreatePharmacyLicence:
       type: object
@@ -1040,11 +1360,6 @@ components:
         gstin: { type: string, pattern: '^[0-9A-Z]{15}$' }
         address: { type: string }
         validUntil: { $ref: '#/components/schemas/IsoDate' }
-    SuspendLicence:
-      type: object
-      required: [reason]
-      properties:
-        reason: { type: string, minLength: 3 }
 
     DoctorCheckSession:
       type: object
@@ -1080,28 +1395,43 @@ components:
         status: { type: string, enum: [pending, verified, failed, expired] }
         doctor:
           type: object
-          required: [name, qualification, council]
+          required: [name, qualification, council, hospitalName]
           properties:
             name: { type: string }
             photoDataUrl: { type: string }
             qualification: { type: string }
             specialty: { type: string }
             council: { type: string }
+            hospitalName: { type: string }
 
     Report:
       type: object
       required: [kind, ref]
       properties:
-        kind: { type: string, enum: [doctor, pack] }
+        kind: { type: string, enum: [doctor, pack, pharmacy] }
         ref: { type: string }
         note: { type: string, maxLength: 500 }
+        evidence: { type: string, maxLength: 100000, description: JSON evidence pack (docs/11 §6) when kind = pharmacy }
         geo: { $ref: '#/components/schemas/Geo' }
+    ReviewItem:
+      type: object
+      required: [id, kind, ref, reporterRole, hasEvidence, status, createdAt]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [doctor, pack, pharmacy] }
+        ref: { type: string }
+        reporterRole: { type: string, enum: [public, patient, manufacturer, pharmacist] }
+        note: { type: string }
+        hasEvidence: { type: boolean }
+        evidenceValid: { type: boolean }
+        status: { type: string, enum: [open, actioned, dismissed] }
+        createdAt: { type: string, format: date-time }
     Alert:
       type: object
       required: [id, kind, ref, detail, createdAt]
       properties:
         id: { type: string }
-        kind: { type: string, enum: [clone, doctor_report, pack_report, volume, stock_mismatch] }
+        kind: { type: string, enum: [clone, doctor_report, pack_report, pharmacy_report, stockist_revoked, volume, stock_mismatch] }
         ref: { type: string }
         detail: { type: string }
         createdAt: { type: string, format: date-time }

@@ -81,12 +81,16 @@ from the login endpoints: `Authorization: Bearer <token>`.
 
 | Method | Path | Purpose | Flow |
 | --- | --- | --- | --- |
-| POST | `/licences/doctors` | Issue `PractitionerLicence` | T1 |
-| POST | `/licences/pharmacies` | Issue `PharmacyLicence` | T2 |
-| GET | `/licences` | List with status | T1, T2 |
-| POST | `/licences/{credentialId}/suspend` | Revoke | T1, T2 |
+| POST | `/licences/pharmacies` | Government issues `PharmacyLicence` | T2 |
+| GET | `/licences` | Pharmacy licences with status | T2 |
+| POST | `/licences/{credentialId}/revoke` | Government revokes a pharmacy licence (reason code + text) | T2 |
+| POST | `/banned-formulations` · GET | Regulator's banned-formulation list (all manufacturers) | F5 |
+| GET | `/regulator/reviews` · POST `/regulator/reviews/{id}` | Review queue for manufacturer and patient reports | F7, F8 |
 | POST | `/batches` | (manufacturer) create batch, Merkle root, pack QRs | T4 |
-| POST | `/recalls` | Recall a batch → revocation bit | F5 |
+| POST | `/recalls` | (manufacturer) revoke own batch: `quality_recall` / `formulation_discontinued` + text | F5 |
+| POST | `/stockists` · GET | (manufacturer) authorise a licensed pharmacy | T3 |
+| POST | `/stockists/{credentialId}/revoke` | (manufacturer) revoke own stockist credential; regulator alerted | F7 |
+| GET | `/revocations` | Revocation log (all entries for regulator) | — |
 | GET | `/regulator/alerts` | Clone, report, volume, stock-mismatch alerts | Regulator |
 | GET | `/regulator/stock-vs-sales` | Received vs verified sold per pharmacy and batch | Regulator |
 | GET | `/audit/verify` | Check the audit hash chain | — |

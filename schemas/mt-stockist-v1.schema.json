@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meditrust.local/schemas/mt-stockist-v1.json",
+  "title": "MediTrust Authorised Stockist",
+  "type": "object",
+  "properties": {
+    "manufacturer_name": {
+      "type": "string",
+      "description": "Manufacturer authorising the pharmacy"
+    },
+    "pharmacy_name": {
+      "type": "string",
+      "description": "Authorised pharmacy"
+    },
+    "pharmacy_licence_no": {
+      "type": "string",
+      "description": "Government drug licence number of the pharmacy (links to PharmacyLicence)"
+    },
+    "product_scope": {
+      "type": "string",
+      "description": "'all' or comma-separated generic names the pharmacy may sell"
+    },
+    "territory": {
+      "type": "string",
+      "description": "Territory, e.g. Chennai"
+    }
+  },
+  "required": [
+    "manufacturer_name",
+    "pharmacy_name",
+    "pharmacy_licence_no",
+    "product_scope"
+  ],
+  "additionalProperties": false
+}

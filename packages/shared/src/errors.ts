@@ -12,8 +12,10 @@ export const ERROR_CODES = {
   PASSKEY_REQUIRED: 'Confirm with your passkey to sign',
   PASSKEY_INVALID: 'Passkey confirmation failed',
   // issuance
-  LICENCE_REVOKED: 'Licence is suspended or revoked — cannot issue',
+  AFFILIATION_REVOKED: 'This doctor is no longer authorised by the hospital to prescribe',
+  LICENCE_REVOKED: 'Pharmacy licence is suspended or cancelled',
   LICENCE_EXPIRED: 'Licence has expired',
+  NOT_ISSUER: 'Only the issuer of a credential can revoke it — file a report instead',
   WEIGHT_REQUIRED: 'Weight is required for children under 13',
   // presentations
   REQUEST_EXPIRED: 'This QR has expired — ask for a new one',
@@ -32,6 +34,8 @@ export const ERROR_CODES = {
   PACK_RECALLED: 'This batch has been recalled',
   PACK_EXPIRED: 'This pack has expired',
   PACK_ALREADY_SOLD: 'This pack was already dispensed elsewhere',
+  FORMULATION_BANNED: 'This formulation is banned by the regulator',
+  NOT_AUTHORISED_STOCKIST: 'This pharmacy is not an authorised stockist for this manufacturer',
   BATCH_EXISTS: 'Batch number already exists',
 } as const;
 

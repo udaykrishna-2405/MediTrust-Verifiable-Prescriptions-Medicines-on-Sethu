@@ -6,7 +6,7 @@
   "properties": {
     "batch_did": {
       "type": "string",
-      "description": "Digital-twin DID of the batch"
+      "description": "Digital-twin DID of the batch (also the credential holder)"
     },
     "manufacturer_name": {
       "type": "string",
@@ -23,6 +23,10 @@
     "strength": {
       "type": "string",
       "description": "Strength"
+    },
+    "formulation_version": {
+      "type": "string",
+      "description": "Formulation / composition version, e.g. v2-2026"
     },
     "batch_no": {
       "type": "string",
@@ -62,6 +66,7 @@
     "manufacturer_name",
     "brand",
     "generic",
+    "formulation_version",
     "batch_no",
     "mfg_date",
     "expiry_date",

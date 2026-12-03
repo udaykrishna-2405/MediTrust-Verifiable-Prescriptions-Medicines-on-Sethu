@@ -10,7 +10,7 @@ the date — no secrets in this file.
 ## 2. DIDs (docs/03 §4)
 - [ ] Health_Regulator_TN — organization — Issuer
 - [ ] City_Hospital — organization — Issuer
-- [ ] Dr_B_Clinic — human — Issuer
+- [ ] Sunrise_Hospital — organization — Issuer
 - [ ] PharmaCo — organization — Issuer
 - [ ] Pharmacy_X — organization — Issuer
 - [ ] Pharmacy_X_Counter — organization — Verifier
@@ -24,25 +24,27 @@ Deactivate the old test DIDs ("Tech Club", "Student Asha") only if we need the a
 they still count toward the 50 created.
 
 ## 3. Schemas (schemas/registry.json)
-- [ ] mt-doctor-licence-v1
-- [ ] mt-pharmacy-licence-v1
 - [ ] mt-rx-v1
+- [ ] mt-doctor-affiliation-v1
+- [ ] mt-pharmacy-licence-v1
+- [ ] mt-stockist-v1
 - [ ] mt-batch-v1
 - [ ] mt-bill-v1
 - [ ] mt-delegation-v1 (only if we build the stretch)
 
 ## 4. Issuer approvals
-- [ ] Health_Regulator_TN → mt-doctor-licence-v1, mt-pharmacy-licence-v1
-- [ ] City_Hospital → mt-rx-v1, mt-bill-v1
-- [ ] Dr_B_Clinic → mt-rx-v1
-- [ ] PharmaCo → mt-batch-v1
+- [ ] Health_Regulator_TN → mt-pharmacy-licence-v1
+- [ ] City_Hospital → mt-rx-v1, mt-bill-v1, mt-doctor-affiliation-v1
+- [ ] Sunrise_Hospital → mt-rx-v1, mt-bill-v1, mt-doctor-affiliation-v1
+- [ ] PharmaCo → mt-batch-v1, mt-stockist-v1
 - [ ] Pharmacy_X → mt-bill-v1
 
 ## 5. Seed credentials
-- [ ] PractitionerLicence → Dr_A, Dr_B
-- [ ] PharmacyLicence → Pharmacy_X_Stock (and record it as Pharmacy X's licence)
+- [ ] DoctorAffiliation → Dr_A (City_Hospital), Dr_B (Sunrise_Hospital)
+- [ ] PharmacyLicence → Pharmacy_X_Stock (regulator)
+- [ ] AuthorisedStockist → Pharmacy_X_Stock (PharmaCo)
 
 ## 6. Smoke test (console)
 - [ ] Issue a test `mt-rx-v1` to a holder, present with diagnosis hidden, verify with nonce → Pass
 - [ ] Verify the same presentation with a different nonce → Fail
-- [ ] Find out how to set the revocation bit (open question 1) and record it here
+- [ ] Find out how an issuer sets the revocation bit (open question 1) and record it here — the whole revocation model (docs/11) depends on it

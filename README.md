@@ -45,6 +45,7 @@ modules in parallel. To avoid building the wrong thing:
 | [08 Team modules](docs/08-team-modules.md) | Five module briefs: scope, deliverables, acceptance criteria |
 | [09 Conventions](docs/09-conventions.md) | Git workflow, ports, env vars, code style, definition of done |
 | [10 Submission text](docs/10-submission.md) | Ready-to-paste text for the project submission form |
+| [11 Revocation](docs/11-revocation.md) | Who can revoke what, reason codes, reports, evidence pack |
 | [Open questions](docs/open-questions.md) | What we still need to confirm with the organisers |
 | [Decisions](docs/decisions/) | Architecture decision records (why we chose what we chose) |
 
@@ -52,14 +53,17 @@ modules in parallel. To avoid building the wrong thing:
 
 | # | Issuer | Holder | Verifier | Credential |
 | --- | --- | --- | --- | --- |
-| T1 | Health Regulator | Doctor | Hospital issuance service; patient in the clinic | `PractitionerLicence` |
-| T2 | Health Regulator | Pharmacy | Patient vault, before it shares anything | `PharmacyLicence` |
-| T3 | Hospital or clinic | Patient | Pharmacy | `Prescription` |
-| T4 | Manufacturer | Pharmacy | Patient and public | `MedicineBatch` + pack Merkle proof |
+| T1 | Hospital | Patient | Pharmacy | `Prescription` (time-bound; hospital revokes) |
+| T2 | Health Regulator (government) | Pharmacy | Patient vault, before it shares anything | `PharmacyLicence` |
+| T3 | Manufacturer | Pharmacy | Pharmacy counter, regulator | `AuthorisedStockist` |
+| T4 | Manufacturer | Batch digital twin | Pharmacy, patient, public | `MedicineBatch` + pack Merkle proof |
 | T5 | Hospital or pharmacy | Patient | Insurer, employer, GST claim | `MedicalBill` |
+| T6 | Hospital | Doctor | Patient in the clinic | `DoctorAffiliation` |
 
-A revocation bit on Setu cuts across all five: suspended licences, used-up prescriptions and
-recalled batches fail at every verifier at once.
+**Every issuer can revoke only what it issued** ([docs/11](docs/11-revocation.md)): the government
+revokes pharmacy licences, hospitals revoke prescriptions and doctor affiliations, manufacturers
+revoke batches and stockist authorisations, pharmacies revoke receipts. Reasons are logged
+off-chain; the revocation bit on Setu makes every verifier reject the credential at once.
 
 ## Architecture at a glance
 

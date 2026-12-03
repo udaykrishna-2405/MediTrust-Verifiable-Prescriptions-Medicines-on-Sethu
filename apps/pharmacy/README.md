@@ -13,6 +13,8 @@
 5. Dispense with line items → receipt
 6. Digital H1 register (session view)
 7. Stock in
+8. Return-to-manufacturer list (recalled, banned, unauthorised stock)
+9. Authorisations panel (licence + stockist credentials)
 
 ## Endpoints you call (contract: `contracts/openapi.yaml`)
 
@@ -20,7 +22,8 @@
 - `POST /api/presentation-requests · GET /api/presentation-requests/{id}`
 - `POST /api/packs/verify`
 - `POST /api/dispenses`
-- `POST /api/stock/receive`
+- `POST /api/stock/receive · GET /api/stock/returns · POST /api/stock/return`
+- `GET /api/stockists`
 
 ## Planned dependencies
 

@@ -163,7 +163,8 @@ sequenceDiagram
 | Component | Owner | Responsibilities |
 | --- | --- | --- |
 | Auth | M4 | Phone OTP (mocked in demo), staff login, WebAuthn registration/assertion, session tokens |
-| Issuance service | M4 | Licence gate, passkey check, IPFS upload, Setu issue for Rx, licences, batches, bills |
+| Issuance service | M4 | Affiliation check, passkey check, IPFS upload, Setu issue for Rx, affiliations, licences, stockists, batches, bills |
+| Revocation service | M4 | Issuer-only revocation (docs/11), reason log, banned-formulation list, review queue, evidence-pack validation |
 | Presentation broker | M4 | Create requests (nonce, audience), accept vault responses, call Setu create + verify |
 | Verification service | M4 | Setu verify + MediTrust rules (refills, schedule, verifier licence, recall) |
 | Refill counter | M4 | Atomic decrement on `rx_id_hash`, revoke at zero |

@@ -37,11 +37,16 @@ diagnosis, item list, patient name or plaintext phone number.
 | `pack_sales` | Serial → sale (one row per serial; unique) | `serial` (PK), `batch_no`, `pharmacy_did`, `rx_id_hash`, `sold_at` |
 | `pack_scans` | Every public or counter scan, for clone watch | `id`, `serial`, `context`, `result`, `geo_lat`, `geo_lng`, `city`, `scanned_at` |
 | `stock_receipts` | Pharmacy purchases (for stock vs sales) | `pharmacy_did`, `batch_no`, `quantity`, `received_at` |
-| `recalls` | Recall feed | `batch_no`, `reason`, `severity`, `recalled_at` |
-| `licences` | Licence status cache | `credential_id`, `type`, `holder_did`, `subject_name`, `status`, `valid_until` |
+| `recalls` | Recall feed (public) | `batch_no`, `reason_code`, `reason_text`, `severity`, `recalled_at` |
+| `licences` | Government pharmacy licences | `credential_id`, `holder_did`, `org_did`, `drug_licence_no`, `status`, `valid_until` |
+| `affiliations` | Hospital-issued doctor affiliations (signing allowed only while active) | `credential_id`, `doctor_user_id`, `hospital_did`, `status` |
+| `stockists` | Manufacturer-issued stockist authorisations | `credential_id`, `manufacturer_did`, `pharmacy_did`, `product_scope`, `status` |
+| `revocations` | Reason log for every revocation (docs/11 §3) | `credential_id`, `schema_id`, `issuer_did`, `reason_code`, `reason_text`, `visibility`, `revoked_at` |
+| `banned_formulations` | Regulator's ban list | `generic`, `strength`, `reason_text`, `effective_from` |
+| `stock_returns` | Recalled / banned / unauthorised stock returned | `pharmacy_did`, `batch_no`, `quantity`, `reason_code` |
 | `bills` | Bill index (no items) | `bill_no`, `credential_id`, `issuer_did`, `issued_at` |
 | `doctor_check_sessions` / `doctor_checks` | F6 state | `session_id`, `doctor_user_id`, `expires_at` / `check_id`, `status`, `result` |
-| `reports` | Public "Report" button | `kind`, `ref`, `note`, `geo`, `created_at` |
+| `reports` | Reports and regulator review queue | `kind` (doctor, pack, pharmacy), `reporter_role`, `evidence`, `evidence_valid`, `status` |
 | `alerts` | Regulator alerts | `kind` (clone, doctor_report, volume, stock_mismatch), `ref`, `detail`, `created_at` |
 | `audit_log` | Hash chain | `seq`, `event`, `payload_hash`, `prev_hash`, `hash`, `at` |
 
@@ -110,4 +115,4 @@ rejects a response that discloses fields outside its purpose; the vault pre-sele
 | `claim-insurer` | `mt-bill-v1` | items, patient_name, diagnosis_code, batch_nos |
 | `claim-employer` | `mt-bill-v1` | (nothing extra: bill_no, issuer_type, bill_date, amount_total, gstin are always shown) |
 | `claim-gst` | `mt-bill-v1` | gst_amount |
-| `doctor-check` | `mt-doctor-licence-v1` | name, photo_cid, qualification, specialty |
+| `doctor-check` | `mt-doctor-affiliation-v1` | doctor_name, photo_cid, qualification, specialty, council (hospital_name always shown) |

@@ -8,6 +8,10 @@
       "type": "string",
       "description": "Random prescription id (UUID v4); backend stores only sha256(rx_id)"
     },
+    "hospital_name": {
+      "type": "string",
+      "description": "Issuing hospital"
+    },
     "prescriber_name": {
       "type": "string",
       "description": "Prescribing doctor's name"
@@ -40,11 +44,11 @@
     },
     "dosage": {
       "type": "string",
-      "description": "Dose instructions, e.g. 5 ml three times a day after food for 3 days"
+      "description": "Dose instructions"
     },
     "quantity_total": {
       "type": "string",
-      "description": "Total packs/units prescribed (decimal string)",
+      "description": "Total units prescribed (decimal string)",
       "pattern": "^\\d+(\\.\\d+)?$"
     },
     "max_per_fill": {
@@ -64,7 +68,7 @@
     },
     "patient_name": {
       "type": "string",
-      "description": "Patient name as entered by the doctor"
+      "description": "Patient name"
     },
     "age_band": {
       "type": "string",
@@ -79,7 +83,7 @@
     },
     "weight_kg": {
       "type": "string",
-      "description": "Weight in kg (decimal string); required for age bands 0-5 and 6-12 by the app",
+      "description": "Weight in kg (decimal string); required by the app for ages 0-12",
       "pattern": "^\\d+(\\.\\d+)?$"
     },
     "diagnosis": {
@@ -93,6 +97,7 @@
   },
   "required": [
     "rx_id",
+    "hospital_name",
     "prescriber_name",
     "prescriber_reg_no",
     "drug_generic",

@@ -12,7 +12,8 @@
 4. Wallet cards (prescriptions, bills, receipts) + PDF decrypt
 5. Scan `mt:req` → consent screen → respond
 6. Medicine origin view
-7. Recall matching + full-screen alert with voice
+7. Recall and ban matching + full-screen alert with reason and voice
+8. Evidence pack export + Report pharmacy
 8. Tamil / Hindi / English
 
 ## Endpoints you call (contract: `contracts/openapi.yaml`)
@@ -21,7 +22,8 @@
 - `GET /api/vault/credentials · POST /api/vault/credentials/ack`
 - `GET /api/presentation-requests/{id}`
 - `POST /api/presentation-requests/{id}/respond`
-- `GET /api/recalls`
+- `GET /api/recalls · GET /api/banned-formulations`
+- `GET /api/credentials/{credentialId}/status · POST /api/reports`
 
 ## Planned dependencies
 

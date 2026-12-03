@@ -4,8 +4,9 @@
  */
 
 export const SCHEMA_IDS = {
-  doctorLicence: 'mt-doctor-licence-v1',
+  doctorAffiliation: 'mt-doctor-affiliation-v1',
   pharmacyLicence: 'mt-pharmacy-licence-v1',
+  stockist: 'mt-stockist-v1',
   prescription: 'mt-rx-v1',
   batch: 'mt-batch-v1',
   bill: 'mt-bill-v1',
@@ -19,14 +20,16 @@ export type DrugForm =
 export type DrugSchedule = 'OTC' | 'H' | 'H1' | 'X';
 export type AgeBand = '0-5' | '6-12' | '13-17' | '18-59' | '60+';
 
-/** mt-doctor-licence-v1 · PractitionerLicence */
-export interface PractitionerLicenceClaims {
-  name: string;
+/** mt-doctor-affiliation-v1 · DoctorAffiliation (issued by a hospital, which vets the doctor) */
+export interface DoctorAffiliationClaims {
+  doctor_name: string;
   photo_cid?: string;
   qualification: string;
   specialty?: string;
   council: string;
   reg_no: string;
+  hospital_name: string;
+  department?: string;
 }
 
 /** mt-pharmacy-licence-v1 · PharmacyLicence */
@@ -37,9 +40,19 @@ export interface PharmacyLicenceClaims {
   address?: string;
 }
 
-/** mt-rx-v1 · Prescription */
+/** mt-stockist-v1 · AuthorisedStockist (issued by a manufacturer to a pharmacy) */
+export interface AuthorisedStockistClaims {
+  manufacturer_name: string;
+  pharmacy_name: string;
+  pharmacy_licence_no: string;
+  product_scope: string; // 'all' or comma-separated generics
+  territory?: string;
+}
+
+/** mt-rx-v1 · Prescription (issued by a hospital) */
 export interface PrescriptionClaims {
   rx_id: string;
+  hospital_name: string;
   prescriber_name: string;
   prescriber_reg_no: string;
   drug_generic: string;
@@ -63,6 +76,7 @@ export interface MedicineBatchClaims {
   brand: string;
   generic: string;
   strength?: string;
+  formulation_version: string;
   batch_no: string;
   mfg_date: string; // YYYY-MM-DD
   expiry_date: string; // YYYY-MM-DD
@@ -84,7 +98,9 @@ export interface BillItem {
 export interface MedicalBillClaims {
   bill_no: string;
   issuer_type: 'hospital' | 'pharmacy';
+  issuer_name: string;
   bill_date: string; // YYYY-MM-DD
+  issued_at: string; // ISO 8601 UTC — evidence of sale time
   amount_total: string; // "248.00"
   gstin: string;
   gst_amount?: string;
@@ -105,13 +121,31 @@ export interface CareDelegationClaims {
 }
 
 export interface ClaimsBySchema {
-  'mt-doctor-licence-v1': PractitionerLicenceClaims;
+  'mt-doctor-affiliation-v1': DoctorAffiliationClaims;
   'mt-pharmacy-licence-v1': PharmacyLicenceClaims;
+  'mt-stockist-v1': AuthorisedStockistClaims;
   'mt-rx-v1': PrescriptionClaims;
   'mt-batch-v1': MedicineBatchClaims;
   'mt-bill-v1': MedicalBillClaims;
   'mt-delegation-v1': CareDelegationClaims;
 }
+
+/* ---------- revocation reasons (docs/11) ---------- */
+
+export const REVOCATION_REASONS = {
+  'mt-pharmacy-licence-v1': ['licence_suspended', 'licence_cancelled'],
+  'mt-doctor-affiliation-v1': ['doctor_left', 'doctor_suspended', 'registration_invalid'],
+  'mt-stockist-v1': ['agreement_ended', 'diversion_suspected', 'counterfeit_suspected', 'non_compliance'],
+  'mt-rx-v1': ['used_up', 'cancelled_by_doctor', 'issued_in_error'],
+  'mt-batch-v1': ['quality_recall', 'formulation_discontinued', 'regulatory_ban'],
+  'mt-bill-v1': ['bill_cancelled', 'refunded'],
+  'mt-delegation-v1': ['withdrawn_by_patient'],
+} as const satisfies Record<SchemaId, readonly string[]>;
+
+export type RevocationReason = (typeof REVOCATION_REASONS)[SchemaId][number];
+
+/** Public reasons are shown to everyone (patients need them); restricted ones only to the regulator and the affected party. */
+export const PUBLIC_REVOCATION_SCHEMAS: readonly SchemaId[] = ['mt-batch-v1'];
 
 /* ---------- encoding helpers (decision 006) ---------- */
 

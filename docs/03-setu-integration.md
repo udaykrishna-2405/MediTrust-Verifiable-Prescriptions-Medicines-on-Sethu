@@ -18,7 +18,7 @@ Anything neither source confirms is marked **⚠ confirm** and tracked in [open-
 | Zero PII on-chain | Ledger holds only DIDs, keys, schemas, hashes, revocation bits |
 | Three-tier storage | Tier 1 Setu · Tier 2 IPFS (encrypted PDFs, photos, serial lists; CID in claims) · Tier 3 vault + app DB |
 | Decoupled verification | Pharmacy / insurer verify on Setu; never call the hospital |
-| Revocation bits (0 → 1) | Licence suspended · prescription used up · batch recalled |
+| Revocation bits (0 → 1), set only by the issuer | Government revokes pharmacy licences · hospital revokes prescriptions and doctor affiliations · manufacturer revokes batches and stockist authorisations (see [docs/11](11-revocation.md)) |
 | Selective disclosure (salts, sub-tree hashes) | Diagnosis hidden from pharmacies; items hidden from employers |
 | Predicates ("age ≥ 18") | Issuer adds ready-made fields (`age_band`, `is_paediatric`); ⚠ confirm predicate support |
 | DIDs for physical assets | Each medicine batch gets a digital-twin DID |
@@ -94,17 +94,17 @@ nobody is blocked by sandbox downtime or quota.
 
 | Alias | Type | Role | Approved to issue | Created by |
 | --- | --- | --- | --- | --- |
-| Health_Regulator_TN | organization | Issuer | `mt-doctor-licence-v1`, `mt-pharmacy-licence-v1` | bootstrap |
-| City_Hospital | organization | Issuer | `mt-rx-v1`, `mt-bill-v1` | bootstrap |
-| Dr_B_Clinic | human | Issuer | `mt-rx-v1` | bootstrap |
-| PharmaCo | organization | Issuer | `mt-batch-v1` | bootstrap |
+| Health_Regulator_TN | organization | Issuer | `mt-pharmacy-licence-v1` | bootstrap |
+| City_Hospital | organization | Issuer | `mt-rx-v1`, `mt-bill-v1`, `mt-doctor-affiliation-v1` | bootstrap |
+| Sunrise_Hospital | organization | Issuer | `mt-rx-v1`, `mt-bill-v1`, `mt-doctor-affiliation-v1` | bootstrap |
+| PharmaCo | organization | Issuer | `mt-batch-v1`, `mt-stockist-v1` | bootstrap |
 | Pharmacy_X | organization | Issuer | `mt-bill-v1` (receipts) | bootstrap |
 | Pharmacy_X_Counter | organization | Verifier | — (audience for dispense requests) | bootstrap |
-| Pharmacy_X_Stock | organization | Holder | — (holds batch credentials) | bootstrap |
+| Pharmacy_X_Stock | organization | Holder | — (holds Pharmacy X's licence and stockist credentials) | bootstrap |
 | Insurer_Demo | organization | Verifier | — (audience for claims) | bootstrap |
-| Dr_A, Dr_B | human | Holder | — (hold licences) | bootstrap |
+| Dr_A, Dr_B | human | Holder | — (hold hospital affiliations) | bootstrap |
 | Patient_Asha, Patient_Ravi | human | Holder | — | F0 onboarding |
-| Batch_SR13, Batch_PX22 | organization | Holder | — (digital twins) | batch creation |
+| Batch_SR13, Batch_PX22 | organization | Holder | — (digital twins holding their own batch credential) | batch creation |
 
 Rules:
 - **Never create DIDs in loops or tests against the real sandbox.** Created DIDs count toward the
@@ -112,17 +112,18 @@ Rules:
 - The public verifier identity for doctor checks and pack pages is the string
   `meditrust:public-verifier` (an identifier, not a DID) — verifying needs no DID.
 
-## 5. Schemas (6 of 10)
+## 5. Schemas (7 of 10)
 
 Full JSON Schemas in [`schemas/`](../schemas). Summary:
 
 | Schema ID | Credential type | Format | Disclosable |
 | --- | --- | --- | --- |
-| `mt-doctor-licence-v1` | `PractitionerLicence` | SD-JWT | all except `council` |
+| `mt-doctor-affiliation-v1` | `DoctorAffiliation` | SD-JWT | all except `hospital_name` |
 | `mt-pharmacy-licence-v1` | `PharmacyLicence` | SD-JWT | `address` |
-| `mt-rx-v1` | `Prescription` | SD-JWT | all except `rx_id`, `schedule` |
+| `mt-stockist-v1` | `AuthorisedStockist` | VC-JWT | none |
+| `mt-rx-v1` | `Prescription` | SD-JWT | all except `rx_id`, `hospital_name`, `schedule` |
 | `mt-batch-v1` | `MedicineBatch` | VC-JWT | none |
-| `mt-bill-v1` | `MedicalBill` | SD-JWT | `items`, `batch_nos`, `patient_name`, `diagnosis_code`, `gst_amount` |
+| `mt-bill-v1` | `MedicalBill` | SD-JWT | `items`, `batch_nos`, `patient_name`, `diagnosis_code`, `gst_amount`, `pdf_cid` |
 | `mt-delegation-v1` (stretch) | `CareDelegation` | VC-JWT | none |
 
 Claim types: only Text and enum are confirmed in the console. Numbers, dates and lists are
@@ -162,5 +163,5 @@ stateDiagram-v2
 2. Create the 5 issuer DIDs + verifier/holder DIDs in §4 (console or `scripts/setu-bootstrap`).
 3. Register the 6 schemas from `schemas/`.
 4. Request issuer approval for every (issuer, schema) pair in §4.
-5. Issue licences: Dr_A, Dr_B (`PractitionerLicence`), Pharmacy_X_Stock (`PharmacyLicence`).
+5. Issue seed credentials: `PharmacyLicence` (regulator → Pharmacy_X_Stock), `AuthorisedStockist` (PharmaCo → Pharmacy_X_Stock), `DoctorAffiliation` (City_Hospital → Dr_A, Sunrise_Hospital → Dr_B).
 6. Record every DID, schema id and credential id in `.env.shared` (not committed) and in the team channel.

@@ -16,10 +16,18 @@
         "pharmacy"
       ]
     },
+    "issuer_name": {
+      "type": "string",
+      "description": "Hospital or pharmacy name"
+    },
     "bill_date": {
       "type": "string",
       "description": "Bill date",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "issued_at": {
+      "type": "string",
+      "description": "Exact issue time, ISO 8601 UTC (used as evidence of sale time)"
     },
     "amount_total": {
       "type": "string",
@@ -60,7 +68,9 @@
   "required": [
     "bill_no",
     "issuer_type",
+    "issuer_name",
     "bill_date",
+    "issued_at",
     "amount_total",
     "gstin"
   ],

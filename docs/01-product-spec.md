@@ -42,14 +42,16 @@ Sources are listed at the end of this file.
 
 | # | Product module | What it does | Built in |
 | --- | --- | --- | --- |
-| 1 | Signed prescriptions | Hospital or clinic issues the prescription after the doctor's licence verifies and the doctor confirms with a passkey | M1 + M4 |
+| 1 | Signed prescriptions | The hospital issues the prescription after confirming the doctor's affiliation is active and the doctor confirms with a passkey; the hospital revokes it when used up or cancelled, and it expires on its own | M1 + M4 |
 | 2 | Patient vault | Phone-number-anchored DID; prescriptions, bills, receipts on the phone (Tier 3) | M2 |
 | 3 | Single-use dispensing | Refill counter per prescription; at zero the issuer flips its revocation bit | M3 + M4 |
 | 4 | Verifiable bills and receipts | Bills as credentials; patient discloses only what each verifier needs | M1, M3, M4, M2 |
 | 5 | Medicine provenance | Batch digital-twin DID; per-pack serial + Merkle proof; receipt ties pack to buyer | M4 + M3 |
 | 6 | Recalls by revocation | Batch credential's revocation bit flips; vaults match receipts and alert | M4 + M2 + M5 |
-| 7 | Scan Before You Consult | Patient scans the doctor's live licence QR in the clinic | M1 + M3 (verify-web) |
-| 8 | Regulator view | Licences, suspensions, recalls, clone alerts, purchases vs verified sales | M5 |
+| 7 | Scan Before You Consult | Patient scans the doctor's live QR; the hospital-issued affiliation proves the doctor is real | M1 + M3 (verify-web) |
+| 8 | Regulator view | Pharmacy licences, banned formulations, review queue, clone alerts, purchases vs verified sales | M5 |
+| 9 | Manufacturer controls | Authorised-stockist credentials, batch recalls and discontinued formulations, each revocable with a reason | M5 + M4 |
+| 10 | Evidence pack | Patient exports tamper-proof proof that a revoked batch was sold after its revocation; one-tap report to the regulator | M2 + M4 |
 | Stretch | Caregiver / agent delegation | Scoped delegation credential to collect a refill | Only if time remains |
 
 **Out of scope for the hackathon:** real NMC/drug-controller integration, payments, real
@@ -59,12 +61,18 @@ insurance APIs, native mobile apps, SMS fallback, drug-interaction checking, mul
 
 | # | Triangle | Issuer | Holder | Verifier | Credential | Verifier sees | Stays hidden |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| T1 | Doctor licence | Health Regulator | Doctor | Hospital issuance service; patient in clinic | `PractitionerLicence` | Photo, name, qualification, council, status | Phone, address, DOB, Aadhaar |
-| T2 | Pharmacy licence | Health Regulator | Pharmacy | Patient vault | `PharmacyLicence` | Pharmacy name, drug licence no., GSTIN | Owner's personal details |
-| T3 | Prescription | Hospital or clinic | Patient | Pharmacy | `Prescription` | Drug, strength, dose, quantity, prescriber, patient name, age band, weight | Diagnosis |
-| T4 | Medicine batch | Manufacturer | Pharmacy | Patient, public | `MedicineBatch` + Merkle proof | Brand, batch, expiry, maker, genuine/cloned | Supply prices, other buyers |
+| T1 | Prescription | Hospital | Patient | Pharmacy | `Prescription` | Drug, strength, dose, quantity, hospital, prescriber, patient name, age band, weight | Diagnosis |
+| T2 | Pharmacy licence | Health Regulator (government) | Pharmacy | Patient vault | `PharmacyLicence` | Pharmacy name, drug licence no., GSTIN | Owner's personal details |
+| T3 | Authorised stockist | Manufacturer | Pharmacy | Pharmacy counter check, regulator | `AuthorisedStockist` | Manufacturer, pharmacy, product scope | — |
+| T4 | Medicine batch | Manufacturer | Batch digital twin | Pharmacy, patient, public | `MedicineBatch` + Merkle proof | Brand, formulation version, batch, expiry, maker, genuine/cloned | Supply prices, other buyers |
 | T5 | Bill / receipt | Hospital or pharmacy | Patient | Insurer, employer, GST claim | `MedicalBill` | Depends on verifier (below) | Everything else |
-| — | Revocation layer | Each issuer flips its own credential's bit | — | Every verification | Revocation bit | Valid or revoked | — |
+| T6 | Doctor affiliation | Hospital | Doctor | Patient in the clinic | `DoctorAffiliation` | Photo, name, qualification, council, hospital | Phone, address, DOB, Aadhaar |
+| — | Revocation layer | Each issuer revokes only its own credentials ([docs/11](11-revocation.md)) | — | Every verification | Revocation bit + reason log | Valid or revoked, and why | Restricted reasons |
+
+**Why the hospital, not the doctor, is the issuer:** the pharmacy then checks one thing — is this
+hospital an approved prescription issuer on Setu? Hospitals already verify doctors' registrations
+at hiring, so no second check is needed at the counter. There is no link between the pharmacy and
+the doctor: the hospital and the manufacturer are both issuers, and each answers for what it signs.
 
 ### One bill, three disclosures (T5)
 
@@ -74,18 +82,19 @@ insurance APIs, native mobile apps, SMS fallback, drug-interaction checking, mul
 | Employer reimbursement | amount_total, bill_date, issuer, gstin | items, diagnosis_code |
 | GST input credit | gstin, gst_amount, bill_no | items, patient_name |
 
-T1 and T2 make T3 safe. At the counter T3 and T4 meet: the pharmacy scans each pack and the T5
-receipt it issues carries the batch numbers. That receipt is the patient's proof of origin, and
-what their vault matches when a batch is recalled.
+T1 is safe because the vault presents only to a pharmacy with a live T2 licence. At the counter
+T1 meets T3 and T4: the pharmacy may sell a manufacturer's pack only with an active stockist
+credential from that manufacturer, and only if the batch is not revoked. The T5 receipt carries the
+batch numbers and exact sale time: the patient's proof of origin, and their evidence if a revoked
+batch was sold.
 
 ## 5. Actors (demo cast)
 
 | Actor | Demo identity | Uses |
 | --- | --- | --- |
 | Health Regulator | Health_Regulator_TN | Regulator view |
-| Hospital | City_Hospital | Doctor app (hospital mode) |
-| Solo clinic | Dr_B_Clinic | Doctor app (clinic mode) |
-| Doctors | Dr. A (City Hospital), Dr. B (own clinic) | Doctor app |
+| Hospitals | City_Hospital, Sunrise_Hospital | Doctor app (hospital admin) |
+| Doctors | Dr. A (City Hospital), Dr. B (Sunrise Hospital) | Doctor app |
 | Manufacturer | PharmaCo | Regulator view (manufacturer tab) or seed script |
 | Pharmacy | Pharmacy X | Pharmacy app |
 | Patients | Asha, Ravi | Patient vault |
@@ -99,7 +108,7 @@ what their vault matches when a batch is recalled.
 3. Vault keeps profile (name, age, weight) locally; never sent to Setu.
 
 ### F1 · Prescribe
-1. Doctor logs in; backend verifies the doctor's `PractitionerLicence` (revocation bit included).
+1. Doctor logs in; backend confirms the doctor's `DoctorAffiliation` with this hospital is active (not revoked).
 2. Doctor picks drug template, dose, quantity; weight is mandatory if patient is under 12.
 3. Doctor taps **Sign**, confirms with passkey (WebAuthn).
 4. Backend encrypts the printable PDF, uploads to IPFS, issues `Prescription` with the CID.
@@ -124,15 +133,29 @@ what their vault matches when a batch is recalled.
 3. Shows: "Made by PharmaCo · batch PX22 · expires Mar 2028 · sold to you by Pharmacy X on 3 Dec",
    or "Already dispensed elsewhere", or "Recalled · stop use".
 
-### F5 · Recall
-1. PharmaCo or the regulator recalls a batch → backend flips the batch credential's revocation bit.
-2. Vaults pull `/api/recalls` and match against batch numbers in their own receipts → alert.
-3. Pharmacy scans of that batch fail immediately.
+### F5 · Recall or discontinued formulation
+1. PharmaCo revokes its batch credential with a reason code (`quality_recall`,
+   `formulation_discontinued`) and text; the batch DID is deactivated. A government ban instead
+   goes on the regulator's signed banned-formulation list (all manufacturers).
+2. Vaults pull `/api/recalls` and `/api/banned-formulations`, match their receipts → alert with the public reason.
+3. Pharmacy scans of that batch fail immediately; it appears in the pharmacy's "Return to manufacturer" list.
+
+### F7 · Manufacturer revokes a stockist
+1. PharmaCo revokes Pharmacy Y's `AuthorisedStockist` credential (`diversion_suspected`, with text).
+2. Pharmacy Y can no longer receive or sell PharmaCo products (`unauthorised_seller` at the counter); other brands are unaffected.
+3. The regulator gets a `stockist_revoked` alert; PharmaCo can file a report with evidence. Only the
+   regulator can revoke Pharmacy Y's government licence.
+
+### F8 · Evidence pack and report
+1. A patient's receipt shows a batch that was revoked before the receipt's `issued_at`.
+2. The vault builds the evidence pack (receipt credential + batch status + revocation time and reason).
+3. One tap sends "Report pharmacy" with the pack to the regulator's review queue; the patient can also
+   keep the file for a complaint to the drug controller or a consumer forum.
 
 ### F6 · Scan Before You Consult
 1. Doctor app shows a QR that refreshes every 30 s.
-2. Patient scans → verify-web asks backend for a check → doctor app presents its licence bound to that nonce.
-3. Green: photo, name, qualification, status. Red: "Not verified" + Report.
+2. Patient scans → verify-web asks backend for a check → doctor app presents the hospital-issued affiliation bound to that nonce.
+3. Green: photo, name, qualification, hospital. Red: "Not verified" + Report.
 
 ### Paper fallback
 Printed prescription QR links to the encrypted PDF on IPFS with the key after `#`. Works like
