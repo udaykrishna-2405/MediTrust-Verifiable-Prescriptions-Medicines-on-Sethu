@@ -17,12 +17,13 @@ src/
 │   ├── live.ts           REST implementation (Bearer JWT + API key)
 │   └── mock.ts           In-memory implementation (SETU_MOCK=true)
 ├── ipfs/                 Kubo client + AES-256-GCM helpers
-├── issuance/             prescriptions, licences, batches (Merkle), bills, receipts, vault outbox
+├── issuance/             prescriptions (draft → authorise), practitioner + pharmacy licences, affiliations, batches (Merkle), bills, receipts, vault outbox
+├── doctor-authz/         content hash (shared rx-hash.ts), passkey ↔ doctor DID, DID proof, stored authorisations, rx-verify tokens
 ├── presentations/        broker: requests, respond (disclosure.ts), Setu create + verify, rules
 ├── dispensing/           refill counter (atomic), dispense, revoke at zero
 ├── packs/                verify, sales, scans, clone rules, stock
 ├── recalls/              revoke batch, feed
-├── doctor-checks/        sessions, checks
+├── doctors/              public profile (Doctor Identity QR), live checks with match code
 ├── regulator/            alerts, stock vs sales, reports
 ├── audit/                hash chain + verify
 └── seed.ts               demo users + data from demo/fixtures.json
@@ -47,4 +48,11 @@ db/schema.sql             Postgres schema (done)
 | `not_expired` | Rx `valid_until` ≥ today | `RX_EXPIRED` |
 | `not_cancelled` | Rx status ≠ cancelled | `RX_CANCELLED` |
 | `refills_left` | `quantity_left > 0` | `RX_USED_UP` |
-| `issuer_licence_active` | issuing doctor's licence still active (cached from `licences`) | `LICENCE_REVOKED` |
+| `doctor_passkey` | stored assertion verifies with the passkey bound to `prescriber_did`, and its challenge = the credential's `content_hash` | `AUTHORISATION_MISMATCH` |
+| `doctor_did_proof` | stored DID proof verifies on Setu with nonce = `content_hash`, audience = issuing hospital DID, holder = `prescriber_did` | `AUTHORISATION_MISMATCH` |
+| `prescriber_licence_active` | `PractitionerLicence` of `prescriber_did` still active. If it became inactive after `issued_at`: H1/X fail, others pass with `rx.prescriberReviewRequired = true` and need `pharmacistReviewedPrescriber` | `PRESCRIBER_LICENCE_BLOCKS_SCHEDULE` / `PRESCRIBER_REVIEW_REQUIRED` |
+
+Issuance gates (draft and again at authorise): doctor has own DID · active `PractitionerLicence`
+(`PRACTITIONER_LICENCE_INACTIVE` / `_MISSING`) · active `DoctorAffiliation` from this hospital
+(`AFFILIATION_REVOKED`) with `prescribing_rights = yes` (`NO_PRESCRIBING_RIGHTS`) · draft unused and
+< 10 min old (`DRAFT_EXPIRED`, `DRAFT_ALREADY_USED`) · passkey bound to that DID (`PASSKEY_NOT_BOUND`).

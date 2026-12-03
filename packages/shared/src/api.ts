@@ -41,8 +41,11 @@ export const UserSchema = z.object({
 });
 export const AuthSessionSchema = z.object({ token: z.string(), user: UserSchema, isNewPatient: z.boolean().optional() });
 
-/* ---------- prescriptions ---------- */
-export const CreatePrescriptionSchema = z.object({
+/* ---------- prescriptions (two steps: draft → doctor authorises with passkey; decision 008) ---------- */
+const hex64 = z.string().regex(/^[0-9a-f]{64}$/);
+
+/** Step 1 body. The backend validates, fixes issued_at and salt, and returns the content hash to sign. */
+export const PrescriptionDraftSchema = z.object({
   patientDid: did,
   patient: z.object({
     name: z.string().min(1),
@@ -60,14 +63,63 @@ export const CreatePrescriptionSchema = z.object({
     schedule: DrugScheduleSchema,
   }),
   validDays: z.number().int().min(1).max(90).optional(),
+});
+/** Step 1 result. The doctor app shows `summary` and the short hash, then calls navigator.credentials.get(webauthnOptions). */
+export const PrescriptionDraftResultSchema = z.object({
+  draftId: z.string().uuid(),
+  contentHash: hex64,
+  /** First 8 hex chars, shown to the doctor as "Signing prescription 3f9a…". */
+  contentHashShort: z.string().length(8),
+  issuedAt: isoDateTime,
+  issuerDid: did,
+  prescriberDid: did,
+  /** Human summary of what is being signed (drug, strength, dosage, quantity, patient name). */
+  summary: z.array(z.object({ label: z.string(), value: z.string() })),
+  /** PublicKeyCredentialRequestOptionsJSON; challenge = base64url(32 raw bytes of contentHash). */
+  webauthnOptions: z.record(z.unknown()),
+  expiresAt: isoDateTime,
+});
+/** Step 2 body. */
+export const AuthorisePrescriptionSchema = z.object({
+  draftId: z.string().uuid(),
   /** Output of navigator.credentials.get() serialised by @simplewebauthn/browser. */
   passkeyAssertion: z.record(z.unknown()),
 });
 export const CreatePrescriptionResultSchema = z.object({
   rxId: z.string().uuid(),
   credentialId: z.string(),
+  contentHash: hex64,
+  doctorAuthzId: z.string(),
+  /** `mt:rx:` QR string for the unique Prescription Verification QR. */
+  rxQr: z.string(),
+  /** verify-web URL `/r/<payload>` printed under the QR. */
+  verifyUrl: z.string().url(),
   pdfCid: z.string().optional(),
   paperUrl: z.string().url().optional(),
+});
+/** Kept for one release so old imports compile; the endpoint now takes AuthorisePrescriptionSchema. */
+export const CreatePrescriptionSchema = AuthorisePrescriptionSchema;
+
+/** The stored doctor authorisation for one prescription (GET /api/doctor-authorisations/{id}). */
+export const DoctorAuthorisationSchema = z.object({
+  id: z.string(),
+  contentHash: hex64,
+  prescriberDid: did,
+  hospitalDid: did,
+  authorisedAt: isoDateTime,
+  passkey: z.object({
+    credentialId: z.string(),
+    /** WebAuthn assertion fields, base64url. clientDataJSON.challenge must equal the content hash. */
+    authenticatorData: z.string(),
+    clientDataJSON: z.string(),
+    signature: z.string(),
+    /** COSE public key registered to the doctor's DID, base64url. */
+    publicKey: z.string(),
+  }),
+  /** VP-JWT from the doctor's DID: PractitionerLicence, nonce = contentHash, audience = hospitalDid. */
+  didProof: z.string(),
+  licenceCredentialId: z.string(),
+  affiliationCredentialId: z.string(),
 });
 export const RxStatusSchema = z.enum(['issued', 'partly_dispensed', 'used_up', 'expired', 'cancelled']);
 export const PrescriptionSummarySchema = z.object({
@@ -78,6 +130,40 @@ export const PrescriptionSummarySchema = z.object({
   quantityLeft: z.number().int(),
   status: RxStatusSchema,
   createdAt: isoDateTime,
+});
+
+/* ---------- prescription verification QR (public) ---------- */
+export const RxVerifyOutcomeSchema = z.enum([
+  'valid', // authentic, authorised, not revoked, refills left
+  'used_up',
+  'expired',
+  'cancelled',
+  'prescriber_licence_inactive', // doctor's licence suspended/revoked since issue — pharmacist review
+  'authorisation_invalid', // passkey or DID proof does not match the content hash
+  'invalid', // unknown token or bad signature
+]);
+export const RxVerifyResultSchema = z.object({
+  outcome: RxVerifyOutcomeSchema,
+  checks: z.array(z.object({ name: z.string(), ok: z.boolean(), detail: z.string().optional() })),
+  hospital: z.object({ did, name: z.string() }).optional(),
+  prescriber: z
+    .object({
+      did,
+      name: z.string(),
+      regNo: z.string(),
+      council: z.string(),
+      licenceStatus: z.enum(['active', 'suspended', 'revoked', 'expired', 'unknown']),
+      registerSource: z.string(),
+    })
+    .optional(),
+  authorisation: z
+    .object({ authorisedAt: isoDateTime, contentHashShort: z.string(), passkeyVerified: z.boolean(), didProofVerified: z.boolean() })
+    .optional(),
+  /** Public dispensing status: no drug, quantity, diagnosis or patient. */
+  dispensing: z
+    .object({ status: z.enum(['not_dispensed', 'partly_dispensed', 'used_up']), fills: z.number().int(), lastDispensedAt: isoDateTime.optional() })
+    .optional(),
+  validUntil: isoDate.optional(),
 });
 
 /* ---------- vault ---------- */
@@ -96,9 +182,25 @@ export const VaultCredentialSchema = z.object({
   pdf: z.object({ cid: z.string(), key: z.string() }).optional(),
 });
 export const VaultAckSchema = z.object({ credentialIds: z.array(z.string()).min(1) });
+/** A presentation request routed to this patient because a pharmacy scanned their Prescription QR. */
+export const VaultInboxItemSchema = z.object({
+  requestId: z.string().uuid(),
+  purpose: z.string(),
+  verifierName: z.string(),
+  /** Credential the request is about (the prescription behind the scanned QR). */
+  credentialId: z.string(),
+  expiresAt: isoDateTime,
+});
 
 /* ---------- presentation broker ---------- */
-export const CreatePresentationRequestSchema = z.object({ purpose: PurposeSchema });
+export const CreatePresentationRequestSchema = z.object({
+  purpose: PurposeSchema,
+  /**
+   * Token from a scanned Prescription Verification QR (purpose = dispense). The request is pushed
+   * to that prescription holder's vault inbox instead of the patient scanning a `req` QR.
+   */
+  rxToken: z.string().optional(),
+});
 export const RequestStatusSchema = z.enum(['pending', 'responded', 'verified', 'failed', 'expired']);
 export const CheckSchema = z.object({ name: z.string(), ok: z.boolean(), detail: z.string().optional() });
 export const VerificationResultSchema = z.object({
@@ -109,7 +211,18 @@ export const VerificationResultSchema = z.object({
   credentialId: z.string(),
   issuer: z.object({ did, name: z.string() }),
   rx: z
-    .object({ rxId: z.string().uuid(), quantityTotal: z.number().int(), quantityLeft: z.number().int(), maxPerFill: z.number().int() })
+    .object({
+      rxId: z.string().uuid(),
+      quantityTotal: z.number().int(),
+      quantityLeft: z.number().int(),
+      maxPerFill: z.number().int(),
+      prescriberDid: did,
+      /** Passkey challenge and DID-proof nonce both equal the credential's content_hash. */
+      doctorAuthorisationValid: z.boolean(),
+      prescriberLicenceStatus: z.enum(['active', 'suspended', 'revoked', 'expired', 'unknown']),
+      /** True when the licence became inactive after issue: H1/X blocked, others need pharmacist review. */
+      prescriberReviewRequired: z.boolean(),
+    })
     .optional(),
   errorCode: z.string().optional(),
 });
@@ -211,6 +324,8 @@ export const DispenseSchema = z.object({
   quantity: z.number().int().positive(),
   lineItems: z.array(LineItemSchema).min(1),
   gstAmount: money,
+  /** Required (true) when result.rx.prescriberReviewRequired; recorded in the audit chain. */
+  pharmacistReviewedPrescriber: z.boolean().optional(),
 });
 export const DispenseResultSchema = z.object({
   dispenseId: z.string(),
@@ -287,23 +402,53 @@ export const CreatePharmacyLicenceSchema = z.object({
   validUntil: isoDate,
 });
 
-/* ---------- doctor affiliations (hospital) ---------- */
-export const CreateAffiliationSchema = z.object({
+/* ---------- practitioner licences (regulator → doctor DID, T7) ---------- */
+export const LicenceStatusSchema = z.enum(['active', 'suspended', 'revoked', 'expired', 'unknown']);
+export const CreatePractitionerLicenceSchema = z.object({
+  /** The doctor's own DID (one per doctor, created at onboarding). */
   holderDid: did,
-  doctorName: z.string(),
+  fullName: z.string(),
+  regNo: z.string(),
+  council: z.string(),
+  registrationDate: isoDate,
   qualification: z.string(),
   specialty: z.string().optional(),
-  council: z.string(),
-  regNo: z.string(),
-  department: z.string().optional(),
   photoBase64: z.string().optional(),
+  validUntil: isoDate,
+});
+export const PractitionerLicenceSchema = z.object({
+  credentialId: z.string(),
+  holderDid: did,
+  fullName: z.string(),
+  regNo: z.string(),
+  council: z.string(),
+  status: LicenceStatusSchema,
+  validUntil: isoDate,
+  /** 'DEMO-SEED' while the issuer is our mock regulator. */
+  registerSource: z.string(),
+});
+
+/* ---------- doctor affiliations (hospital → doctor DID, T6) ---------- */
+/**
+ * The hospital names the doctor by DID only. The backend asks the doctor's DID for a
+ * PractitionerLicence presentation (purpose affiliation-onboarding) and copies name and reg no
+ * from it; it refuses if the licence is missing or not active.
+ */
+export const CreateAffiliationSchema = z.object({
+  holderDid: did,
+  department: z.string().optional(),
+  designation: z.string(),
+  prescribingRights: z.enum(['yes', 'no']),
   validUntil: isoDate,
 });
 export const AffiliationSchema = z.object({
   credentialId: z.string(),
   holderDid: did,
   doctorName: z.string(),
+  practitionerRegNo: z.string(),
   hospitalName: z.string(),
+  designation: z.string(),
+  prescribingRights: z.enum(['yes', 'no']),
   status: z.enum(['active', 'revoked', 'expired']),
   validUntil: isoDate,
 });
@@ -327,29 +472,58 @@ export const StockistSchema = z.object({
   validUntil: isoDate,
 });
 
-/* ---------- doctor checks (F6) ---------- */
-export const DoctorCheckSessionSchema = z.object({
-  sessionId: z.string().uuid(),
-  qr: z.string(),
-  url: z.string().url(),
-  expiresAt: isoDateTime,
+/* ---------- doctor identity (permanent Doctor Identity QR, F6) ---------- */
+/**
+ * Public profile behind the permanent `mt:doc` QR. Status comes from the ledger revocation bit
+ * where Setu exposes it, else from our revocation log (statusSource says which).
+ * This proves the licence exists and is live, NOT that the person holding the QR is that doctor:
+ * compare the photo, or press "Confirm in person" for a live check.
+ */
+export const DoctorProfileSchema = z.object({
+  doctorDid: did,
+  licence: z.object({
+    status: LicenceStatusSchema,
+    fullName: z.string(),
+    regNo: z.string(),
+    council: z.string(),
+    qualification: z.string(),
+    specialty: z.string().optional(),
+    photoDataUrl: z.string().optional(),
+    registerSource: z.string(),
+    validUntil: isoDate,
+  }),
+  affiliations: z.array(
+    z.object({
+      hospitalName: z.string(),
+      department: z.string().optional(),
+      designation: z.string(),
+      prescribingRights: z.enum(['yes', 'no']),
+      status: z.enum(['active', 'revoked', 'expired']),
+    }),
+  ),
+  statusSource: z.enum(['ledger', 'revocation_log']),
+  checkedAt: isoDateTime,
 });
-export const DoctorCheckSessionStatusSchema = z.object({
-  sessionId: z.string().uuid(),
-  pendingChecks: z.array(z.object({ checkId: z.string().uuid(), createdAt: isoDateTime })),
-});
-export const StartDoctorCheckSchema = z.object({ sessionId: z.string().uuid() });
+/** Live check: proves the doctor's device is present now (fresh presentations bound to a nonce). */
+export const StartDoctorCheckSchema = z.object({ doctorDid: did });
+export const PendingDoctorCheckSchema = z.object({ checkId: z.string().uuid(), createdAt: isoDateTime, expiresAt: isoDateTime });
 export const DoctorCheckSchema = z.object({
   checkId: z.string().uuid(),
-  status: z.enum(['pending', 'verified', 'failed', 'expired']),
+  status: z.enum(['pending', 'verified', 'failed', 'declined', 'expired']),
+  /** Short code both screens show, so the patient knows the doctor in front of them approved. */
+  matchCode: z.string().length(4),
   doctor: z
     .object({
+      did,
       name: z.string(),
       photoDataUrl: z.string().optional(),
+      regNo: z.string(),
+      council: z.string(),
       qualification: z.string(),
       specialty: z.string().optional(),
-      council: z.string(),
-      hospitalName: z.string(),
+      licenceStatus: LicenceStatusSchema,
+      registerSource: z.string(),
+      affiliations: z.array(z.object({ hospitalName: z.string(), department: z.string().optional(), designation: z.string() })),
     })
     .optional(),
 });
@@ -377,7 +551,7 @@ export const ReviewItemSchema = z.object({
 });
 export const AlertSchema = z.object({
   id: z.string(),
-  kind: z.enum(['clone', 'doctor_report', 'pack_report', 'pharmacy_report', 'stockist_revoked', 'volume', 'stock_mismatch']),
+  kind: z.enum(['clone', 'doctor_report', 'pack_report', 'pharmacy_report', 'stockist_revoked', 'practitioner_licence_revoked', 'volume', 'stock_mismatch']),
   ref: z.string(),
   detail: z.string(),
   createdAt: isoDateTime,
@@ -398,6 +572,16 @@ export type Role = z.infer<typeof RoleSchema>;
 export type User = z.infer<typeof UserSchema>;
 export type AuthSession = z.infer<typeof AuthSessionSchema>;
 export type CreatePrescription = z.infer<typeof CreatePrescriptionSchema>;
+export type PrescriptionDraft = z.infer<typeof PrescriptionDraftSchema>;
+export type PrescriptionDraftResult = z.infer<typeof PrescriptionDraftResultSchema>;
+export type AuthorisePrescription = z.infer<typeof AuthorisePrescriptionSchema>;
+export type DoctorAuthorisation = z.infer<typeof DoctorAuthorisationSchema>;
+export type RxVerifyResult = z.infer<typeof RxVerifyResultSchema>;
+export type VaultInboxItem = z.infer<typeof VaultInboxItemSchema>;
+export type PractitionerLicence = z.infer<typeof PractitionerLicenceSchema>;
+export type CreatePractitionerLicence = z.infer<typeof CreatePractitionerLicenceSchema>;
+export type DoctorProfile = z.infer<typeof DoctorProfileSchema>;
+export type PendingDoctorCheck = z.infer<typeof PendingDoctorCheckSchema>;
 export type CreatePrescriptionResult = z.infer<typeof CreatePrescriptionResultSchema>;
 export type PrescriptionSummary = z.infer<typeof PrescriptionSummarySchema>;
 export type VaultCredential = z.infer<typeof VaultCredentialSchema>;
@@ -421,6 +605,5 @@ export type CredentialStatus = z.infer<typeof CredentialStatusSchema>;
 export type BannedFormulation = z.infer<typeof BannedFormulationSchema>;
 export type ReviewItem = z.infer<typeof ReviewItemSchema>;
 export type DoctorCheck = z.infer<typeof DoctorCheckSchema>;
-export type DoctorCheckSession = z.infer<typeof DoctorCheckSessionSchema>;
 export type Alert = z.infer<typeof AlertSchema>;
 export type StockVsSalesRow = z.infer<typeof StockVsSalesRowSchema>;

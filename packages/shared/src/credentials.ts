@@ -4,6 +4,7 @@
  */
 
 export const SCHEMA_IDS = {
+  practitionerLicence: 'mt-practitioner-licence-v1',
   doctorAffiliation: 'mt-doctor-affiliation-v1',
   pharmacyLicence: 'mt-pharmacy-licence-v1',
   stockist: 'mt-stockist-v1',
@@ -20,16 +21,37 @@ export type DrugForm =
 export type DrugSchedule = 'OTC' | 'H' | 'H1' | 'X';
 export type AgeBand = '0-5' | '6-12' | '13-17' | '18-59' | '60+';
 
-/** mt-doctor-affiliation-v1 · DoctorAffiliation (issued by a hospital, which vets the doctor) */
-export interface DoctorAffiliationClaims {
-  doctor_name: string;
-  photo_cid?: string;
+/** Shown on every demo PractitionerLicence: the issuer is our seeded mock regulator, not a real council. */
+export const DEMO_REGISTER_SOURCE = 'DEMO-SEED';
+
+/**
+ * mt-practitioner-licence-v1 · PractitionerLicence (T7).
+ * Issued by the health regulator to the doctor's own DID. Proves the doctor is a registered
+ * medical professional, independently of any hospital.
+ */
+export interface PractitionerLicenceClaims {
+  full_name: string;
+  reg_no: string;
+  council: string;
+  registration_date: string; // YYYY-MM-DD
   qualification: string;
   specialty?: string;
-  council: string;
-  reg_no: string;
+  photo_cid?: string;
+  register_source: string; // 'DEMO-SEED' in the hackathon
+}
+
+/**
+ * mt-doctor-affiliation-v1 · DoctorAffiliation (T6).
+ * Issued by a hospital to the doctor's DID after it verifies the doctor's PractitionerLicence.
+ * Proves current affiliation and prescribing rights at that hospital only.
+ */
+export interface DoctorAffiliationClaims {
+  doctor_name: string;
+  practitioner_reg_no: string;
   hospital_name: string;
   department?: string;
+  designation: string;
+  prescribing_rights: 'yes' | 'no';
 }
 
 /** mt-pharmacy-licence-v1 · PharmacyLicence */
@@ -55,6 +77,8 @@ export interface PrescriptionClaims {
   hospital_name: string;
   prescriber_name: string;
   prescriber_reg_no: string;
+  /** DID of the doctor who authorised this prescription (always disclosed). */
+  prescriber_did: string;
   drug_generic: string;
   strength: string;
   form: DrugForm;
@@ -67,6 +91,14 @@ export interface PrescriptionClaims {
   weight_kg?: string; // decimal string
   diagnosis?: string;
   pdf_cid?: string;
+  /** ISO 8601 UTC time of the doctor's passkey authorisation. */
+  issued_at: string;
+  /** sha256 hex of the canonical content (rx-hash.ts); signed by the doctor's passkey and DID proof. */
+  content_hash: string;
+  /** 32-byte hex salt inside content_hash; never disclosed to pharmacies. */
+  content_salt: string;
+  /** Id of the stored doctor authorisation record. */
+  doctor_authz_id: string;
 }
 
 /** mt-batch-v1 · MedicineBatch */
@@ -121,6 +153,7 @@ export interface CareDelegationClaims {
 }
 
 export interface ClaimsBySchema {
+  'mt-practitioner-licence-v1': PractitionerLicenceClaims;
   'mt-doctor-affiliation-v1': DoctorAffiliationClaims;
   'mt-pharmacy-licence-v1': PharmacyLicenceClaims;
   'mt-stockist-v1': AuthorisedStockistClaims;
@@ -133,8 +166,9 @@ export interface ClaimsBySchema {
 /* ---------- revocation reasons (docs/11) ---------- */
 
 export const REVOCATION_REASONS = {
+  'mt-practitioner-licence-v1': ['licence_suspended', 'removed_from_register', 'not_renewed', 'issued_in_error'],
   'mt-pharmacy-licence-v1': ['licence_suspended', 'licence_cancelled'],
-  'mt-doctor-affiliation-v1': ['doctor_left', 'doctor_suspended', 'registration_invalid'],
+  'mt-doctor-affiliation-v1': ['doctor_left', 'prescribing_withdrawn', 'doctor_suspended_by_hospital'],
   'mt-stockist-v1': ['agreement_ended', 'diversion_suspected', 'counterfeit_suspected', 'non_compliance'],
   'mt-rx-v1': ['used_up', 'cancelled_by_doctor', 'issued_in_error'],
   'mt-batch-v1': ['quality_recall', 'formulation_discontinued', 'regulatory_ban'],
@@ -146,6 +180,12 @@ export type RevocationReason = (typeof REVOCATION_REASONS)[SchemaId][number];
 
 /** Public reasons are shown to everyone (patients need them); restricted ones only to the regulator and the affected party. */
 export const PUBLIC_REVOCATION_SCHEMAS: readonly SchemaId[] = ['mt-batch-v1'];
+
+/**
+ * Licence status shown on the doctor identity page. Practitioner licence revocations are public
+ * as a status (anyone can see "suspended"); the free-text reason stays restricted.
+ */
+export type PractitionerLicenceStatus = 'active' | 'suspended' | 'revoked' | 'expired' | 'unknown';
 
 /* ---------- encoding helpers (decision 006) ---------- */
 

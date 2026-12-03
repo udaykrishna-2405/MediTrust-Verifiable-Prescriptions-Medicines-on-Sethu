@@ -11,10 +11,11 @@ CREATE TABLE users (
   email         text UNIQUE NOT NULL,
   password_hash text NOT NULL,
   display_name  text NOT NULL,
-  did           text,                 -- personal DID (doctor holder DID)
+  did           text UNIQUE,          -- personal DID; every doctor has their own (decision 008)
   org_did       text,                 -- issuer / verifier DID they act for
   org_name      text,
-  created_at    timestamptz NOT NULL DEFAULT now()
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT doctor_has_own_did CHECK (role <> 'doctor' OR did IS NOT NULL)
 );
 
 CREATE TABLE patients (
@@ -24,9 +25,12 @@ CREATE TABLE patients (
   created_at  timestamptz NOT NULL DEFAULT now()
 );
 
+-- Passkeys. For doctors, bound_did = the doctor's DID: only an assertion from a passkey bound to
+-- the prescriber's DID can authorise a prescription.
 CREATE TABLE webauthn_credentials (
   credential_id text PRIMARY KEY,
   user_id       uuid NOT NULL REFERENCES users(id),
+  bound_did     text,
   public_key    bytea NOT NULL,
   counter       bigint NOT NULL DEFAULT 0,
   created_at    timestamptz NOT NULL DEFAULT now()
@@ -51,8 +55,24 @@ CREATE TABLE presentation_requests (
   status           text NOT NULL DEFAULT 'pending',  -- pending|responded|verified|failed|expired
   result           jsonb,                             -- deleted after 24 h by sweeper
   rx_id_hash       char(64),
+  holder_did       text,                -- set when started from a scanned Prescription QR (vault inbox)
   created_at       timestamptz NOT NULL DEFAULT now(),
   expires_at       timestamptz NOT NULL
+);
+CREATE INDEX ON presentation_requests (holder_did) WHERE holder_did IS NOT NULL;
+
+-- Step 1 of prescribing. Claims are encrypted (they include patient name and diagnosis) and the
+-- row is deleted when signed or after 10 minutes.
+CREATE TABLE prescription_drafts (
+  draft_id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  doctor_user_id    uuid NOT NULL REFERENCES users(id),
+  prescriber_did    text NOT NULL,
+  hospital_did      text NOT NULL,
+  patient_did       text NOT NULL,
+  content_hash      char(64) NOT NULL,
+  payload_encrypted bytea NOT NULL,      -- AES-GCM(claims + salt) with server key
+  created_at        timestamptz NOT NULL DEFAULT now(),
+  expires_at        timestamptz NOT NULL DEFAULT now() + interval '10 minutes'
 );
 
 CREATE TABLE prescriptions (
@@ -60,6 +80,11 @@ CREATE TABLE prescriptions (
   credential_id  text UNIQUE NOT NULL,
   issuer_did     text NOT NULL,
   doctor_user_id uuid REFERENCES users(id),
+  prescriber_did text NOT NULL,
+  content_hash   char(64) NOT NULL,
+  doctor_authz_id uuid NOT NULL,          -- doctor_authorisations.id
+  verify_token_hash char(64) UNIQUE NOT NULL,  -- sha256(token in the Prescription QR); token itself not stored
+  holder_did     text NOT NULL,           -- patient DID, to route vault inbox requests
   drug_generic   text NOT NULL,
   schedule       text NOT NULL,
   quantity_total int  NOT NULL CHECK (quantity_total > 0),
@@ -146,19 +171,62 @@ CREATE TABLE licences (
 );
 CREATE INDEX ON licences (org_did);
 
--- Doctor affiliations (issuer: hospital). A doctor may sign only while active.
+-- Practitioner licences (issuer: health regulator → doctor's own DID, T7).
+-- Demo: the issuer is our seeded mock regulator; register_source = 'DEMO-SEED'.
+CREATE TABLE practitioner_licences (
+  credential_id   text PRIMARY KEY,
+  holder_did      text NOT NULL,          -- doctor DID
+  regulator_did   text NOT NULL,
+  full_name       text NOT NULL,
+  reg_no          text NOT NULL,
+  council         text NOT NULL,
+  qualification   text NOT NULL,
+  specialty       text,
+  photo_cid       text,
+  register_source text NOT NULL,
+  status          text NOT NULL DEFAULT 'active',  -- active|suspended|revoked|expired
+  valid_until     date NOT NULL,
+  created_at      timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ON practitioner_licences (holder_did);
+CREATE UNIQUE INDEX ON practitioner_licences (council, reg_no) WHERE status = 'active';
+
+-- Doctor affiliations (issuer: hospital → doctor DID, T6). Issued only after the hospital verified
+-- the same DID's PractitionerLicence. Signing needs both active and prescribing_rights = 'yes'.
 CREATE TABLE affiliations (
-  credential_id  text PRIMARY KEY,
-  doctor_user_id uuid NOT NULL REFERENCES users(id),
-  holder_did     text NOT NULL,
-  hospital_did   text NOT NULL,
-  doctor_name    text NOT NULL,
-  photo_cid      text,
-  status         text NOT NULL DEFAULT 'active',  -- active|revoked|expired
-  valid_until    date NOT NULL,
-  created_at     timestamptz NOT NULL DEFAULT now()
+  credential_id         text PRIMARY KEY,
+  doctor_user_id        uuid NOT NULL REFERENCES users(id),
+  holder_did            text NOT NULL,
+  hospital_did          text NOT NULL,
+  doctor_name           text NOT NULL,
+  practitioner_reg_no   text NOT NULL,
+  licence_credential_id text NOT NULL REFERENCES practitioner_licences(credential_id),
+  designation           text NOT NULL,
+  prescribing_rights    text NOT NULL CHECK (prescribing_rights IN ('yes','no')),
+  status                text NOT NULL DEFAULT 'active',  -- active|revoked|expired
+  valid_until           date NOT NULL,
+  created_at            timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX ON affiliations (doctor_user_id);
+CREATE INDEX ON affiliations (holder_did);
+
+-- One row per prescription: the doctor's approval of the content hash (decision 008).
+-- No patient data: the assertion's clientDataJSON holds only the challenge (= content hash),
+-- and the DID proof discloses only the licence's always-shown fields.
+CREATE TABLE doctor_authorisations (
+  id                      uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  prescriber_did          text NOT NULL,
+  hospital_did            text NOT NULL,
+  content_hash            char(64) UNIQUE NOT NULL,
+  webauthn_credential_id  text NOT NULL REFERENCES webauthn_credentials(credential_id),
+  authenticator_data      text NOT NULL,  -- base64url
+  client_data_json        text NOT NULL,  -- base64url
+  signature               text NOT NULL,  -- base64url
+  did_proof               text NOT NULL,  -- VP-JWT, nonce = content_hash, audience = hospital_did
+  licence_credential_id   text NOT NULL REFERENCES practitioner_licences(credential_id),
+  affiliation_credential_id text NOT NULL REFERENCES affiliations(credential_id),
+  authorised_at           timestamptz NOT NULL DEFAULT now()
+);
 
 -- Authorised stockists (issuer: manufacturer)
 CREATE TABLE stockists (
@@ -212,20 +280,18 @@ CREATE TABLE bills (
   issued_at     timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE TABLE doctor_check_sessions (
-  session_id     uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  doctor_user_id uuid NOT NULL REFERENCES users(id),
-  expires_at     timestamptz NOT NULL
-);
-
+-- Live checks started from the permanent Doctor Identity QR ("Confirm in person").
 CREATE TABLE doctor_checks (
   check_id   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  session_id uuid NOT NULL REFERENCES doctor_check_sessions(session_id),
+  doctor_did text NOT NULL,
   nonce      text NOT NULL,
-  status     text NOT NULL DEFAULT 'pending',  -- pending|verified|failed|expired
-  result     jsonb,
-  created_at timestamptz NOT NULL DEFAULT now()
+  match_code char(4) NOT NULL,
+  status     text NOT NULL DEFAULT 'pending',  -- pending|verified|failed|declined|expired
+  result     jsonb,                            -- deleted after 24 h by sweeper
+  created_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL DEFAULT now() + interval '60 seconds'
 );
+CREATE INDEX ON doctor_checks (doctor_did, status);
 
 CREATE TABLE reports (
   id            bigserial PRIMARY KEY,
@@ -243,7 +309,7 @@ CREATE TABLE reports (
 
 CREATE TABLE alerts (
   id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  kind       text NOT NULL,     -- clone|doctor_report|pack_report|volume|stock_mismatch
+  kind       text NOT NULL,     -- clone|doctor_report|pack_report|pharmacy_report|stockist_revoked|practitioner_licence_revoked|volume|stock_mismatch
   ref        text NOT NULL,
   detail     text NOT NULL,
   geo_lat    double precision,

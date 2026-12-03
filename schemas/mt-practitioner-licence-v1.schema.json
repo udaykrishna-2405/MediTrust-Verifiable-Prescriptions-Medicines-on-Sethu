@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meditrust.local/schemas/mt-practitioner-licence-v1.json",
+  "title": "MediTrust Practitioner Licence",
+  "description": "Professional registration of a doctor, issued by the health regulator to the doctor's own DID. In the hackathon the issuer is a seeded mock regulator DID; register_source says so.",
+  "type": "object",
+  "properties": {
+    "full_name": {
+      "type": "string",
+      "description": "Doctor's full name as on the register"
+    },
+    "reg_no": {
+      "type": "string",
+      "description": "Council registration number"
+    },
+    "council": {
+      "type": "string",
+      "description": "Registering medical council, e.g. Tamil Nadu Medical Council"
+    },
+    "registration_date": {
+      "type": "string",
+      "description": "Date of first registration, YYYY-MM-DD",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "qualification": {
+      "type": "string",
+      "description": "Registered qualification, e.g. MBBS, MD (Paediatrics)"
+    },
+    "specialty": {
+      "type": "string",
+      "description": "Registered specialty, if any"
+    },
+    "photo_cid": {
+      "type": "string",
+      "description": "IPFS CID of the AES-GCM encrypted register photo"
+    },
+    "register_source": {
+      "type": "string",
+      "description": "Where the registration was checked. Demo value: DEMO-SEED (mock regulator, not an official register)"
+    }
+  },
+  "required": [
+    "full_name",
+    "reg_no",
+    "council",
+    "registration_date",
+    "qualification",
+    "register_source"
+  ],
+  "additionalProperties": false
+}

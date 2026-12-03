@@ -10,7 +10,10 @@ export const PURPOSES = [
   'claim-insurer',
   'claim-employer',
   'claim-gst',
-  'doctor-check',
+  'doctor-licence',
+  'doctor-affiliation',
+  'rx-authorisation',
+  'affiliation-onboarding',
 ] as const;
 export type Purpose = (typeof PURPOSES)[number];
 
@@ -31,7 +34,7 @@ export const DISCLOSURE: Record<Purpose, DisclosureRule> = {
       'drug_generic', 'strength', 'form', 'dosage', 'quantity_total', 'max_per_fill',
       'patient_name', 'age_band', 'weight_kg', 'prescriber_name', 'prescriber_reg_no',
     ],
-    forbidden: ['diagnosis', 'pdf_cid'],
+    forbidden: ['diagnosis', 'pdf_cid', 'content_salt'],
     labelKey: 'purpose.dispense',
   },
   'claim-insurer': {
@@ -52,11 +55,37 @@ export const DISCLOSURE: Record<Purpose, DisclosureRule> = {
     forbidden: ['items', 'diagnosis_code', 'batch_nos', 'patient_name', 'pdf_cid'],
     labelKey: 'purpose.claimGst',
   },
-  'doctor-check': {
+  /** Live doctor identity check from the permanent Doctor Identity QR (T7). Holder: doctor. */
+  'doctor-licence': {
+    schemaId: SCHEMA_IDS.practitionerLicence,
+    disclose: ['qualification', 'specialty', 'photo_cid'],
+    forbidden: ['registration_date'],
+    labelKey: 'purpose.doctorLicence',
+  },
+  /** Same live check, second credential: where the doctor works (T6). Holder: doctor. */
+  'doctor-affiliation': {
     schemaId: SCHEMA_IDS.doctorAffiliation,
-    disclose: ['doctor_name', 'photo_cid', 'qualification', 'specialty', 'council'],
+    disclose: ['department', 'designation'],
     forbidden: [],
-    labelKey: 'purpose.doctorCheck',
+    labelKey: 'purpose.doctorAffiliation',
+  },
+  /**
+   * The doctor's DID proof for one prescription: a presentation of the PractitionerLicence whose
+   * nonce is the prescription content_hash and whose audience is the issuing hospital DID.
+   * Only always-disclosed fields (name, reg no, council, register source).
+   */
+  'rx-authorisation': {
+    schemaId: SCHEMA_IDS.practitionerLicence,
+    disclose: [],
+    forbidden: ['registration_date', 'qualification', 'specialty', 'photo_cid'],
+    labelKey: 'purpose.rxAuthorisation',
+  },
+  /** Hospital verifies the doctor's licence before issuing a DoctorAffiliation. */
+  'affiliation-onboarding': {
+    schemaId: SCHEMA_IDS.practitionerLicence,
+    disclose: ['registration_date', 'qualification', 'specialty', 'photo_cid'],
+    forbidden: [],
+    labelKey: 'purpose.affiliationOnboarding',
   },
 };
 

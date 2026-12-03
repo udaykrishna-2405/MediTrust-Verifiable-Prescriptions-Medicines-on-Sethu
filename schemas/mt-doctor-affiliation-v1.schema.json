@@ -2,31 +2,16 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://meditrust.local/schemas/mt-doctor-affiliation-v1.json",
   "title": "MediTrust Doctor Affiliation",
+  "description": "Proves the doctor currently works with the issuing hospital and whether they may prescribe for it. Professional registration is proved separately by mt-practitioner-licence-v1 held by the same DID.",
   "type": "object",
   "properties": {
     "doctor_name": {
       "type": "string",
-      "description": "Doctor's full name"
+      "description": "Doctor's name (copied from the verified PractitionerLicence at issue)"
     },
-    "photo_cid": {
+    "practitioner_reg_no": {
       "type": "string",
-      "description": "IPFS CID of the AES-GCM encrypted photo"
-    },
-    "qualification": {
-      "type": "string",
-      "description": "Highest qualification, e.g. MBBS, MD (Paediatrics)"
-    },
-    "specialty": {
-      "type": "string",
-      "description": "Specialty"
-    },
-    "council": {
-      "type": "string",
-      "description": "Registering council, verified by the hospital at hiring"
-    },
-    "reg_no": {
-      "type": "string",
-      "description": "Council registration number, verified by the hospital"
+      "description": "Registration number from the PractitionerLicence the hospital verified at issue"
     },
     "hospital_name": {
       "type": "string",
@@ -35,14 +20,26 @@
     "department": {
       "type": "string",
       "description": "Department"
+    },
+    "designation": {
+      "type": "string",
+      "description": "Role at the hospital, e.g. Consultant, Resident"
+    },
+    "prescribing_rights": {
+      "type": "string",
+      "description": "Whether the hospital lets this doctor authorise prescriptions it issues",
+      "enum": [
+        "yes",
+        "no"
+      ]
     }
   },
   "required": [
     "doctor_name",
-    "qualification",
-    "council",
-    "reg_no",
-    "hospital_name"
+    "practitioner_reg_no",
+    "hospital_name",
+    "designation",
+    "prescribing_rights"
   ],
   "additionalProperties": false
 }

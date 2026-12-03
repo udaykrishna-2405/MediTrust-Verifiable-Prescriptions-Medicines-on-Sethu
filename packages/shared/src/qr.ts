@@ -1,20 +1,35 @@
 /**
  * QR payload codecs (docs/06 §6). Format: `mt:<kind>:<base64url(JSON)>`.
  * Works in browsers and Node 20 (uses TextEncoder, btoa/atob).
+ *
+ * Two doctor-related QRs, deliberately separate (decision 008):
+ * - `doc` — permanent Doctor Identity QR. Holds only the doctor's DID. Scanning shows the live
+ *   licence and affiliation status; "Confirm in person" asks the doctor's app for a fresh proof.
+ * - `rx`  — unique Prescription Verification QR. Holds a random verify token for one
+ *   prescription. Scanning shows authenticity, the doctor's authorisation and dispensing status,
+ *   never the drug, diagnosis or patient.
  */
 
 export interface ReqPayload { v: 1; rid: string; api: string }
 export interface PatPayload { v: 1; did: string }
-export interface DocPayload { v: 1; sid: string }
+/** Permanent Doctor Identity QR. `did` = the doctor's own DID. */
+export interface DocPayload { v: 1; did: string }
+/** Prescription Verification QR. `t` = 128-bit random verify token (base64url), not the rx_id. */
+export interface RxPayload { v: 1; t: string }
 export interface PackPayload { v: 1; s: string; b: string; p: string[] }
 
 export interface QrPayloads {
   req: ReqPayload;
   pat: PatPayload;
   doc: DocPayload;
+  rx: RxPayload;
   pack: PackPayload;
 }
 export type QrKind = keyof QrPayloads;
+
+/** Kinds a normal phone camera opens in verify-web, and their URL segment. */
+const URL_SEGMENTS = { pack: 'p', doc: 'd', rx: 'r' } as const;
+type UrlKind = keyof typeof URL_SEGMENTS;
 
 const PREFIX = 'mt:';
 
@@ -39,7 +54,7 @@ export function encodeQr<K extends QrKind>(kind: K, payload: QrPayloads[K]): str
 
 /**
  * Decode a scanned string. Accepts the raw `mt:` form or a verify-web URL whose last path
- * segment is the base64url payload (`/p/<payload>` for packs, `/d/<payload>` for doctors).
+ * segment is the base64url payload: `/p/` pack, `/d/` doctor identity, `/r/` prescription.
  */
 export function decodeQr(scanned: string): { kind: QrKind; payload: QrPayloads[QrKind] } {
   const text = scanned.trim();
@@ -48,20 +63,19 @@ export function decodeQr(scanned: string): { kind: QrKind; payload: QrPayloads[Q
     if (!kind || !data || !isKind(kind)) throw new Error('Unknown MediTrust QR');
     return { kind, payload: JSON.parse(fromBase64Url(data)) };
   }
-  const match = text.match(/\/(p|d)\/([A-Za-z0-9_-]+)\/?$/);
+  const match = text.match(/\/(p|d|r)\/([A-Za-z0-9_-]+)\/?$/);
   if (match) {
-    const kind: QrKind = match[1] === 'p' ? 'pack' : 'doc';
+    const kind = (Object.keys(URL_SEGMENTS) as UrlKind[]).find((k) => URL_SEGMENTS[k] === match[1])!;
     return { kind, payload: JSON.parse(fromBase64Url(match[2])) };
   }
   throw new Error('Not a MediTrust QR');
 }
 
-/** URL a normal phone camera opens for pack and doctor QRs. */
-export function verifyWebUrl(baseUrl: string, kind: 'pack' | 'doc', payload: PackPayload | DocPayload): string {
-  const segment = kind === 'pack' ? 'p' : 'd';
-  return `${baseUrl.replace(/\/$/, '')}/${segment}/${toBase64Url(JSON.stringify(payload))}`;
+/** URL a normal phone camera opens for pack, doctor identity and prescription QRs. */
+export function verifyWebUrl<K extends UrlKind>(baseUrl: string, kind: K, payload: QrPayloads[K]): string {
+  return `${baseUrl.replace(/\/$/, '')}/${URL_SEGMENTS[kind]}/${toBase64Url(JSON.stringify(payload))}`;
 }
 
 function isKind(k: string): k is QrKind {
-  return k === 'req' || k === 'pat' || k === 'doc' || k === 'pack';
+  return k === 'req' || k === 'pat' || k === 'doc' || k === 'rx' || k === 'pack';
 }

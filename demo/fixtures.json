@@ -1,5 +1,5 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "note": "Demo data used by the seed script and the demo script. Fictional people and brands.",
   "staff": [
     {
@@ -15,15 +15,25 @@
       "didEnv": "DID_DR_A",
       "orgDidEnv": "DID_CITY_HOSPITAL",
       "orgName": "City Hospital",
-      "affiliation": {
+      "practitionerLicence": {
+        "issuedBy": "Health_Regulator_TN (seeded mock regulator — DEMO-SEED)",
+        "fullName": "Anitha Rao",
+        "regNo": "TNMC-104582",
+        "council": "Tamil Nadu Medical Council",
+        "registrationDate": "2015-06-12",
         "qualification": "MBBS, MD (Paediatrics)",
         "specialty": "Paediatrics",
-        "council": "Tamil Nadu Medical Council",
-        "regNo": "TNMC-104582",
-        "validUntil": "2029-03-31",
+        "registerSource": "DEMO-SEED",
+        "validUntil": "2030-03-31"
+      },
+      "affiliation": {
+        "issuedBy": "City_Hospital",
         "department": "Paediatrics",
-        "issuedBy": "City_Hospital"
-      }
+        "designation": "Consultant",
+        "prescribingRights": "yes",
+        "validUntil": "2029-03-31"
+      },
+      "passkey": "enrolled on the doctor's demo phone at first login; bound to didEnv"
     },
     {
       "role": "doctor",
@@ -32,15 +42,25 @@
       "didEnv": "DID_DR_B",
       "orgDidEnv": "DID_SUNRISE_HOSPITAL",
       "orgName": "Sunrise Hospital",
-      "affiliation": {
+      "practitionerLicence": {
+        "issuedBy": "Health_Regulator_TN (seeded mock regulator — DEMO-SEED)",
+        "fullName": "Bala Krishnan",
+        "regNo": "TNMC-087311",
+        "council": "Tamil Nadu Medical Council",
+        "registrationDate": "2011-02-03",
         "qualification": "MBBS",
         "specialty": "General Medicine",
-        "council": "Tamil Nadu Medical Council",
-        "regNo": "TNMC-087311",
-        "validUntil": "2028-12-31",
+        "registerSource": "DEMO-SEED",
+        "validUntil": "2030-03-31"
+      },
+      "affiliation": {
+        "issuedBy": "Sunrise_Hospital",
         "department": "General Medicine",
-        "issuedBy": "Sunrise_Hospital"
-      }
+        "designation": "Consultant",
+        "prescribingRights": "yes",
+        "validUntil": "2028-12-31"
+      },
+      "passkey": "enrolled on the doctor's demo phone at first login; bound to didEnv"
     },
     {
       "role": "hospital_admin",
@@ -188,10 +208,10 @@
   "demoRevocations": [
     {
       "step": "9",
-      "issuer": "Sunrise_Hospital",
-      "credential": "DoctorAffiliation of Dr. B",
-      "reasonCode": "doctor_suspended",
-      "reasonText": "Suspended pending inquiry"
+      "issuer": "Health_Regulator_TN (demo regulator)",
+      "credential": "PractitionerLicence of Dr. B",
+      "reasonCode": "licence_suspended",
+      "reasonText": "Suspended by the council pending a disciplinary inquiry (demo)"
     },
     {
       "step": "9b",
@@ -206,6 +226,18 @@
       "credential": "MedicineBatch PX22",
       "reasonCode": "quality_recall",
       "reasonText": "Failed stability test; stop use immediately"
+    }
+  ],
+  "demoAttacks": [
+    {
+      "step": "2b",
+      "attack": "Impostor shows a copy of Dr. A's Doctor Identity QR",
+      "expected": "Amber until Confirm in person; real Dr. A's phone shows the match code and must approve with passkey"
+    },
+    {
+      "step": "7",
+      "attack": "Insider changes dose 5 ml → 50 ml after Dr. A signed the draft",
+      "expected": "AUTHORISATION_MISMATCH; nothing issued"
     }
   ]
 }

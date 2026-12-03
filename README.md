@@ -2,11 +2,12 @@
 
 **A Setu trust bridge for prescriptions, bills and medicines.**
 
-> No wet signature. No fake prescription. No fake medicine. No over-shared bill.
+> No wet signature. No fake doctor. No fake prescription. No fake medicine. No over-shared bill.
 
 MediTrust turns every prescription, bill and medicine pack into a verifiable credential on
 **Setu** (Sovereign Empowerment and Trust Harbor Utility), the IIT Madras / CyStar decentralised
-trust layer. Patients keep their credentials in a vault on their phone. Pharmacies, insurers and
+trust layer. Every doctor has their own DID and a licence credential from the health regulator, and
+authorises each prescription with a passkey; the hospital issues it. Patients keep their credentials in a vault on their phone. Pharmacies, insurers and
 the public verify them in seconds, without calling the hospital and without seeing more than they need.
 
 Built by **Team Sudo Phish** for the internal hackathon of the CyStar IIT Madras Winter School on
@@ -49,21 +50,22 @@ modules in parallel. To avoid building the wrong thing:
 | [Open questions](docs/open-questions.md) | What we still need to confirm with the organisers |
 | [Decisions](docs/decisions/) | Architecture decision records (why we chose what we chose) |
 
-## The six trust triangles
+## The seven trust triangles
 
-![Six MediTrust trust triangles: issuer, holder, verifier and who revokes each credential](docs/assets/trust-triangles.svg)
+![Seven MediTrust trust triangles: issuer, holder, verifier and who revokes each credential](docs/assets/trust-triangles.svg)
 
 | # | Issuer | Holder | Verifier | Credential |
 | --- | --- | --- | --- | --- |
-| T1 | Hospital | Patient | Pharmacy | `Prescription` (time-bound; hospital revokes) |
+| T1 | Hospital (doctor authorises: passkey + DID proof over the content hash) | Patient | Pharmacy | `Prescription` (time-bound; hospital revokes; unique Prescription Verification QR) |
 | T2 | Health Regulator (government) | Pharmacy | Patient vault, before it shares anything | `PharmacyLicence` |
 | T3 | Manufacturer | Pharmacy | Pharmacy counter, regulator | `AuthorisedStockist` |
 | T4 | Manufacturer | Batch digital twin | Pharmacy, patient, public | `MedicineBatch` + pack Merkle proof |
 | T5 | Hospital or pharmacy | Patient | Insurer, employer, GST claim | `MedicalBill` |
-| T6 | Hospital | Doctor | Patient in the clinic | `DoctorAffiliation` |
+| T6 | Hospital | Doctor (own DID) | Patient, pharmacy | `DoctorAffiliation` (where the doctor works, prescribing rights) |
+| T7 | Health Regulator (demo: seeded mock regulator DID) | Doctor (own DID) | Hospital, pharmacy, patient | `PractitionerLicence` (registered doctor; permanent Doctor Identity QR) |
 
 **Every issuer can revoke only what it issued** ([docs/11](docs/11-revocation.md)): the government
-revokes pharmacy licences, hospitals revoke prescriptions and doctor affiliations, manufacturers
+revokes pharmacy and practitioner licences, hospitals revoke prescriptions and doctor affiliations, manufacturers
 revoke batches and stockist authorisations, pharmacies revoke receipts. Reasons are logged
 off-chain; the revocation bit on Setu makes every verifier reject the credential at once.
 
@@ -106,7 +108,7 @@ meditrust/
 │   ├── doctor/        M1  Doctor and hospital app
 │   ├── vault/         M2  Patient vault (PWA)
 │   ├── pharmacy/      M3  Pharmacy counter app
-│   ├── verify-web/    M3  Public "scan this medicine / doctor" pages
+│   ├── verify-web/    M3  Public "scan this medicine / doctor / prescription" pages
 │   └── regulator/     M5  Regulator view
 ├── services/
 │   └── backend/       M4  Node.js + Express backend (only thing that talks to Setu)

@@ -1,6 +1,6 @@
 # 005 · Hospitals and clinics issue prescriptions
 
-**Status:** Accepted
+**Status:** Accepted — extended by [008](008-doctor-identity-and-authorisation.md): the hospital still issues, but the doctor now has a regulator-issued licence on their own DID and authorises each prescription with a passkey + DID proof.
 
 **Context.** Only 5 issuer DIDs are allowed. If doctors issued prescriptions, every verifier would have to re-check each doctor's credentials with the hospital or government. The team decided the hospital is the most trusted issuer.
 

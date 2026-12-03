@@ -31,8 +31,9 @@ Sources are listed at the end of this file.
 ## 2. Solution
 
 > MediTrust replaces handwritten signatures with cryptographic ones and paper trust with Setu's
-> shared ledger. Hospitals and clinics issue prescriptions only for doctors whose licence
-> credential is live; patients hold them in a phone vault anchored to their phone number;
+> shared ledger. Each doctor has their own DID and a regulator-issued licence credential; the doctor
+> authorises each prescription with a passkey, and the hospital issues it only while that licence and
+> the doctor's affiliation are live; patients hold them in a phone vault anchored to their phone number;
 > pharmacies verify them without calling the hospital and never see the diagnosis. Every sale
 > returns a signed receipt that links the patient to the exact medicine batch, so the patient can
 > prove where a medicine came from, claim insurance or GST while hiding what they bought, and be
@@ -42,39 +43,56 @@ Sources are listed at the end of this file.
 
 | # | Product module | What it does | Built in |
 | --- | --- | --- | --- |
-| 1 | Signed prescriptions | The hospital issues the prescription after confirming the doctor's affiliation is active and the doctor confirms with a passkey; the hospital revokes it when used up or cancelled, and it expires on its own | M1 + M4 |
+| 1 | Signed prescriptions | The doctor authorises the exact prescription content with a passkey bound to their own DID; the hospital checks the doctor's licence and affiliation, then issues the prescription. Each one gets a unique Prescription Verification QR. The hospital revokes it when used up or cancelled, and it expires on its own | M1 + M4 |
 | 2 | Patient vault | Phone-number-anchored DID; prescriptions, bills, receipts on the phone (Tier 3) | M2 |
 | 3 | Single-use dispensing | Refill counter per prescription; at zero the issuer flips its revocation bit | M3 + M4 |
 | 4 | Verifiable bills and receipts | Bills as credentials; patient discloses only what each verifier needs | M1, M3, M4, M2 |
 | 5 | Medicine provenance | Batch digital-twin DID; per-pack serial + Merkle proof; receipt ties pack to buyer | M4 + M3 |
 | 6 | Recalls by revocation | Batch credential's revocation bit flips; vaults match receipts and alert | M4 + M2 + M5 |
-| 7 | Scan Before You Consult | Patient scans the doctor's live QR; the hospital-issued affiliation proves the doctor is real | M1 + M3 (verify-web) |
-| 8 | Regulator view | Pharmacy licences, banned formulations, review queue, clone alerts, purchases vs verified sales | M5 |
+| 7 | Scan Before You Consult | Patient scans the doctor's permanent Doctor Identity QR: regulator-issued licence and hospital affiliation, both with live status; "Confirm in person" gets a fresh proof from the doctor's phone | M1 + M3 (verify-web) |
+| 8 | Regulator view | Practitioner and pharmacy licences, banned formulations, review queue, clone alerts, purchases vs verified sales | M5 |
 | 9 | Manufacturer controls | Authorised-stockist credentials, batch recalls and discontinued formulations, each revocable with a reason | M5 + M4 |
 | 10 | Evidence pack | Patient exports tamper-proof proof that a revoked batch was sold after its revocation; one-tap report to the regulator | M2 + M4 |
 | Stretch | Caregiver / agent delegation | Scoped delegation credential to collect a refill | Only if time remains |
 
-**Out of scope for the hackathon:** real NMC/drug-controller integration, payments, real
+**Out of scope for the hackathon:** real NMC / state medical council / drug-controller integration
+(the PractitionerLicence issuer is a seeded mock regulator DID, labelled "Demo regulator"), payments, real
 insurance APIs, native mobile apps, SMS fallback, drug-interaction checking, multi-tenant onboarding.
 
 ## 4. Trust triangles
 
-![Six MediTrust trust triangles: issuer, holder, verifier and who revokes each credential](assets/trust-triangles.svg)
+![Seven MediTrust trust triangles: issuer, holder, verifier and who revokes each credential](assets/trust-triangles.svg)
 
 | # | Triangle | Issuer | Holder | Verifier | Credential | Verifier sees | Stays hidden |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| T1 | Prescription | Hospital | Patient | Pharmacy | `Prescription` | Drug, strength, dose, quantity, hospital, prescriber, patient name, age band, weight | Diagnosis |
+| T1 | Prescription | Hospital (doctor authorises with passkey + DID proof) | Patient | Pharmacy | `Prescription` | Drug, strength, dose, quantity, hospital, prescriber name, reg no and DID, content hash, patient name, age band, weight | Diagnosis, content salt |
 | T2 | Pharmacy licence | Health Regulator (government) | Pharmacy | Patient vault | `PharmacyLicence` | Pharmacy name, drug licence no., GSTIN | Owner's personal details |
 | T3 | Authorised stockist | Manufacturer | Pharmacy | Pharmacy counter check, regulator | `AuthorisedStockist` | Manufacturer, pharmacy, product scope | — |
 | T4 | Medicine batch | Manufacturer | Batch digital twin | Pharmacy, patient, public | `MedicineBatch` + Merkle proof | Brand, formulation version, batch, expiry, maker, genuine/cloned | Supply prices, other buyers |
 | T5 | Bill / receipt | Hospital or pharmacy | Patient | Insurer, employer, GST claim | `MedicalBill` | Depends on verifier (below) | Everything else |
-| T6 | Doctor affiliation | Hospital | Doctor | Patient in the clinic | `DoctorAffiliation` | Photo, name, qualification, council, hospital | Phone, address, DOB, Aadhaar |
+| T6 | Doctor affiliation | Hospital | Doctor (own DID) | Patient, pharmacy | `DoctorAffiliation` | Name, reg no, hospital, designation, department, prescribing rights | Phone, address, DOB, Aadhaar |
+| T7 | Doctor professional identity | Health Regulator (demo: seeded mock regulator DID) | Doctor (own DID) | Hospital, pharmacy, patient | `PractitionerLicence` | Name, reg no, council, qualification, specialty, photo, live status | Registration date (except to hospitals), phone, address, DOB, Aadhaar |
 | — | Revocation layer | Each issuer revokes only its own credentials ([docs/11](11-revocation.md)) | — | Every verification | Revocation bit + reason log | Valid or revoked, and why | Restricted reasons |
 
-**Why the hospital, not the doctor, is the issuer:** the pharmacy then checks one thing — is this
-hospital an approved prescription issuer on Setu? Hospitals already verify doctors' registrations
-at hiring, so no second check is needed at the counter. There is no link between the pharmacy and
-the doctor: the hospital and the manufacturer are both issuers, and each answers for what it signs.
+**Why the hospital, not the doctor, is the issuer:** the pharmacy checks one issuer — is this
+hospital an approved prescription issuer on Setu? — instead of trusting every doctor as an issuer,
+and the issuer DID budget (5) stays intact. The hospital answers for what it signs.
+
+**Why the doctor still has their own DID and licence (T7):** a hospital affiliation shows where a
+doctor works, not that they are a registered medical professional. Hyderabad's fake doctors ran their
+own clinics and used stamps with real doctors' names, so neither an employer's word nor a name on
+paper is enough. So the doctor's professional identity is a separate credential from the
+regulator, held on the doctor's own DID and verifiable without any hospital. The doctor then
+**authorises** each prescription personally: their passkey signs the prescription's content hash
+and their DID presents the PractitionerLicence with that hash as the nonce. The hospital
+**issues**. The pharmacy can check both: the hospital's signature on the prescription and the
+doctor's signature on the same hash ([decision 008](decisions/008-doctor-identity-and-authorisation.md)).
+
+| Credential | Answers | Issuer | Revoked when |
+| --- | --- | --- | --- |
+| `PractitionerLicence` (T7) | Is this person a registered doctor right now? | Health Regulator | Suspended, removed from register, not renewed |
+| `DoctorAffiliation` (T6) | Does this doctor work here and may they prescribe for this hospital? | Hospital | Doctor leaves, prescribing withdrawn |
+| `Prescription` (T1) | Did a licensed, affiliated doctor approve exactly this prescription? | Hospital | Used up, cancelled, issued in error |
 
 ### One bill, three disclosures (T5)
 
@@ -94,9 +112,9 @@ batch was sold.
 
 | Actor | Demo identity | Uses |
 | --- | --- | --- |
-| Health Regulator | Health_Regulator_TN | Regulator view |
+| Health Regulator | Health_Regulator_TN (seeded mock regulator; issues pharmacy and practitioner licences) | Regulator view |
 | Hospitals | City_Hospital, Sunrise_Hospital | Doctor app (hospital admin) |
-| Doctors | Dr. A (City Hospital), Dr. B (Sunrise Hospital) | Doctor app |
+| Doctors | Dr. A (City Hospital), Dr. B (Sunrise Hospital), each with their own DID, PractitionerLicence and passkey | Doctor app |
 | Manufacturer | PharmaCo | Regulator view (manufacturer tab) or seed script |
 | Pharmacy | Pharmacy X | Pharmacy app |
 | Patients | Asha, Ravi | Patient vault |
@@ -109,17 +127,37 @@ batch was sold.
 2. Backend creates a Setu DID (type human) and stores only `sha256(phone + pepper)`.
 3. Vault keeps profile (name, age, weight) locally; never sent to Setu.
 
-### F1 · Prescribe
-1. Doctor logs in; backend confirms the doctor's `DoctorAffiliation` with this hospital is active (not revoked).
-2. Doctor picks drug template, dose, quantity; weight is mandatory if patient is under 12.
-3. Doctor taps **Sign**, confirms with passkey (WebAuthn).
-4. Backend encrypts the printable PDF, uploads to IPFS, issues `Prescription` with the CID.
-5. Vault shows the prescription; printout shows "Digitally signed by Dr. A · City Hospital · Verify" + QR.
+### F0b · Onboard a doctor
+1. Hospital admin creates the doctor's account; backend creates the doctor's own Setu DID (type human).
+2. Doctor registers a passkey on their phone; it is bound to their DID (`webauthn_credentials.bound_did`).
+3. Regulator (demo: seeded mock) issues a `PractitionerLicence` to the doctor's DID.
+4. Hospital issues a `DoctorAffiliation`: the backend first verifies a presentation of the doctor's
+   licence (purpose `affiliation-onboarding`) and copies name and reg no from it. No licence, no affiliation.
+5. Doctor app shows the doctor's permanent Doctor Identity QR.
+
+### F1 · Prescribe (doctor authorises, hospital issues)
+1. Doctor picks drug template, dose, quantity; weight is mandatory if patient is under 13.
+2. **Draft** — backend checks: doctor DID has an active `PractitionerLicence`, an active
+   `DoctorAffiliation` from this hospital with `prescribing_rights = yes`. It fixes `issued_at` and a
+   random salt and returns the `content_hash`.
+3. Doctor sees the summary and "Signing prescription 3f9a…", taps **Authorise**; the passkey signs the
+   content hash (WebAuthn challenge = content hash).
+4. Backend verifies the assertion against the passkey bound to the doctor's DID, then creates the
+   doctor's **DID proof**: a presentation of the `PractitionerLicence` with nonce = content hash and
+   audience = hospital DID, and verifies it on Setu. Both are stored as the doctor authorisation.
+5. Hospital DID issues the `Prescription` (with `prescriber_did`, `content_hash`, `doctor_authz_id`);
+   the PDF is encrypted to IPFS.
+6. Vault shows the prescription with its unique **Prescription Verification QR**; the printout shows
+   "Authorised by Dr. A (TNMC 12345) · issued by City Hospital · Verify" + the same QR.
 
 ### F2 · Dispense and receipt
-1. Pharmacy app creates a presentation request → shows request QR (verifier DID + nonce).
-2. Vault scans it, checks pharmacy licence, shows "Pharmacy X will see: drug, dose, quantity, your name. Hidden: diagnosis."
-3. Patient approves → backend creates the presentation on Setu → verifies it → result to pharmacy app.
+1. Pharmacist scans the patient's Prescription QR (the request goes to that patient's vault inbox) or
+   shows a request QR for the vault to scan (verifier DID + nonce).
+2. Vault opens the request, checks pharmacy licence, shows "Pharmacy X will see: drug, dose, quantity, your name. Hidden: diagnosis."
+3. Patient approves → backend creates the presentation on Setu → verifies it → also checks the doctor
+   authorisation (passkey and DID proof both over the credential's `content_hash`) and the prescriber's
+   current licence → result to pharmacy app. If the licence became inactive after issue: H1/X are
+   blocked; other drugs need the pharmacist to tick "reviewed" (logged).
 4. Pharmacist scans each pack (Merkle proof + batch credential checked).
 5. Refill counter drops; at zero the backend flips the prescription's revocation bit.
 6. Pharmacy X issues a `MedicalBill` receipt (items, batch numbers, amount, GST) to the patient.
@@ -154,13 +192,27 @@ batch was sold.
 3. One tap sends "Report pharmacy" with the pack to the regulator's review queue; the patient can also
    keep the file for a complaint to the drug controller or a consumer forum.
 
-### F6 · Scan Before You Consult
-1. Doctor app shows a QR that refreshes every 30 s.
-2. Patient scans → verify-web asks backend for a check → doctor app presents the hospital-issued affiliation bound to that nonce.
-3. Green: photo, name, qualification, hospital. Red: "Not verified" + Report.
+### F6 · Scan Before You Consult (permanent Doctor Identity QR)
+1. The doctor's QR is permanent (printed at the clinic door or shown in the app). It holds only the doctor's DID.
+2. Patient scans → verify-web shows the live status: licence (regulator, "Demo regulator" label),
+   council, reg no, qualification, photo, and active hospital affiliations.
+3. A static QR can be copied, so the page says "Compare the photo" and offers **Confirm in person**:
+   the doctor's app gets a request, the doctor approves with their passkey, and the backend presents
+   the licence and affiliation bound to a fresh nonce. Both screens show the same 4-digit match code.
+4. Green: verified now. Amber: licence valid but not confirmed in person. Red: suspended, revoked,
+   expired or unknown + Report.
+
+### F9 · Verify a prescription (unique Prescription Verification QR)
+1. Anyone holding the prescription (patient, caregiver, pharmacist, insurer with the patient's copy)
+   scans its QR; verify-web opens `/r/<payload>`.
+2. Shows: authentic and issued by City Hospital · authorised by Dr. A (passkey ✓, DID proof ✓) ·
+   prescriber licence active now · dispensing status (not dispensed / partly / used up, fill count) ·
+   valid until.
+3. Shows no drug, dose, diagnosis or patient name: those need the patient's consent (F2).
 
 ### Paper fallback
-Printed prescription QR links to the encrypted PDF on IPFS with the key after `#`. Works like
+The printout carries two codes: the Prescription Verification QR (F9) and the paper-fallback QR,
+which links to the encrypted PDF on IPFS with the key after `#`. Works like
 cash, but the refill counter and revocation bit still cap the quantity.
 
 ## Sources

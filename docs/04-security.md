@@ -12,10 +12,13 @@ two attacks no system can stop are made visible instead.**
 | 3 | Selective disclosure | Purpose → allowed claims map (`packages/shared/src/disclosure.ts`); vault shows consent screen | M2, M4 |
 | 4 | On-chain revocation bits | Licence suspension, used-up Rx, recalled batch | M4 |
 | 5 | Issuer scoping | Each issuer DID approved only for its own schemas | M5 |
-| 6 | Affiliation gate before issuance | Hospital signs only while the doctor's `DoctorAffiliation` is active | M4 |
+| 6 | Licence + affiliation gate before issuance | Hospital issues only while the doctor's DID holds an active regulator `PractitionerLicence` **and** an active `DoctorAffiliation` from that hospital with `prescribing_rights = yes`; checked at draft and again at authorisation | M4 |
+| 6a | Doctor authorisation bound to content | Passkey challenge = `content_hash` of the exact prescription; DID proof = licence presentation with nonce = `content_hash`, audience = hospital DID; the issued VC carries the same hash. Changing one character breaks all three | M1, M4 |
+| 6d | Salted content hash | 32-byte random salt inside the hash, never shown to pharmacies, so hidden fields (diagnosis) cannot be guessed by hashing candidates | M4 |
 | 6b | Issuer-only revocation | Backend refuses a revoke unless the caller's org DID issued that credential (`NOT_ISSUER`); everyone else files a report | M4 |
 | 6c | Stockist check at the counter | A pack sells only if the pharmacy holds an active `AuthorisedStockist` from that pack's manufacturer | M4, M3 |
-| 7 | Passkey step-up signing | WebAuthn assertion required per prescription; user verification `required` | M1, M4 |
+| 7 | Passkey bound to the doctor's DID | WebAuthn assertion per prescription and per live check; user verification `required`; passkey row bound to one doctor DID; signature counter must increase | M1, M4 |
+| 7b | Two doctor QRs with different jobs | Permanent Doctor Identity QR holds only a DID (status page, no secrets); live "Confirm in person" needs the doctor's passkey and shows a matching 4-digit code. The Prescription QR holds a random token stored only as a hash; its page shows no drug, diagnosis or patient | M1, M3, M4 |
 | 8 | Server-side Setu credentials | Bearer JWT + API key only in backend env | M4 |
 | 9 | Verifier licence check in vault | Vault refuses requests whose audience lacks an active `PharmacyLicence` (dispense) or is not a known verifier (claims) | M2, M4 |
 | 10 | Refill counter | `UPDATE ... SET quantity_left = quantity_left - $1 WHERE quantity_left >= $1` (atomic) | M4 |
@@ -33,13 +36,19 @@ two attacks no system can stop are made visible instead.**
 | Attack | Defence | Residual risk |
 | --- | --- | --- |
 | Forged paper prescription | No valid signature from an approved issuer DID | — |
+| Hospital insider issues a prescription in a doctor's name | Issuance requires that doctor's passkey assertion over the content hash plus a DID proof; the pharmacy and the Prescription QR page re-check both | A compromised backend could misuse the v1 platform-held doctor DID key, but not the passkey: the stored assertion would be missing or invalid |
+| Prescription edited after the doctor signed (dose, quantity) | Content hash changes → passkey assertion and DID proof no longer match → `AUTHORISATION_MISMATCH` | — |
+| Stolen doctor phone | Passkey needs the doctor's biometric/PIN; hospital revokes the passkey binding; regulator can suspend the licence | Unlocked phone with the doctor coerced |
 | Photocopy used at many pharmacies | Refill counter, then revocation bit | — |
 | Screenshot / replayed presentation | Nonce + audience binding, 120 s request expiry | Stolen unlocked phone |
-| Fake or suspended doctor | Hospital revokes the affiliation → doctor cannot sign; live QR fails | Rx issued before revocation valid until expiry or hospital cancels them |
+| Fake doctor with a real clinic or a real hospital job | No regulator `PractitionerLicence` on their DID → hospital cannot affiliate them, cannot sign; Doctor Identity QR shows "unknown" | A real regulator must issue the licence (demo uses a mock) |
+| Doctor suspended by the regulator | Regulator revokes the `PractitionerLicence` → signing blocked at once, hospitals alerted, Doctor Identity QR turns red | Prescriptions issued before suspension: H1/X blocked at the counter, others need pharmacist review |
+| Doctor leaves the hospital | Hospital revokes the `DoctorAffiliation` → cannot sign for that hospital; licence and other affiliations unaffected | — |
 | Old-formulation or recalled stock sold | Batch revoked → counter blocks sale; receipt + ledger time = evidence pack | Cash sales outside MediTrust leave no signed receipt |
 | Pharmacy diverting a brand | Manufacturer revokes stockist credential; regulator alerted | Pharmacy licence decision stays with the government |
 | Manufacturer abusing revocation against a pharmacy | Manufacturer can revoke only its own stockist credential, never the government licence | Commercial dispute, outside MediTrust |
-| Copied doctor QR | QR is a session id that refreshes every 30 s; photo shown | Colluding real doctor relaying a live QR |
+| Copied or printed Doctor Identity QR shown by an impostor | QR proves only that the named doctor is licensed; page shows the register photo and says "compare the photo"; "Confirm in person" needs the real doctor's passkey and a matching code on both screens | Real doctor colluding by approving remotely |
+| Prescription QR shared or photographed | Token reveals only authenticity and dispensing status, no drug/diagnosis/patient; dispensing still needs the patient's consent in the vault | Someone learns that a prescription exists and how often it was filled |
 | Ghost pharmacy | No `PharmacyLicence` → vault refuses to present | — |
 | Counterfeit pack with copied QR | Clone detection; "already dispensed elsewhere" | First scan before the genuine pack sells |
 | Edited bill amount | Signature check fails | — |
@@ -49,6 +58,7 @@ two attacks no system can stop are made visible instead.**
 | Pharmacy sells without Rx | Not preventable; detected when purchases exceed verified sales | Needs purchase data |
 | Corrupt licensed doctor | Not preventable; every Rx signed, volume anomalies flagged | Audit, not a block |
 | Licence obtained with forged degree | Outside Setu: regulator is the issuer | Revoked once discovered |
+| Mock regulator in the demo | Every PractitionerLicence says `register_source = DEMO-SEED` and every screen shows "Demo regulator" | Not a real registration check until a council runs the issuer DID |
 | Platform-held holder keys (v1) | Disclosed; v2 self-custody | Trust in sandbox operator |
 | Setu API key leak | Server-only, `.env` never committed, rotate via console | — |
 

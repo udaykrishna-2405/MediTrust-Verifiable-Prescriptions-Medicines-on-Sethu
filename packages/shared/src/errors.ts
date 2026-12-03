@@ -11,6 +11,18 @@ export const ERROR_CODES = {
   OTP_INVALID: 'OTP is wrong or expired',
   PASSKEY_REQUIRED: 'Confirm with your passkey to sign',
   PASSKEY_INVALID: 'Passkey confirmation failed',
+  // doctor identity and authorisation (decision 008)
+  PRACTITIONER_LICENCE_MISSING: 'This doctor has no PractitionerLicence on their DID',
+  PRACTITIONER_LICENCE_INACTIVE: 'This doctor\'s practitioner licence is suspended, revoked or expired',
+  NO_PRESCRIBING_RIGHTS: 'This hospital has not given the doctor prescribing rights',
+  DRAFT_EXPIRED: 'This prescription draft expired — review and sign again',
+  DRAFT_ALREADY_USED: 'This prescription draft was already signed',
+  AUTHORISATION_MISMATCH: 'The passkey signature does not match this prescription',
+  PASSKEY_NOT_BOUND: 'This passkey is not registered to your doctor DID',
+  PRESCRIBER_REVIEW_REQUIRED: 'Prescriber\'s licence became inactive after issue — pharmacist review required',
+  PRESCRIBER_LICENCE_BLOCKS_SCHEDULE: 'Prescriber\'s licence is inactive — H1 and X drugs cannot be dispensed',
+  RX_TOKEN_INVALID: 'This prescription QR is not recognised',
+  DOCTOR_CHECK_DECLINED: 'The doctor did not approve this check',
   // issuance
   AFFILIATION_REVOKED: 'This doctor is no longer authorised by the hospital to prescribe',
   LICENCE_REVOKED: 'Pharmacy licence is suspended or cancelled',

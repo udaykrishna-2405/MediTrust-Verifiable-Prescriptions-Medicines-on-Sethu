@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: MediTrust backend API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Contract between the MediTrust apps (doctor, vault, pharmacy, verify-web, regulator) and
     services/backend. Mirrors packages/shared/src/api.ts — change both in one PR.
@@ -23,7 +23,8 @@ tags:
   - name: bills
   - name: recalls
   - name: licences
-  - name: doctor-checks
+  - name: doctors
+    description: Doctor identity (PractitionerLicence, permanent Doctor Identity QR, live checks)
   - name: regulator
 
 paths:
@@ -122,7 +123,7 @@ paths:
     post:
       tags: [auth]
       operationId: webauthnRegisterVerify
-      summary: Store a new passkey
+      summary: Store a new passkey and bind it to the doctor's own DID (one DID per doctor)
       requestBody:
         required: true
         content:
@@ -132,36 +133,53 @@ paths:
         '204': { description: Passkey stored }
         '400': { $ref: '#/components/responses/Error' }
 
-  /api/webauthn/authenticate/options:
-    post:
-      tags: [auth]
-      operationId: webauthnAuthenticateOptions
-      summary: Challenge to sign before issuing a prescription
-      responses:
-        '200':
-          description: PublicKeyCredentialRequestOptionsJSON
-          content:
-            application/json:
-              schema: { type: object, additionalProperties: true }
-
-  /api/prescriptions:
+  /api/prescriptions/drafts:
     post:
       tags: [prescriptions]
-      operationId: createPrescription
-      summary: Issue one prescription credential (doctor; licence gate + passkey)
+      operationId: createPrescriptionDraft
+      summary: Step 1 — validate, fix issued_at and salt, return the content hash for the doctor's passkey
+      description: |
+        Gates: the caller is a doctor with their own DID, an active PractitionerLicence on that DID,
+        and an active DoctorAffiliation from this hospital with prescribing_rights = yes.
+        The draft (encrypted) lives 10 minutes and can be signed once.
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/CreatePrescription' }
+            schema: { $ref: '#/components/schemas/PrescriptionDraft' }
       responses:
         '201':
-          description: Issued and placed in the patient's vault outbox
+          description: Draft with content hash and WebAuthn options (challenge = content hash)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PrescriptionDraftResult' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+
+  /api/prescriptions:
+    post:
+      tags: [prescriptions]
+      operationId: authorisePrescription
+      summary: Step 2 — doctor's passkey assertion over the content hash; hospital issues the Prescription VC
+      description: |
+        Backend checks the assertion (challenge = content hash, passkey bound to the doctor's DID),
+        re-checks licence and affiliation, creates the doctor's DID proof (PractitionerLicence
+        presentation, nonce = content hash, audience = hospital DID), verifies it, stores the
+        authorisation, then the hospital DID issues mt-rx-v1 to the patient.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuthorisePrescription' }
+      responses:
+        '201':
+          description: Issued, placed in the patient's vault outbox, with the unique Prescription QR
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CreatePrescriptionResult' }
         '400': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
+        '410': { $ref: '#/components/responses/Error' }
     get:
       tags: [prescriptions]
       operationId: listMyPrescriptions
@@ -190,6 +208,53 @@ paths:
       responses:
         '204': { description: Cancelled }
         '404': { $ref: '#/components/responses/Error' }
+
+  /api/doctor-authorisations/{id}:
+    get:
+      tags: [prescriptions]
+      operationId: getDoctorAuthorisation
+      summary: The stored doctor authorisation for one prescription (passkey assertion + DID proof)
+      description: Contains no patient data. Pharmacies, the regulator and the patient use it to re-check the doctor's approval.
+      security: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Authorisation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DoctorAuthorisation' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /api/rx-verify/{token}:
+    get:
+      tags: [prescriptions]
+      operationId: verifyPrescriptionQr
+      summary: Public result for a scanned Prescription Verification QR (no drug, diagnosis or patient)
+      security: []
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string }, description: 'Verify token from the mt:rx QR' }
+      responses:
+        '200':
+          description: Authenticity, doctor authorisation, prescriber licence status, dispensing status
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RxVerifyResult' }
+        '429': { $ref: '#/components/responses/Error' }
+
+  /api/vault/requests:
+    get:
+      tags: [vault]
+      operationId: getVaultRequests
+      summary: Presentation requests routed to this patient (pharmacy scanned their Prescription QR)
+      responses:
+        '200':
+          description: Pending requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/VaultInboxItem' }
 
   /api/vault/credentials:
     get:
@@ -222,7 +287,7 @@ paths:
     post:
       tags: [presentations]
       operationId: createPresentationRequest
-      summary: Verifier creates a request (pharmacist → dispense; insurer → claim-*)
+      summary: Verifier creates a request (pharmacist → dispense, optionally from a scanned Prescription QR; insurer → claim-*)
       requestBody:
         required: true
         content:
@@ -564,6 +629,52 @@ paths:
         '204': { description: Revoked (revocation bit set) }
         '403': { $ref: '#/components/responses/Error' }
 
+  /api/practitioner-licences:
+    get:
+      tags: [doctors]
+      operationId: listPractitionerLicences
+      summary: Regulator's issued practitioner licences with status
+      responses:
+        '200':
+          description: Licences
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PractitionerLicence' }
+    post:
+      tags: [doctors]
+      operationId: issuePractitionerLicence
+      summary: Health regulator issues a PractitionerLicence to a doctor's own DID (demo — seeded mock regulator)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreatePractitionerLicence' }
+      responses:
+        '201':
+          description: Issued
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PractitionerLicence' }
+        '400': { $ref: '#/components/responses/Error' }
+
+  /api/practitioner-licences/{credentialId}/revoke:
+    post:
+      tags: [doctors]
+      operationId: revokePractitionerLicence
+      summary: Regulator suspends or removes a doctor's licence; hospitals with active affiliations are alerted
+      parameters:
+        - { name: credentialId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Revoke' }
+      responses:
+        '204': { description: Revoked (revocation bit set); signing blocked at once }
+        '403': { $ref: '#/components/responses/Error' }
+
   /api/affiliations:
     get:
       tags: [licences]
@@ -580,7 +691,8 @@ paths:
     post:
       tags: [licences]
       operationId: issueAffiliation
-      summary: Hospital issues a DoctorAffiliation after vetting the doctor's registration
+      summary: Hospital issues a DoctorAffiliation to a doctor DID after verifying that DID's PractitionerLicence
+      description: The backend requests an affiliation-onboarding presentation of the doctor's PractitionerLicence and refuses with PRACTITIONER_LICENCE_MISSING or PRACTITIONER_LICENCE_INACTIVE.
       requestBody:
         required: true
         content:
@@ -592,12 +704,13 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Affiliation' }
+        '403': { $ref: '#/components/responses/Error' }
 
   /api/affiliations/{credentialId}/revoke:
     post:
       tags: [licences]
       operationId: revokeAffiliation
-      summary: Hospital revokes a doctor's affiliation (doctor_left | doctor_suspended | registration_invalid)
+      summary: Hospital revokes a doctor's affiliation (doctor_left | prescribing_withdrawn | doctor_suspended_by_hospital)
       parameters:
         - { name: credentialId, in: path, required: true, schema: { type: string } }
       requestBody:
@@ -655,37 +768,28 @@ paths:
         '204': { description: Revoked }
         '403': { $ref: '#/components/responses/Error' }
 
-  /api/doctor-sessions:
-    post:
-      tags: [doctor-checks]
-      operationId: createDoctorCheckSession
-      summary: Doctor starts a 30-second session for the live licence QR
-      responses:
-        '201':
-          description: Session
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/DoctorCheckSession' }
-
-  /api/doctor-sessions/{sessionId}:
+  /api/doctors/{doctorDid}:
     get:
-      tags: [doctor-checks]
-      operationId: getDoctorCheckSession
-      summary: Doctor polls for patient checks to allow
+      tags: [doctors]
+      operationId: getDoctorProfile
+      summary: Public status behind the permanent Doctor Identity QR (licence + affiliations, live status)
+      security: []
       parameters:
-        - { name: sessionId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: doctorDid, in: path, required: true, schema: { type: string } }
       responses:
         '200':
-          description: Pending checks
+          description: Profile
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/DoctorCheckSessionStatus' }
+              schema: { $ref: '#/components/schemas/DoctorProfile' }
+        '404': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
 
   /api/doctor-checks:
     post:
-      tags: [doctor-checks]
+      tags: [doctors]
       operationId: startDoctorCheck
-      summary: Patient page starts a check from a scanned doctor QR
+      summary: '"Confirm in person" from the Doctor Identity page — asks the doctor''s app for a fresh proof'
       security: []
       requestBody:
         required: true
@@ -694,21 +798,30 @@ paths:
             schema: { $ref: '#/components/schemas/StartDoctorCheck' }
       responses:
         '201':
-          description: Check started
+          description: Check started (expires in 60 s)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DoctorCheck' }
+        '404': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+    get:
+      tags: [doctors]
+      operationId: listPendingDoctorChecks
+      summary: Doctor app polls live checks waiting for this doctor's approval
+      responses:
+        '200':
+          description: Pending checks
           content:
             application/json:
               schema:
-                type: object
-                required: [checkId]
-                properties:
-                  checkId: { type: string, format: uuid }
-        '410': { $ref: '#/components/responses/Error' }
+                type: array
+                items: { $ref: '#/components/schemas/PendingDoctorCheck' }
 
   /api/doctor-checks/{checkId}:
     get:
-      tags: [doctor-checks]
+      tags: [doctors]
       operationId: getDoctorCheck
-      summary: Poll a doctor check result
+      summary: Poll a live doctor check result
       security: []
       parameters:
         - { name: checkId, in: path, required: true, schema: { type: string, format: uuid } }
@@ -721,9 +834,9 @@ paths:
 
   /api/doctor-checks/{checkId}/respond:
     post:
-      tags: [doctor-checks]
+      tags: [doctors]
       operationId: respondDoctorCheck
-      summary: Doctor allows; backend presents the licence bound to the check nonce
+      summary: Doctor allows with passkey; backend presents licence and affiliation bound to the check nonce
       parameters:
         - { name: checkId, in: path, required: true, schema: { type: string, format: uuid } }
       requestBody:
@@ -735,8 +848,13 @@ paths:
               required: [allow]
               properties:
                 allow: { type: boolean }
+                passkeyAssertion:
+                  type: object
+                  additionalProperties: true
+                  description: Required when allow = true; challenge = the check nonce
       responses:
         '204': { description: Responded }
+        '400': { $ref: '#/components/responses/Error' }
 
   /api/reports:
     post:
@@ -864,7 +982,7 @@ components:
       enum: [patient, doctor, hospital_admin, pharmacist, insurer, regulator, manufacturer]
     Purpose:
       type: string
-      enum: [dispense, claim-insurer, claim-employer, claim-gst, doctor-check]
+      enum: [dispense, claim-insurer, claim-employer, claim-gst, doctor-licence, doctor-affiliation, rx-authorisation, affiliation-onboarding]
     AgeBand:
       type: string
       enum: ['0-5', '6-12', '13-17', '18-59', '60+']
@@ -924,9 +1042,15 @@ components:
         user: { $ref: '#/components/schemas/User' }
         isNewPatient: { type: boolean }
 
-    CreatePrescription:
+    Hex64:
+      type: string
+      pattern: '^[0-9a-f]{64}$'
+    LicenceStatus:
+      type: string
+      enum: [active, suspended, revoked, expired, unknown]
+    PrescriptionDraft:
       type: object
-      required: [patientDid, patient, drug, passkeyAssertion]
+      required: [patientDid, patient, drug]
       properties:
         patientDid: { type: string }
         patient:
@@ -949,18 +1073,113 @@ components:
             maxPerFill: { type: integer, minimum: 1 }
             schedule: { $ref: '#/components/schemas/DrugSchedule' }
         validDays: { type: integer, minimum: 1, maximum: 90 }
+    PrescriptionDraftResult:
+      type: object
+      required: [draftId, contentHash, contentHashShort, issuedAt, issuerDid, prescriberDid, summary, webauthnOptions, expiresAt]
+      properties:
+        draftId: { type: string, format: uuid }
+        contentHash: { $ref: '#/components/schemas/Hex64' }
+        contentHashShort: { type: string, minLength: 8, maxLength: 8 }
+        issuedAt: { type: string, format: date-time }
+        issuerDid: { type: string, description: Hospital DID that will issue the VC }
+        prescriberDid: { type: string, description: The doctor's own DID }
+        summary:
+          type: array
+          items:
+            type: object
+            required: [label, value]
+            properties:
+              label: { type: string }
+              value: { type: string }
+        webauthnOptions:
+          type: object
+          additionalProperties: true
+          description: PublicKeyCredentialRequestOptionsJSON; challenge = base64url of the 32 raw bytes of contentHash
+        expiresAt: { type: string, format: date-time }
+    AuthorisePrescription:
+      type: object
+      required: [draftId, passkeyAssertion]
+      properties:
+        draftId: { type: string, format: uuid }
         passkeyAssertion:
           type: object
           additionalProperties: true
           description: AuthenticationResponseJSON from @simplewebauthn/browser
     CreatePrescriptionResult:
       type: object
-      required: [rxId, credentialId]
+      required: [rxId, credentialId, contentHash, doctorAuthzId, rxQr, verifyUrl]
       properties:
         rxId: { type: string, format: uuid }
         credentialId: { type: string }
+        contentHash: { $ref: '#/components/schemas/Hex64' }
+        doctorAuthzId: { type: string }
+        rxQr: { type: string, description: 'mt:rx: string — the unique Prescription Verification QR' }
+        verifyUrl: { type: string, format: uri, description: 'verify-web /r/<payload> URL printed under the QR' }
         pdfCid: { type: string }
         paperUrl: { type: string, format: uri }
+    DoctorAuthorisation:
+      type: object
+      required: [id, contentHash, prescriberDid, hospitalDid, authorisedAt, passkey, didProof, licenceCredentialId, affiliationCredentialId]
+      properties:
+        id: { type: string }
+        contentHash: { $ref: '#/components/schemas/Hex64' }
+        prescriberDid: { type: string }
+        hospitalDid: { type: string }
+        authorisedAt: { type: string, format: date-time }
+        passkey:
+          type: object
+          required: [credentialId, authenticatorData, clientDataJSON, signature, publicKey]
+          properties:
+            credentialId: { type: string }
+            authenticatorData: { type: string }
+            clientDataJSON: { type: string, description: 'base64url; its challenge equals the content hash' }
+            signature: { type: string }
+            publicKey: { type: string, description: 'COSE key bound to prescriberDid, base64url' }
+        didProof: { type: string, description: 'VP-JWT from prescriberDid: PractitionerLicence, nonce = contentHash, audience = hospitalDid' }
+        licenceCredentialId: { type: string }
+        affiliationCredentialId: { type: string }
+    RxVerifyResult:
+      type: object
+      required: [outcome, checks]
+      properties:
+        outcome:
+          type: string
+          enum: [valid, used_up, expired, cancelled, prescriber_licence_inactive, authorisation_invalid, invalid]
+        checks:
+          type: array
+          items: { $ref: '#/components/schemas/Check' }
+        hospital:
+          type: object
+          required: [did, name]
+          properties:
+            did: { type: string }
+            name: { type: string }
+        prescriber:
+          type: object
+          required: [did, name, regNo, council, licenceStatus, registerSource]
+          properties:
+            did: { type: string }
+            name: { type: string }
+            regNo: { type: string }
+            council: { type: string }
+            licenceStatus: { $ref: '#/components/schemas/LicenceStatus' }
+            registerSource: { type: string, examples: [DEMO-SEED] }
+        authorisation:
+          type: object
+          required: [authorisedAt, contentHashShort, passkeyVerified, didProofVerified]
+          properties:
+            authorisedAt: { type: string, format: date-time }
+            contentHashShort: { type: string }
+            passkeyVerified: { type: boolean }
+            didProofVerified: { type: boolean }
+        dispensing:
+          type: object
+          required: [status, fills]
+          properties:
+            status: { type: string, enum: [not_dispensed, partly_dispensed, used_up] }
+            fills: { type: integer }
+            lastDispensedAt: { type: string, format: date-time }
+        validUntil: { $ref: '#/components/schemas/IsoDate' }
     PrescriptionSummary:
       type: object
       required: [rxId, drugGeneric, schedule, quantityTotal, quantityLeft, status, createdAt]
@@ -994,6 +1213,15 @@ components:
           properties:
             cid: { type: string }
             key: { type: string, description: base64url AES-256-GCM key }
+    VaultInboxItem:
+      type: object
+      required: [requestId, purpose, verifierName, credentialId, expiresAt]
+      properties:
+        requestId: { type: string, format: uuid }
+        purpose: { type: string }
+        verifierName: { type: string }
+        credentialId: { type: string }
+        expiresAt: { type: string, format: date-time }
     VaultAck:
       type: object
       required: [credentialIds]
@@ -1008,6 +1236,7 @@ components:
       required: [purpose]
       properties:
         purpose: { $ref: '#/components/schemas/Purpose' }
+        rxToken: { type: string, description: Token from a scanned Prescription QR; routes the request to that holder's vault inbox }
     RequestStatus:
       type: string
       enum: [pending, responded, verified, failed, expired]
@@ -1015,7 +1244,7 @@ components:
       type: object
       required: [name, ok]
       properties:
-        name: { type: string, examples: [signature, issuer_approved, not_revoked, nonce, audience, refills_left, not_expired, verifier_licensed] }
+        name: { type: string, examples: [signature, issuer_approved, not_revoked, nonce, audience, refills_left, not_expired, verifier_licensed, doctor_passkey, doctor_did_proof, prescriber_licence_active, prescriber_affiliation_at_issue] }
         ok: { type: boolean }
         detail: { type: string }
     VerificationResult:
@@ -1039,12 +1268,16 @@ components:
             name: { type: string }
         rx:
           type: object
-          required: [rxId, quantityTotal, quantityLeft, maxPerFill]
+          required: [rxId, quantityTotal, quantityLeft, maxPerFill, prescriberDid, doctorAuthorisationValid, prescriberLicenceStatus, prescriberReviewRequired]
           properties:
             rxId: { type: string, format: uuid }
             quantityTotal: { type: integer }
             quantityLeft: { type: integer }
             maxPerFill: { type: integer }
+            prescriberDid: { type: string }
+            doctorAuthorisationValid: { type: boolean }
+            prescriberLicenceStatus: { $ref: '#/components/schemas/LicenceStatus' }
+            prescriberReviewRequired: { type: boolean, description: 'Licence inactive since issue: H1/X blocked, others need pharmacist review' }
         errorCode: { type: string }
     PresentationRequest:
       type: object
@@ -1200,6 +1433,7 @@ components:
           minItems: 1
           items: { $ref: '#/components/schemas/LineItem' }
         gstAmount: { $ref: '#/components/schemas/Money' }
+        pharmacistReviewedPrescriber: { type: boolean, description: Must be true when result.rx.prescriberReviewRequired }
     DispenseResult:
       type: object
       required: [dispenseId, quantityLeft, rxRevoked, receiptCredentialId, billNo]
@@ -1306,27 +1540,51 @@ components:
         drugLicenceNo: { type: string }
         status: { type: string, enum: [active, revoked, expired] }
         validUntil: { $ref: '#/components/schemas/IsoDate' }
-    CreateAffiliation:
+    CreatePractitionerLicence:
       type: object
-      required: [holderDid, doctorName, qualification, council, regNo, validUntil]
+      required: [holderDid, fullName, regNo, council, registrationDate, qualification, validUntil]
       properties:
-        holderDid: { type: string }
-        doctorName: { type: string }
+        holderDid: { type: string, description: The doctor's own DID }
+        fullName: { type: string }
+        regNo: { type: string }
+        council: { type: string }
+        registrationDate: { $ref: '#/components/schemas/IsoDate' }
         qualification: { type: string }
         specialty: { type: string }
-        council: { type: string }
-        regNo: { type: string }
-        department: { type: string }
         photoBase64: { type: string }
+        validUntil: { $ref: '#/components/schemas/IsoDate' }
+    PractitionerLicence:
+      type: object
+      required: [credentialId, holderDid, fullName, regNo, council, status, validUntil, registerSource]
+      properties:
+        credentialId: { type: string }
+        holderDid: { type: string }
+        fullName: { type: string }
+        regNo: { type: string }
+        council: { type: string }
+        status: { $ref: '#/components/schemas/LicenceStatus' }
+        validUntil: { $ref: '#/components/schemas/IsoDate' }
+        registerSource: { type: string, examples: [DEMO-SEED] }
+    CreateAffiliation:
+      type: object
+      required: [holderDid, designation, prescribingRights, validUntil]
+      properties:
+        holderDid: { type: string, description: The doctor's own DID; name and reg no come from its PractitionerLicence }
+        department: { type: string }
+        designation: { type: string }
+        prescribingRights: { type: string, enum: ['yes', 'no'] }
         validUntil: { $ref: '#/components/schemas/IsoDate' }
     Affiliation:
       type: object
-      required: [credentialId, holderDid, doctorName, hospitalName, status, validUntil]
+      required: [credentialId, holderDid, doctorName, practitionerRegNo, hospitalName, designation, prescribingRights, status, validUntil]
       properties:
         credentialId: { type: string }
         holderDid: { type: string }
         doctorName: { type: string }
+        practitionerRegNo: { type: string }
         hospitalName: { type: string }
+        designation: { type: string }
+        prescribingRights: { type: string, enum: ['yes', 'no'] }
         status: { type: string, enum: [active, revoked, expired] }
         validUntil: { $ref: '#/components/schemas/IsoDate' }
     CreateStockist:
@@ -1361,48 +1619,79 @@ components:
         address: { type: string }
         validUntil: { $ref: '#/components/schemas/IsoDate' }
 
-    DoctorCheckSession:
+    DoctorProfile:
       type: object
-      required: [sessionId, qr, url, expiresAt]
+      required: [doctorDid, licence, affiliations, statusSource, checkedAt]
+      description: Proves the licence exists and is live, not that the person holding the QR is the doctor — compare the photo or run a live check.
       properties:
-        sessionId: { type: string, format: uuid }
-        qr: { type: string }
-        url: { type: string, format: uri }
-        expiresAt: { type: string, format: date-time }
-    DoctorCheckSessionStatus:
-      type: object
-      required: [sessionId, pendingChecks]
-      properties:
-        sessionId: { type: string, format: uuid }
-        pendingChecks:
+        doctorDid: { type: string }
+        licence:
+          type: object
+          required: [status, fullName, regNo, council, qualification, registerSource, validUntil]
+          properties:
+            status: { $ref: '#/components/schemas/LicenceStatus' }
+            fullName: { type: string }
+            regNo: { type: string }
+            council: { type: string }
+            qualification: { type: string }
+            specialty: { type: string }
+            photoDataUrl: { type: string }
+            registerSource: { type: string }
+            validUntil: { $ref: '#/components/schemas/IsoDate' }
+        affiliations:
           type: array
           items:
             type: object
-            required: [checkId, createdAt]
+            required: [hospitalName, designation, prescribingRights, status]
             properties:
-              checkId: { type: string, format: uuid }
-              createdAt: { type: string, format: date-time }
+              hospitalName: { type: string }
+              department: { type: string }
+              designation: { type: string }
+              prescribingRights: { type: string, enum: ['yes', 'no'] }
+              status: { type: string, enum: [active, revoked, expired] }
+        statusSource: { type: string, enum: [ledger, revocation_log] }
+        checkedAt: { type: string, format: date-time }
     StartDoctorCheck:
       type: object
-      required: [sessionId]
+      required: [doctorDid]
       properties:
-        sessionId: { type: string, format: uuid }
-    DoctorCheck:
+        doctorDid: { type: string }
+    PendingDoctorCheck:
       type: object
-      required: [checkId, status]
+      required: [checkId, createdAt, expiresAt]
       properties:
         checkId: { type: string, format: uuid }
-        status: { type: string, enum: [pending, verified, failed, expired] }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+    DoctorCheck:
+      type: object
+      required: [checkId, status, matchCode]
+      properties:
+        checkId: { type: string, format: uuid }
+        status: { type: string, enum: [pending, verified, failed, declined, expired] }
+        matchCode: { type: string, minLength: 4, maxLength: 4, description: Shown on both screens so the patient knows the doctor in front of them approved }
         doctor:
           type: object
-          required: [name, qualification, council, hospitalName]
+          required: [did, name, regNo, council, qualification, licenceStatus, registerSource, affiliations]
           properties:
+            did: { type: string }
             name: { type: string }
             photoDataUrl: { type: string }
+            regNo: { type: string }
+            council: { type: string }
             qualification: { type: string }
             specialty: { type: string }
-            council: { type: string }
-            hospitalName: { type: string }
+            licenceStatus: { $ref: '#/components/schemas/LicenceStatus' }
+            registerSource: { type: string }
+            affiliations:
+              type: array
+              items:
+                type: object
+                required: [hospitalName, designation]
+                properties:
+                  hospitalName: { type: string }
+                  department: { type: string }
+                  designation: { type: string }
 
     Report:
       type: object
@@ -1431,7 +1720,7 @@ components:
       required: [id, kind, ref, detail, createdAt]
       properties:
         id: { type: string }
-        kind: { type: string, enum: [clone, doctor_report, pack_report, pharmacy_report, stockist_revoked, volume, stock_mismatch] }
+        kind: { type: string, enum: [clone, doctor_report, pack_report, pharmacy_report, stockist_revoked, practitioner_licence_revoked, volume, stock_mismatch] }
         ref: { type: string }
         detail: { type: string }
         createdAt: { type: string, format: date-time }

@@ -20,6 +20,10 @@
       "type": "string",
       "description": "Prescribing doctor's council registration number"
     },
+    "prescriber_did": {
+      "type": "string",
+      "description": "DID of the doctor who authorised this prescription with a passkey"
+    },
     "drug_generic": {
       "type": "string",
       "description": "Generic drug name"
@@ -93,6 +97,24 @@
     "pdf_cid": {
       "type": "string",
       "description": "IPFS CID of the encrypted printable prescription"
+    },
+    "issued_at": {
+      "type": "string",
+      "description": "ISO 8601 UTC time the doctor authorised the prescription"
+    },
+    "content_hash": {
+      "type": "string",
+      "description": "sha256 hex of the canonical prescription content (packages/shared/src/rx-hash.ts); the doctor's passkey and DID proof both sign this value",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "content_salt": {
+      "type": "string",
+      "description": "Random 32-byte hex salt inside the content hash, so hidden fields cannot be guessed from the hash; never disclosed to pharmacies",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "doctor_authz_id": {
+      "type": "string",
+      "description": "Id of the stored doctor authorisation (passkey assertion + DID proof) the verifier fetches"
     }
   },
   "required": [
@@ -100,6 +122,7 @@
     "hospital_name",
     "prescriber_name",
     "prescriber_reg_no",
+    "prescriber_did",
     "drug_generic",
     "strength",
     "form",
@@ -108,7 +131,11 @@
     "max_per_fill",
     "schedule",
     "patient_name",
-    "age_band"
+    "age_band",
+    "issued_at",
+    "content_hash",
+    "content_salt",
+    "doctor_authz_id"
   ],
   "additionalProperties": false
 }

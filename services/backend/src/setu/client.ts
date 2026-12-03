@@ -61,4 +61,22 @@ export interface SetuClient {
   }): Promise<VerifyPresentationResult>;
   /** Flip the credential's revocation bit 0 → 1. ⚠ confirm endpoint (open question 1). */
   revokeCredential(credentialId: string): Promise<void>;
+  /**
+   * Read a credential's revocation bit without a presentation, for the public Doctor Identity
+   * page. ⚠ Not known to exist (open question 10). If absent, implementations return
+   * `undefined` and the backend falls back to its own revocation log (statusSource = 'revocation_log').
+   */
+  getCredentialStatus?(credentialId: string): Promise<{ revoked: boolean } | undefined>;
 }
+
+/**
+ * Doctor authorisation for one prescription (decision 008), built from the calls above:
+ * 1. backend verifies the WebAuthn assertion (challenge = content_hash) against the passkey
+ *    bound to the doctor's DID;
+ * 2. createPresentation({ holderDid: doctorDid, credentialId: practitionerLicenceId,
+ *    disclose: [], audience: hospitalDid, nonce: contentHash }) — the DID proof;
+ * 3. verifyPresentation({ presentation, expectedNonce: contentHash, expectedAudience: hospitalDid });
+ * 4. issueCredential({ issuerDid: hospitalDid, holderDid: patientDid, schemaId: 'mt-rx-v1', claims })
+ *    with claims.content_hash = contentHash and claims.prescriber_did = doctorDid.
+ * Step 2 uses the Setu-held doctor key in v1 and only runs after step 1 succeeds.
+ */

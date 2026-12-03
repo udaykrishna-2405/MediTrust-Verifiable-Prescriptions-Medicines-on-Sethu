@@ -7,8 +7,8 @@
 ## Build (in this order)
 
 1. Staff login
-2. New sale: request QR + 120 s countdown + polling
-3. Result panel with every check
+2. New sale: scan the patient's Prescription QR (`mt:rx` → request goes to their vault) or show a request QR + 120 s countdown; poll
+3. Result panel with every check, incl. doctor passkey, DID proof, prescriber licence; amber review banner when the prescriber's licence became inactive
 4. Pack scan + status list
 5. Dispense with line items → receipt
 6. Digital H1 register (session view)
@@ -19,7 +19,8 @@
 ## Endpoints you call (contract: `contracts/openapi.yaml`)
 
 - `POST /api/auth/staff/login`
-- `POST /api/presentation-requests · GET /api/presentation-requests/{id}`
+- `GET /api/rx-verify/{token}` · `GET /api/doctor-authorisations/{id}`
+- `POST /api/presentation-requests` (with `rxToken` when scanned) · `GET /api/presentation-requests/{id}`
 - `POST /api/packs/verify`
 - `POST /api/dispenses`
 - `POST /api/stock/receive · GET /api/stock/returns · POST /api/stock/return`

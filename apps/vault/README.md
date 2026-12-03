@@ -9,8 +9,8 @@
 1. Phone OTP onboarding + profile
 2. My ID QR (`mt:pat`)
 3. Inbox sync + ack, IndexedDB stores (docs/06 §3)
-4. Wallet cards (prescriptions, bills, receipts) + PDF decrypt
-5. Scan `mt:req` → consent screen → respond
+4. Wallet cards (prescriptions, bills, receipts) + PDF decrypt; prescription card shows its Prescription Verification QR and "Authorised by Dr. A · issued by City Hospital"
+5. Scan `mt:req`, or pick up a request from the inbox (pharmacist scanned the Prescription QR) → consent screen → respond
 6. Medicine origin view
 7. Recall and ban matching + full-screen alert with reason and voice
 8. Evidence pack export + Report pharmacy
@@ -20,7 +20,7 @@
 
 - `POST /api/auth/otp/request · /verify`
 - `GET /api/vault/credentials · POST /api/vault/credentials/ack`
-- `GET /api/presentation-requests/{id}`
+- `GET /api/vault/requests` · `GET /api/presentation-requests/{id}`
 - `POST /api/presentation-requests/{id}/respond`
 - `GET /api/recalls · GET /api/banned-formulations`
 - `GET /api/credentials/{credentialId}/status · POST /api/reports`

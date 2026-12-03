@@ -1,6 +1,37 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "schemas": [
+    {
+      "schemaId": "mt-practitioner-licence-v1",
+      "name": "MediTrust Practitioner Licence",
+      "version": "1.0",
+      "credentialType": "PractitionerLicence",
+      "format": "SD-JWT",
+      "disclosable": [
+        "registration_date",
+        "qualification",
+        "specialty",
+        "photo_cid"
+      ],
+      "alwaysDisclosed": [
+        "full_name",
+        "reg_no",
+        "council",
+        "register_source"
+      ],
+      "approvedIssuers": [
+        "Health_Regulator_TN"
+      ],
+      "revokedBy": "Health Regulator (government). Demo: seeded mock regulator DID",
+      "revocationReasons": [
+        "licence_suspended",
+        "removed_from_register",
+        "not_renewed",
+        "issued_in_error"
+      ],
+      "validUntil": "registration renewal date",
+      "file": "mt-practitioner-licence-v1.schema.json"
+    },
     {
       "schemaId": "mt-doctor-affiliation-v1",
       "name": "MediTrust Doctor Affiliation",
@@ -8,16 +39,14 @@
       "credentialType": "DoctorAffiliation",
       "format": "SD-JWT",
       "disclosable": [
-        "doctor_name",
-        "photo_cid",
-        "qualification",
-        "specialty",
-        "council",
-        "reg_no",
-        "department"
+        "department",
+        "designation"
       ],
       "alwaysDisclosed": [
-        "hospital_name"
+        "doctor_name",
+        "practitioner_reg_no",
+        "hospital_name",
+        "prescribing_rights"
       ],
       "approvedIssuers": [
         "City_Hospital",
@@ -26,8 +55,8 @@
       "revokedBy": "Issuing hospital",
       "revocationReasons": [
         "doctor_left",
-        "doctor_suspended",
-        "registration_invalid"
+        "prescribing_withdrawn",
+        "doctor_suspended_by_hospital"
       ],
       "validUntil": "end of contract; revoked when the doctor leaves or is suspended",
       "file": "mt-doctor-affiliation-v1.schema.json"
@@ -103,12 +132,17 @@
         "age_band",
         "weight_kg",
         "diagnosis",
-        "pdf_cid"
+        "pdf_cid",
+        "content_salt"
       ],
       "alwaysDisclosed": [
         "rx_id",
         "hospital_name",
-        "schedule"
+        "schedule",
+        "prescriber_did",
+        "issued_at",
+        "content_hash",
+        "doctor_authz_id"
       ],
       "approvedIssuers": [
         "City_Hospital",

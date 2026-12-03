@@ -2,12 +2,13 @@
 
 **Owner:** Person 3 · **Port:** 5105 · **Brief:** [docs/08-team-modules.md](../../docs/08-team-modules.md)
 
-**Goal:** Anyone checks a medicine or a doctor with only a phone camera; insurers verify bill claims.
+**Goal:** Anyone checks a medicine, a doctor or a prescription with only a phone camera; insurers verify bill claims.
 
 ## Build (in this order)
 
 1. `/p/<payload>` pack result page + Report
-2. `/d/<payload>` doctor check page + Report
+2. `/d/<payload>` **Doctor Identity** page (permanent QR): licence + affiliations, live status, "Demo regulator" label, Confirm in person with match code, Report
+2b. `/r/<payload>` **Prescription** page: authentic, authorised by (passkey ✓, DID proof ✓), prescriber licence now, dispensing status — no drug, diagnosis or patient
 3. `/claim` insurer/employer/GST request QR + result
 4. `/rx#cid=…&k=…` paper prescription viewer (decrypt in browser)
 5. Tamil / Hindi / English
@@ -15,7 +16,8 @@
 ## Endpoints you call (contract: `contracts/openapi.yaml`)
 
 - `POST /api/packs/verify · GET /api/batches/{batchNo}`
-- `POST /api/doctor-checks · GET /api/doctor-checks/{checkId}`
+- `GET /api/doctors/{doctorDid}` · `POST /api/doctor-checks` · `GET /api/doctor-checks/{checkId}`
+- `GET /api/rx-verify/{token}` · `GET /api/doctor-authorisations/{id}`
 - `POST /api/reports`
 - `POST /api/presentation-requests (insurer token) · GET /api/presentation-requests/{id}`
 

@@ -2,10 +2,11 @@
 
 **Owner:** Person 5 · **Port:** 5104 · **Brief:** [docs/08-team-modules.md](../../docs/08-team-modules.md)
 
-**Goal:** The regulator (government) controls pharmacy licences, bans and reviews; the manufacturer controls its own batches and stockists. Each revokes only what it issued (docs/11).
+**Goal:** The regulator (government; a seeded mock in the demo) controls practitioner and pharmacy licences, bans and reviews; the manufacturer controls its own batches and stockists. Each revokes only what it issued (docs/11).
 
 ## Build (in this order)
 
+0. Doctors tab (regulator, labelled "Demo regulator"): issue `PractitionerLicence` to a doctor DID, list, revoke with reason code + text
 1. Licences tab (regulator): issue pharmacy licences, list, revoke with reason code + text
 2. Bans tab (regulator): banned-formulation list
 3. Review queue (regulator): manufacturer and patient reports, evidence validity, Actioned / Dismissed
@@ -16,6 +17,7 @@
 
 ## Endpoints you call (contract: `contracts/openapi.yaml`)
 
+- `POST /api/practitioner-licences · GET /api/practitioner-licences · POST /api/practitioner-licences/{id}/revoke`
 - `POST /api/licences/pharmacies · GET /api/licences · POST /api/licences/{id}/revoke`
 - `POST /api/banned-formulations · GET /api/banned-formulations`
 - `GET /api/regulator/reviews · POST /api/regulator/reviews/{id}`

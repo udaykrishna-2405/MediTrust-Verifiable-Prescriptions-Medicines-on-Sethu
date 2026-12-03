@@ -1,13 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 724" width="760" height="724" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="13">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 950" width="760" height="950" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="13">
 <title>MediTrust trust triangles</title>
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#888780"/></marker></defs>
-<rect width="760" height="724" fill="#ffffff"/>
-<text x="24" y="30" font-size="15" font-weight="600" fill="#2C2C2A">Six trust triangles share one Setu ledger; each issuer revokes its own</text>
+<rect width="760" height="950" fill="#ffffff"/>
+<text x="24" y="30" font-size="15" font-weight="600" fill="#2C2C2A">Seven trust triangles share one Setu ledger; each issuer revokes its own</text>
 <text x="24" y="74" font-weight="600" fill="#2C2C2A">T1 · Prescription</text>
 <text x="368" y="74" text-anchor="end" font-size="11.5" fill="#5F5E5A">hospital revokes</text>
 <rect x="96" y="90" width="200" height="56" rx="8" fill="#E6F1FB" stroke="#378ADD" stroke-width="1.5"/>
 <text x="196" y="114" text-anchor="middle" font-weight="600" fill="#2C2C2A">Hospital</text>
-<text x="196" y="132" text-anchor="middle" font-size="11.5" fill="#2C2C2A">issuer · time-bound</text>
+<text x="196" y="132" text-anchor="middle" font-size="11.5" fill="#2C2C2A">issuer · doctor authorises</text>
 <rect x="24" y="194" width="160" height="56" rx="8" fill="#FAECE7" stroke="#D85A30" stroke-width="1.25"/>
 <text x="104" y="218" text-anchor="middle" font-weight="600" fill="#2C2C2A">Patient</text>
 <text x="104" y="236" text-anchor="middle" font-size="11.5" fill="#5F5E5A">holder</text>
@@ -77,19 +77,43 @@
 <text x="736" y="494" text-anchor="end" font-size="11.5" fill="#5F5E5A">hospital revokes</text>
 <rect x="464" y="510" width="200" height="56" rx="8" fill="#E6F1FB" stroke="#378ADD" stroke-width="1.5"/>
 <text x="564" y="534" text-anchor="middle" font-weight="600" fill="#2C2C2A">Hospital</text>
-<text x="564" y="552" text-anchor="middle" font-size="11.5" fill="#2C2C2A">issuer · vets the doctor</text>
+<text x="564" y="552" text-anchor="middle" font-size="11.5" fill="#2C2C2A">issuer · after licence check</text>
 <rect x="392" y="614" width="160" height="56" rx="8" fill="#FAECE7" stroke="#D85A30" stroke-width="1.25"/>
-<text x="472" y="638" text-anchor="middle" font-weight="600" fill="#2C2C2A">Doctor</text>
+<text x="472" y="638" text-anchor="middle" font-weight="600" fill="#2C2C2A">Doctor (own DID)</text>
 <text x="472" y="656" text-anchor="middle" font-size="11.5" fill="#5F5E5A">holder</text>
 <rect x="576" y="614" width="160" height="56" rx="8" fill="#ffffff" stroke="#B4B2A9" stroke-width="1.25"/>
-<text x="656" y="638" text-anchor="middle" font-weight="600" fill="#2C2C2A">Patient</text>
-<text x="656" y="656" text-anchor="middle" font-size="11.5" fill="#5F5E5A">verifier · in the clinic</text>
+<text x="656" y="638" text-anchor="middle" font-weight="600" fill="#2C2C2A">Patient, pharmacy</text>
+<text x="656" y="656" text-anchor="middle" font-size="11.5" fill="#5F5E5A">verifier · where they work</text>
 <path d="M514 566L474 611" fill="none" stroke="#888780" stroke-width="1.25" marker-end="url(#a)"/>
 <path d="M552 642H573" fill="none" stroke="#888780" stroke-width="1.25" marker-end="url(#a)"/>
 <path d="M654 612L616 569" fill="none" stroke="#888780" stroke-width="1.25" stroke-dasharray="4 3" marker-end="url(#a)"/>
-<rect x="24" y="694" width="12" height="12" rx="3" fill="#E6F1FB" stroke="#378ADD" stroke-width="1.5"/><text x="42" y="704" font-size="11.5" fill="#5F5E5A">issuer</text>
-<rect x="96" y="694" width="12" height="12" rx="3" fill="#FAECE7" stroke="#D85A30" stroke-width="1.25"/><text x="114" y="704" font-size="11.5" fill="#5F5E5A">holder</text>
-<rect x="168" y="694" width="12" height="12" rx="3" fill="#ffffff" stroke="#B4B2A9" stroke-width="1.25"/><text x="186" y="704" font-size="11.5" fill="#5F5E5A">verifier</text>
-<path d="M250 700H278" fill="none" stroke="#888780" stroke-width="1.25" marker-end="url(#a)"/><text x="286" y="704" font-size="11.5" fill="#5F5E5A">issues, then presents</text>
-<path d="M410 700H438" fill="none" stroke="#888780" stroke-width="1.25" stroke-dasharray="4 3" marker-end="url(#a)"/><text x="446" y="704" font-size="11.5" fill="#5F5E5A">verifier checks issuer and revocation bit on Setu</text>
+<text x="24" y="704" font-weight="600" fill="#2C2C2A">T7 · Doctor professional identity</text>
+<text x="368" y="704" text-anchor="end" font-size="11.5" fill="#5F5E5A">regulator revokes</text>
+<rect x="96" y="720" width="200" height="56" rx="8" fill="#E6F1FB" stroke="#378ADD" stroke-width="1.5"/>
+<text x="196" y="744" text-anchor="middle" font-weight="600" fill="#2C2C2A">Health Regulator</text>
+<text x="196" y="762" text-anchor="middle" font-size="11.5" fill="#2C2C2A">issuer · demo: mock regulator</text>
+<rect x="24" y="824" width="160" height="56" rx="8" fill="#FAECE7" stroke="#D85A30" stroke-width="1.25"/>
+<text x="104" y="848" text-anchor="middle" font-weight="600" fill="#2C2C2A">Doctor (own DID)</text>
+<text x="104" y="866" text-anchor="middle" font-size="11.5" fill="#5F5E5A">holder</text>
+<rect x="208" y="824" width="160" height="56" rx="8" fill="#ffffff" stroke="#B4B2A9" stroke-width="1.25"/>
+<text x="288" y="848" text-anchor="middle" font-weight="600" fill="#2C2C2A">Hospital, pharmacy</text>
+<text x="288" y="866" text-anchor="middle" font-size="11.5" fill="#5F5E5A">verifier · and patient</text>
+<path d="M146 776L106 821" fill="none" stroke="#888780" stroke-width="1.25" marker-end="url(#a)"/>
+<path d="M184 852H205" fill="none" stroke="#888780" stroke-width="1.25" marker-end="url(#a)"/>
+<path d="M286 822L248 779" fill="none" stroke="#888780" stroke-width="1.25" stroke-dasharray="4 3" marker-end="url(#a)"/>
+<text x="392" y="704" font-weight="600" fill="#2C2C2A">How the doctor credentials chain</text>
+<rect x="392" y="720" width="344" height="160" rx="8" fill="#F1EFE8" stroke="#D3D1C7" stroke-width="1"/>
+<text x="406" y="744" font-size="11.5" fill="#2C2C2A">T7 licence on the doctor's own DID is checked</text>
+<text x="406" y="762" font-size="11.5" fill="#2C2C2A">before a hospital issues T6.</text>
+<text x="406" y="780" font-size="11.5" fill="#2C2C2A">To authorise a T1 prescription the doctor needs</text>
+<text x="406" y="798" font-size="11.5" fill="#2C2C2A">T7 and T6 active, a passkey signature over the</text>
+<text x="406" y="816" font-size="11.5" fill="#2C2C2A">content hash and a DID proof (nonce = that hash).</text>
+<text x="406" y="834" font-size="11.5" fill="#2C2C2A">The hospital then issues T1.</text>
+<text x="406" y="852" font-size="11.5" fill="#2C2C2A">Two QRs: permanent Doctor Identity QR (T7 + T6),</text>
+<text x="406" y="870" font-size="11.5" fill="#2C2C2A">unique Prescription Verification QR (T1).</text>
+<rect x="24" y="910" width="12" height="12" rx="3" fill="#E6F1FB" stroke="#378ADD" stroke-width="1.5"/><text x="42" y="920" font-size="11.5" fill="#5F5E5A">issuer</text>
+<rect x="96" y="910" width="12" height="12" rx="3" fill="#FAECE7" stroke="#D85A30" stroke-width="1.25"/><text x="114" y="920" font-size="11.5" fill="#5F5E5A">holder</text>
+<rect x="168" y="910" width="12" height="12" rx="3" fill="#ffffff" stroke="#B4B2A9" stroke-width="1.25"/><text x="186" y="920" font-size="11.5" fill="#5F5E5A">verifier</text>
+<path d="M250 916H278" fill="none" stroke="#888780" stroke-width="1.25" marker-end="url(#a)"/><text x="286" y="920" font-size="11.5" fill="#5F5E5A">issues, then presents</text>
+<path d="M410 916H438" fill="none" stroke="#888780" stroke-width="1.25" stroke-dasharray="4 3" marker-end="url(#a)"/><text x="446" y="920" font-size="11.5" fill="#5F5E5A">verifier checks issuer and revocation bit on Setu</text>
 </svg>
