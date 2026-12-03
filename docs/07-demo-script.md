@@ -2,6 +2,14 @@
 
 **One patient, clinic to recall, with every attack failing live.** Fixtures: [`demo/fixtures.json`](../demo/fixtures.json).
 
+## Worked example: Asha's journey
+
+![Asha's medicine journey on Setu](assets/asha-journey-example.png)
+
+Read the picture with the agreed design: a manufacturer revokes only its own supply authorisation
+(`AuthorisedStockist`), never a pharmacy licence (government only, see `docs/11`); revocation reasons
+live in MediTrust's revocation log, while Setu holds only the bit; "QST claim" means GST claim.
+
 ## Setup
 
 | Device | Runs | Signed in as |

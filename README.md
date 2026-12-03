@@ -67,6 +67,8 @@ revokes pharmacy licences, hospitals revoke prescriptions and doctor affiliation
 revoke batches and stockist authorisations, pharmacies revoke receipts. Reasons are logged
 off-chain; the revocation bit on Setu makes every verifier reject the credential at once.
 
+For a story-style walkthrough of one patient, see the [worked example in docs/07](docs/07-demo-script.md#worked-example-ashas-journey).
+
 ## Architecture at a glance
 
 ```mermaid
