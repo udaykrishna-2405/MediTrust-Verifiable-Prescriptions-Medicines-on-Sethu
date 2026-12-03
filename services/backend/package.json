@@ -1,0 +1,22 @@
+{
+  "name": "@meditrust/backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "seed": "tsx src/seed.ts",
+    "test:contract": "echo \"run prism proxy against contracts/openapi.yaml (M4 to wire up)\"",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "meditrust": {
+    "module": "M4",
+    "owner": "Person 4",
+    "port": 4000,
+    "plannedDependencies": ["express", "zod", "pg", "ioredis", "jsonwebtoken", "bcryptjs", "@simplewebauthn/server", "kubo-rpc-client", "pdfkit", "pino", "@meditrust/shared"]
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3"
+  }
+}

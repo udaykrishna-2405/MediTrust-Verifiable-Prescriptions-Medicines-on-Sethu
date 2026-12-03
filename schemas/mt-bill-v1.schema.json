@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meditrust.local/schemas/mt-bill-v1.json",
+  "title": "MediTrust Medical Bill",
+  "type": "object",
+  "properties": {
+    "bill_no": {
+      "type": "string",
+      "description": "Bill or receipt number"
+    },
+    "issuer_type": {
+      "type": "string",
+      "description": "Who issued the bill",
+      "enum": [
+        "hospital",
+        "pharmacy"
+      ]
+    },
+    "bill_date": {
+      "type": "string",
+      "description": "Bill date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "amount_total": {
+      "type": "string",
+      "description": "Total in rupees, 2 decimals",
+      "pattern": "^\\d+\\.\\d{2}$"
+    },
+    "gstin": {
+      "type": "string",
+      "description": "Issuer GSTIN",
+      "pattern": "^[0-9A-Z]{15}$"
+    },
+    "gst_amount": {
+      "type": "string",
+      "description": "GST in rupees, 2 decimals",
+      "pattern": "^\\d+\\.\\d{2}$"
+    },
+    "items": {
+      "type": "string",
+      "description": "JSON-encoded array of {name, qty, unit_price, serials[]}"
+    },
+    "batch_nos": {
+      "type": "string",
+      "description": "Comma-separated batch numbers of medicines on the bill"
+    },
+    "patient_name": {
+      "type": "string",
+      "description": "Patient name"
+    },
+    "diagnosis_code": {
+      "type": "string",
+      "description": "ICD-10 code if relevant, e.g. J06.9"
+    },
+    "pdf_cid": {
+      "type": "string",
+      "description": "IPFS CID of the encrypted printable bill"
+    }
+  },
+  "required": [
+    "bill_no",
+    "issuer_type",
+    "bill_date",
+    "amount_total",
+    "gstin"
+  ],
+  "additionalProperties": false
+}

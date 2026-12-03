@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meditrust.local/schemas/mt-delegation-v1.json",
+  "title": "MediTrust Care Delegation (stretch)",
+  "type": "object",
+  "properties": {
+    "delegate_did": {
+      "type": "string",
+      "description": "DID of the caregiver or refill agent"
+    },
+    "scope": {
+      "type": "string",
+      "description": "What the delegate may do",
+      "enum": [
+        "refill",
+        "pickup"
+      ]
+    },
+    "rx_id": {
+      "type": "string",
+      "description": "Prescription the delegation applies to"
+    },
+    "max_uses": {
+      "type": "string",
+      "description": "Maximum uses (decimal string)",
+      "pattern": "^\\d+(\\.\\d+)?$"
+    },
+    "granted_by_name": {
+      "type": "string",
+      "description": "Name of the patient who granted it"
+    }
+  },
+  "required": [
+    "delegate_did",
+    "scope",
+    "rx_id",
+    "max_uses"
+  ],
+  "additionalProperties": false
+}

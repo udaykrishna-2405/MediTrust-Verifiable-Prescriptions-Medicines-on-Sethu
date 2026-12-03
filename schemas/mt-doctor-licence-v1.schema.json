@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meditrust.local/schemas/mt-doctor-licence-v1.json",
+  "title": "MediTrust Practitioner Licence",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Doctor's full name"
+    },
+    "photo_cid": {
+      "type": "string",
+      "description": "IPFS CID of the AES-GCM encrypted photo"
+    },
+    "qualification": {
+      "type": "string",
+      "description": "Highest qualification, e.g. MBBS, MD (Paediatrics)"
+    },
+    "specialty": {
+      "type": "string",
+      "description": "Specialty, e.g. General Medicine"
+    },
+    "council": {
+      "type": "string",
+      "description": "Registering council, e.g. Tamil Nadu Medical Council"
+    },
+    "reg_no": {
+      "type": "string",
+      "description": "Council registration number"
+    }
+  },
+  "required": [
+    "name",
+    "qualification",
+    "council",
+    "reg_no"
+  ],
+  "additionalProperties": false
+}

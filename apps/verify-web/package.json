@@ -1,0 +1,23 @@
+{
+  "name": "@meditrust/verify-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5105 --host",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "echo \"scaffold pending (M3)\""
+  },
+  "meditrust": {
+    "module": "M3",
+    "owner": "Person 3",
+    "port": 5105,
+    "plannedDependencies": [
+      "react",
+      "react-router-dom",
+      "qrcode.react",
+      "react-i18next",
+      "@meditrust/shared"
+    ]
+  }
+}

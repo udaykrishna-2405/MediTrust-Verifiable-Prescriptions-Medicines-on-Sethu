@@ -1,0 +1,154 @@
+{
+  "version": "0.1.0",
+  "schemas": [
+    {
+      "schemaId": "mt-doctor-licence-v1",
+      "name": "MediTrust Practitioner Licence",
+      "version": "1.0",
+      "credentialType": "PractitionerLicence",
+      "format": "SD-JWT",
+      "disclosable": [
+        "name",
+        "photo_cid",
+        "qualification",
+        "specialty",
+        "reg_no"
+      ],
+      "alwaysDisclosed": [
+        "council"
+      ],
+      "approvedIssuers": [
+        "Health_Regulator_TN"
+      ],
+      "validUntil": "licence end date",
+      "file": "mt-doctor-licence-v1.schema.json"
+    },
+    {
+      "schemaId": "mt-pharmacy-licence-v1",
+      "name": "MediTrust Pharmacy Licence",
+      "version": "1.0",
+      "credentialType": "PharmacyLicence",
+      "format": "SD-JWT",
+      "disclosable": [
+        "address"
+      ],
+      "alwaysDisclosed": [
+        "pharmacy_name",
+        "drug_licence_no",
+        "gstin"
+      ],
+      "approvedIssuers": [
+        "Health_Regulator_TN"
+      ],
+      "validUntil": "licence end date",
+      "file": "mt-pharmacy-licence-v1.schema.json"
+    },
+    {
+      "schemaId": "mt-rx-v1",
+      "name": "MediTrust Prescription",
+      "version": "1.0",
+      "credentialType": "Prescription",
+      "format": "SD-JWT",
+      "disclosable": [
+        "prescriber_name",
+        "prescriber_reg_no",
+        "drug_generic",
+        "strength",
+        "form",
+        "dosage",
+        "quantity_total",
+        "max_per_fill",
+        "patient_name",
+        "age_band",
+        "weight_kg",
+        "diagnosis",
+        "pdf_cid"
+      ],
+      "alwaysDisclosed": [
+        "rx_id",
+        "schedule"
+      ],
+      "approvedIssuers": [
+        "City_Hospital",
+        "Dr_B_Clinic"
+      ],
+      "validUntil": "7 days for H1/X, 30 days otherwise",
+      "file": "mt-rx-v1.schema.json"
+    },
+    {
+      "schemaId": "mt-batch-v1",
+      "name": "MediTrust Medicine Batch",
+      "version": "1.0",
+      "credentialType": "MedicineBatch",
+      "format": "VC-JWT",
+      "disclosable": [],
+      "alwaysDisclosed": [
+        "batch_did",
+        "manufacturer_name",
+        "brand",
+        "generic",
+        "strength",
+        "batch_no",
+        "mfg_date",
+        "expiry_date",
+        "mfg_licence_no",
+        "serial_merkle_root",
+        "pack_count",
+        "manifest_cid"
+      ],
+      "approvedIssuers": [
+        "PharmaCo"
+      ],
+      "validUntil": "batch expiry date",
+      "file": "mt-batch-v1.schema.json"
+    },
+    {
+      "schemaId": "mt-bill-v1",
+      "name": "MediTrust Medical Bill",
+      "version": "1.0",
+      "credentialType": "MedicalBill",
+      "format": "SD-JWT",
+      "disclosable": [
+        "gst_amount",
+        "items",
+        "batch_nos",
+        "patient_name",
+        "diagnosis_code",
+        "pdf_cid"
+      ],
+      "alwaysDisclosed": [
+        "bill_no",
+        "issuer_type",
+        "bill_date",
+        "amount_total",
+        "gstin"
+      ],
+      "approvedIssuers": [
+        "City_Hospital",
+        "Pharmacy_X"
+      ],
+      "validUntil": "none",
+      "file": "mt-bill-v1.schema.json"
+    },
+    {
+      "schemaId": "mt-delegation-v1",
+      "name": "MediTrust Care Delegation (stretch)",
+      "version": "1.0",
+      "credentialType": "CareDelegation",
+      "format": "VC-JWT",
+      "disclosable": [],
+      "alwaysDisclosed": [
+        "delegate_did",
+        "scope",
+        "rx_id",
+        "max_uses",
+        "granted_by_name"
+      ],
+      "approvedIssuers": [
+        "City_Hospital"
+      ],
+      "validUntil": "delegation end date",
+      "file": "mt-delegation-v1.schema.json"
+    }
+  ]
+}

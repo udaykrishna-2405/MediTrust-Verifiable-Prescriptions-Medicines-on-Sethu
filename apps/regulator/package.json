@@ -1,0 +1,25 @@
+{
+  "name": "@meditrust/regulator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5104 --host",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "echo \"scaffold pending (M5)\""
+  },
+  "meditrust": {
+    "module": "M5",
+    "owner": "Person 5",
+    "port": 5104,
+    "plannedDependencies": [
+      "react",
+      "react-router-dom",
+      "recharts",
+      "leaflet",
+      "react-leaflet",
+      "qrcode",
+      "@meditrust/shared"
+    ]
+  }
+}

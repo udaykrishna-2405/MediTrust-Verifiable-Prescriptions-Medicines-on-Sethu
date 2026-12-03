@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meditrust.local/schemas/mt-rx-v1.json",
+  "title": "MediTrust Prescription",
+  "type": "object",
+  "properties": {
+    "rx_id": {
+      "type": "string",
+      "description": "Random prescription id (UUID v4); backend stores only sha256(rx_id)"
+    },
+    "prescriber_name": {
+      "type": "string",
+      "description": "Prescribing doctor's name"
+    },
+    "prescriber_reg_no": {
+      "type": "string",
+      "description": "Prescribing doctor's council registration number"
+    },
+    "drug_generic": {
+      "type": "string",
+      "description": "Generic drug name"
+    },
+    "strength": {
+      "type": "string",
+      "description": "Strength, e.g. 250 mg/5 ml"
+    },
+    "form": {
+      "type": "string",
+      "description": "Dosage form",
+      "enum": [
+        "tablet",
+        "capsule",
+        "syrup",
+        "injection",
+        "drops",
+        "ointment",
+        "inhaler",
+        "other"
+      ]
+    },
+    "dosage": {
+      "type": "string",
+      "description": "Dose instructions, e.g. 5 ml three times a day after food for 3 days"
+    },
+    "quantity_total": {
+      "type": "string",
+      "description": "Total packs/units prescribed (decimal string)",
+      "pattern": "^\\d+(\\.\\d+)?$"
+    },
+    "max_per_fill": {
+      "type": "string",
+      "description": "Maximum units per dispense (decimal string)",
+      "pattern": "^\\d+(\\.\\d+)?$"
+    },
+    "schedule": {
+      "type": "string",
+      "description": "Drug schedule",
+      "enum": [
+        "OTC",
+        "H",
+        "H1",
+        "X"
+      ]
+    },
+    "patient_name": {
+      "type": "string",
+      "description": "Patient name as entered by the doctor"
+    },
+    "age_band": {
+      "type": "string",
+      "description": "Age band",
+      "enum": [
+        "0-5",
+        "6-12",
+        "13-17",
+        "18-59",
+        "60+"
+      ]
+    },
+    "weight_kg": {
+      "type": "string",
+      "description": "Weight in kg (decimal string); required for age bands 0-5 and 6-12 by the app",
+      "pattern": "^\\d+(\\.\\d+)?$"
+    },
+    "diagnosis": {
+      "type": "string",
+      "description": "Diagnosis (never disclosed to pharmacies)"
+    },
+    "pdf_cid": {
+      "type": "string",
+      "description": "IPFS CID of the encrypted printable prescription"
+    }
+  },
+  "required": [
+    "rx_id",
+    "prescriber_name",
+    "prescriber_reg_no",
+    "drug_generic",
+    "strength",
+    "form",
+    "dosage",
+    "quantity_total",
+    "max_per_fill",
+    "schedule",
+    "patient_name",
+    "age_band"
+  ],
+  "additionalProperties": false
+}

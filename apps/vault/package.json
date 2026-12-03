@@ -1,0 +1,26 @@
+{
+  "name": "@meditrust/vault",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5102 --host",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "echo \"scaffold pending (M2)\""
+  },
+  "meditrust": {
+    "module": "M2",
+    "owner": "Person 2",
+    "port": 5102,
+    "plannedDependencies": [
+      "react",
+      "react-router-dom",
+      "idb",
+      "html5-qrcode",
+      "qrcode.react",
+      "react-i18next",
+      "vite-plugin-pwa",
+      "@meditrust/shared"
+    ]
+  }
+}

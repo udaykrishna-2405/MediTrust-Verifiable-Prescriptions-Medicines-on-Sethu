@@ -1,0 +1,23 @@
+{
+  "name": "@meditrust/pharmacy",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5103 --host",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "echo \"scaffold pending (M3)\""
+  },
+  "meditrust": {
+    "module": "M3",
+    "owner": "Person 3",
+    "port": 5103,
+    "plannedDependencies": [
+      "react",
+      "react-router-dom",
+      "qrcode.react",
+      "html5-qrcode",
+      "@meditrust/shared"
+    ]
+  }
+}

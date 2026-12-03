@@ -1,0 +1,16 @@
+# Uncomment and replace @person-N with real GitHub handles once everyone has joined.
+# Contract files need the backend owner plus the module owners who use them.
+
+# /apps/doctor/        @person-1
+# /apps/vault/         @person-2
+# /apps/pharmacy/      @person-3
+# /apps/verify-web/    @person-3
+# /services/backend/   @person-4
+# /apps/regulator/     @person-5
+# /scripts/            @person-5
+# /demo/               @person-5
+# /docs/               @person-5
+
+# /contracts/          @person-4 @person-5
+# /schemas/            @person-5 @person-4
+# /packages/shared/    @person-4

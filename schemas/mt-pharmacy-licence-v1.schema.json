@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meditrust.local/schemas/mt-pharmacy-licence-v1.json",
+  "title": "MediTrust Pharmacy Licence",
+  "type": "object",
+  "properties": {
+    "pharmacy_name": {
+      "type": "string",
+      "description": "Registered pharmacy name"
+    },
+    "drug_licence_no": {
+      "type": "string",
+      "description": "Retail drug licence number"
+    },
+    "gstin": {
+      "type": "string",
+      "description": "GSTIN",
+      "pattern": "^[0-9A-Z]{15}$"
+    },
+    "address": {
+      "type": "string",
+      "description": "Premises address"
+    }
+  },
+  "required": [
+    "pharmacy_name",
+    "drug_licence_no",
+    "gstin"
+  ],
+  "additionalProperties": false
+}

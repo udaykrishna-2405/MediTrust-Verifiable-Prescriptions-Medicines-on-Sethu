@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meditrust.local/schemas/mt-batch-v1.json",
+  "title": "MediTrust Medicine Batch",
+  "type": "object",
+  "properties": {
+    "batch_did": {
+      "type": "string",
+      "description": "Digital-twin DID of the batch"
+    },
+    "manufacturer_name": {
+      "type": "string",
+      "description": "Manufacturer name"
+    },
+    "brand": {
+      "type": "string",
+      "description": "Brand name"
+    },
+    "generic": {
+      "type": "string",
+      "description": "Generic name"
+    },
+    "strength": {
+      "type": "string",
+      "description": "Strength"
+    },
+    "batch_no": {
+      "type": "string",
+      "description": "Batch number"
+    },
+    "mfg_date": {
+      "type": "string",
+      "description": "Manufacture date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "expiry_date": {
+      "type": "string",
+      "description": "Expiry date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "mfg_licence_no": {
+      "type": "string",
+      "description": "Manufacturing licence number"
+    },
+    "serial_merkle_root": {
+      "type": "string",
+      "description": "Merkle root (hex) of all pack serials, see docs/06 section 5",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "pack_count": {
+      "type": "string",
+      "description": "Number of packs (decimal string)",
+      "pattern": "^\\d+(\\.\\d+)?$"
+    },
+    "manifest_cid": {
+      "type": "string",
+      "description": "IPFS CID of the encrypted serial manifest"
+    }
+  },
+  "required": [
+    "batch_did",
+    "manufacturer_name",
+    "brand",
+    "generic",
+    "batch_no",
+    "mfg_date",
+    "expiry_date",
+    "mfg_licence_no",
+    "serial_merkle_root",
+    "pack_count"
+  ],
+  "additionalProperties": false
+}

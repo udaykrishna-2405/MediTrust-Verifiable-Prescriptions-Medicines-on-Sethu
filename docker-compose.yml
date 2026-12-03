@@ -1,0 +1,25 @@
+# Local infrastructure for MediTrust: Postgres, Redis, IPFS (Kubo).
+# Usage: docker compose up -d
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: meditrust
+      POSTGRES_PASSWORD: meditrust
+      POSTGRES_DB: meditrust
+    ports: ["5432:5432"]
+    volumes:
+      - ./.data/postgres:/var/lib/postgresql/data
+      - ./services/backend/db/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+  ipfs:
+    image: ipfs/kubo:v0.32.1
+    ports:
+      - "5001:5001"   # API (backend only)
+      - "8080:8080"   # gateway (encrypted blobs only)
+    volumes:
+      - ./.data/ipfs:/data/ipfs
