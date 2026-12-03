@@ -1,6 +1,14 @@
-# 10 · Submission text (under 500 words)
+# 10 · Submission text
 
-Paste into the Project Submission Form.
+## Registration form (description limit 500 characters)
+
+**Project title:** MediTrust: A Setu Trust Bridge for Prescriptions, Bills and Medicines
+
+**Project description (463 characters):**
+
+MediTrust uses Setu DIDs and verifiable credentials to make prescriptions, bills and medicines tamper-proof. Hospitals issue time-bound prescriptions that patients hold in a phone vault and share without revealing the diagnosis. Manufacturers sign batches and authorise stockists; recalls revoke them on-chain, blocking sales and alerting patients. The government revokes pharmacy licences. Each issuer revokes only what it issued. No personal data goes on-chain.
+
+## Long version (about 420 words)
 
 **Project title:** MediTrust: A Setu trust bridge for prescriptions, bills and medicines
 
