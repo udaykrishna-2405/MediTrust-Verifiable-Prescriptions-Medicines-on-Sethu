@@ -5,6 +5,7 @@ import { Link } from './Link';
 import { NAV } from './screens';
 import { Dispense } from './screens/Dispense';
 import { Stock } from './screens/Stock';
+import { InvoicePrint } from './screens/InvoicePrint';
 import { Returns } from './screens/Returns';
 import { Issued } from './screens/Issued';
 import { Counter } from './screens/Counter';
@@ -23,6 +24,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<Dispense />} />
         <Route path="/stock" element={<Stock />} />
+        <Route path="/stock/invoice/:credentialId" element={<InvoicePrint />} />
         <Route path="/returns" element={<Returns />} />
         <Route path="/receipts" element={<Issued />} />
         <Route path="/counter" element={<Counter />} />

@@ -180,8 +180,22 @@ test('full MediTrust journey with attacks', async (t) => {
     assert.equal(inv?.status, 'revoked');
     assert.equal(inv?.reason, 'Duplicate invoice, re-issued');
     assert.equal((await pharmX.api.listStock()).find((x) => x.invoice?.credentialId === d.invoiceCredentialId)?.invoice?.status, 'active');
+    // a reorder: the same batch to the same pharmacy again is a new shipment with its own invoice
+    const again = await maker.api.dispatchBatch({ batchNo: 'TST1' }, { pharmacyDid: pharmX.did, quantity: 1, unitPrice: '18.00' });
+    assert.notEqual(again.dispatchId, d.dispatchId);
+    assert.equal((await pharmX.api.listStock()).filter((x) => x.batchNo === 'TST1').length, 2);
+    assert.equal(await code(maker.api.dispatchBatch({ batchNo: 'TST1' }, { pharmacyDid: pharmX.did, quantity: 50, unitPrice: '18.00' })), 'VALIDATION_FAILED'); // more than is left
+    // printable invoice: seller, buyer, GST split, totals; readable by the maker and the pharmacy only
+    const inv1 = await maker.api.getInvoice({ credentialId: d.invoiceCredentialId });
+    assert.equal(inv1.buyer.name, 'Pharmacy X');
+    assert.equal(inv1.lines[0].quantity, 10);
+    assert.equal(inv1.subtotal, '180.00'); assert.equal(inv1.gstAmount, '9.00'); assert.equal(inv1.total, '189.00');
+    assert.ok(inv1.invoiceNo.startsWith('INV-'));
+    assert.equal((await pharmX.api.getInvoice({ credentialId: d.invoiceCredentialId })).invoiceNo, inv1.invoiceNo);
+    assert.equal((await maker.api.getInvoice({ credentialId: d2.invoiceCredentialId })).status, 'revoked');
+    assert.equal(await code(pharmY.api.getInvoice({ credentialId: d.invoiceCredentialId })), 'FORBIDDEN');
     const hist = await pharmX.api.getBatchHistory({ batchNo: 'TST1' });
-    assert.deepEqual(hist.map((h) => h.event), ['created', 'transferred']);
+    assert.deepEqual(hist.map((h) => h.event), ['created', 'transferred', 'transferred']); // first shipment + reorder
   });
 
   await t.test('fill counter: 5 + 5, then used up everywhere; copied pack caught', async () => {
@@ -246,7 +260,7 @@ test('full MediTrust journey with attacks', async (t) => {
     const alerts = await asha.api.getVaultAlerts();
     assert.ok(alerts.some((a) => a.kind === 'recall' && a.batchNo === 'TST1'));
     assert.equal((await createApiClient({ baseUrl: base }).verifyPack({ qr: batch.packs[5].qr, context: 'public' })).result, 'recalled');
-    assert.ok((await pharmX.api.listStockToReturn()).some((x) => x.batchNo === 'TST1' && x.quantityHeld === 8));
+    assert.ok((await pharmX.api.listStockToReturn()).some((x) => x.batchNo === 'TST1' && x.quantityHeld === 9));
     assert.ok((await createApiClient({ baseUrl: base }).listRecalls()).some((x) => x.batchNo === 'TST1'));
   });
 

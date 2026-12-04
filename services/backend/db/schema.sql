@@ -184,8 +184,7 @@ CREATE TABLE IF NOT EXISTS batch_dispatches (
   quantity              int NOT NULL CHECK (quantity > 0),
   unit_price            text NOT NULL,
   total_amount          text NOT NULL,
-  dispatched_at         timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (batch_no, pharmacy_did)
+  dispatched_at         timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE IF NOT EXISTS pack_sales (
@@ -303,6 +302,8 @@ ALTER TABLE doctor_authorisations DROP COLUMN IF EXISTS signature;
 ALTER TABLE doctor_authorisations ADD COLUMN IF NOT EXISTS doctor_account uuid REFERENCES accounts(id);
 ALTER TABLE doctor_authorisations ADD COLUMN IF NOT EXISTS approval_seal char(64);
 ALTER TABLE accounts DROP COLUMN IF EXISTS passkey_required;
+-- Repeat shipments of a batch to the same pharmacy are allowed (2026-12-05).
+ALTER TABLE batch_dispatches DROP CONSTRAINT IF EXISTS batch_dispatches_batch_no_pharmacy_did_key;
 DROP TABLE IF EXISTS pending_logins;
 DROP TABLE IF EXISTS webauthn_credentials;
 

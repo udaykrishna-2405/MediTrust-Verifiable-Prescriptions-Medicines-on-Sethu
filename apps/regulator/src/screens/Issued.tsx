@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { REVOCATION_REASONS, SUSPENSION_REASONS } from '@meditrust/shared';
 import { Button, Card, DataTable, ErrorNotice, Page, Row, SelectField, Spinner, StatusBadge, TextField, fmtDateTime, useLoad } from '@meditrust/ui';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
 
 type Action = 'revoke' | 'suspend' | 'reinstate';
 
 /** Records this organisation issued, with withdraw (revoke) and under review (suspend / reinstate). */
 export function Issued() {
+  const nav = useNavigate();
   const { data, loading, error, reload } = useLoad(() => api.listIssuedRecords());
   const [act, setAct] = useState<{ id: string; action: Action } | null>(null);
   const [reason, setReason] = useState('');
@@ -48,6 +50,7 @@ export function Issued() {
           { header: 'Status', cell: (r) => <StatusBadge status={r.status} /> },
           { header: '', cell: (r) => (
             <Row>
+              {r.recordType === 'invoice' && <Button size="sm" variant="secondary" onClick={() => nav(`/invoices/${encodeURIComponent(r.credentialId)}`)}>Print</Button>}
               {r.status === 'active' && <Button size="sm" variant="ghost" onClick={() => open(r.credentialId, 'suspend')}>Review</Button>}
               {r.status === 'suspended' && <Button size="sm" variant="ghost" onClick={() => open(r.credentialId, 'reinstate')}>Reinstate</Button>}
               {r.status !== 'revoked' && <Button size="sm" variant="ghost" onClick={() => open(r.credentialId, 'revoke')}>Withdraw</Button>}

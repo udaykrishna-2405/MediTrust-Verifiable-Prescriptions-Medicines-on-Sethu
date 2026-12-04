@@ -47,7 +47,6 @@ export const ERROR_CODES = {
   // batches and packs (T4)
   BATCH_EXISTS: 'Batch number already exists',
   BATCH_NOT_RECEIVED: 'This pharmacy holds no batch credential for this batch',
-  BATCH_ALREADY_DISPATCHED: 'This batch has already been sent to that pharmacy',
   PACK_INVALID: 'Pack code is not part of any signed batch',
   PACK_RECALLED: 'This batch has been recalled or discontinued by the manufacturer',
   PACK_ON_HOLD: 'This batch is on quality hold',

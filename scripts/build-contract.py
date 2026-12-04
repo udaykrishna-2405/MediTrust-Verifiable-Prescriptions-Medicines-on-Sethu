@@ -237,6 +237,12 @@ comp("Alert", O({"id": S(), "kind": E("clone", "doctor_report", "pack_report", "
 comp("StoredFile", O({"ref": S(), "sha256": R("Hex64"), "mediaType": S(), "ciphertextBase64": S(description="iv (12 bytes) || ciphertext || tag, base64")}))
 comp("IssuedRecord", O({"credentialId": S(), "recordId": UUID, "recordType": E("test_report", "receipt", "invoice"), "status": R("CredentialStatusValue"),
     "batchNos": A(S()), "totalAmount?": R("Money"), "createdAt": DT}))
+comp("InvoiceParty", O({"name": S(), "did": DID, "licenceNo?": S(), "gstin?": S(), "address?": S()}))
+comp("InvoiceLine", O({"description": S(), "batchNo": S(), "expiryDate": R("IsoDate"), "quantity": I(minimum=1), "unitPrice": R("Money"), "amount": R("Money")}))
+comp("Invoice", O({"credentialId": S(), "invoiceNo": S(description="Short printable number derived from the record id"), "dispatchId": S(), "issuedAt": DT,
+    "status": R("CredentialStatusValue"), "statusReason?": S(), "seller": R("InvoiceParty"), "buyer": R("InvoiceParty"), "lines": A(R("InvoiceLine")),
+    "subtotal": R("Money"), "gstRatePercent": dict(S(), examples=["5"]), "gstAmount": R("Money"), "total": R("Money")}),
+    "A manufacturer's GST invoice to a pharmacy (T3 record_type = invoice), ready to print.")
 comp("AuditVerify", O({"ok": B, "length": I(), "brokenAtSeq?": I()}))
 
 # ---------------- paths ----------------
@@ -278,6 +284,7 @@ op("get", "/api/presentation-requests/{requestId}", "getPresentationRequest", "p
 op("post", "/api/presentation-requests/{requestId}/respond", "respondPresentationRequest", "presentations", "Patient approves; backend creates the presentation and verifies it on Sethu (POST /v1/presentations, /v1/verify)", params=(ID("requestId", "uuid"),), body="RespondPresentation", resp="RespondPresentationResult", errs=("400", "410"))
 
 op("get", "/api/records/issued", "listIssuedRecords", "fulfilment", "Records the caller's organisation issued (reports, receipts, invoices) with live status", resp=arr("IssuedRecord"))
+op("get", "/api/invoices/{credentialId}", "getInvoice", "records", "A printable invoice — the issuing manufacturer or the receiving pharmacy", params=(ID("credentialId"),), resp="Invoice", errs=("403", "404"))
 op("post", "/api/dispenses", "createDispense", "fulfilment", "Pharmacy dispenses against a verified order, updates the fill counter, issues a receipt (T3) to the patient", body="Dispense", ok="201", resp="DispenseResult", errs=("409",))
 op("post", "/api/test-reports", "createTestReport", "fulfilment", "Lab issues a test report (T3) against a verified test order and closes the order", body="CreateTestReport", ok="201", resp="TestReportResult", errs=("409",))
 

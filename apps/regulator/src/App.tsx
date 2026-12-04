@@ -8,6 +8,7 @@ import { Alerts } from './screens/Alerts';
 import { Batches } from './screens/Batches';
 import { Recalls } from './screens/Recalls';
 import { Issued } from './screens/Issued';
+import { InvoicePrint } from './screens/InvoicePrint';
 
 function RoleRoutes() {
   const { user } = useSession();
@@ -23,6 +24,7 @@ function RoleRoutes() {
       <Route path="/" element={<Batches />} />
       <Route path="/recalls" element={<Recalls />} />
       <Route path="/invoices" element={<Issued />} />
+      <Route path="/invoices/:credentialId" element={<InvoicePrint />} />
       <Route path="/profile" element={<ProfilePage api={api} />} />
         <Route path="*" element={<Batches />} />
     </Routes>

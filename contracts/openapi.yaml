@@ -452,6 +452,25 @@ paths:
                 type: "array"
                 items: { $ref: "#/components/schemas/IssuedRecord" }
 
+  /api/invoices/{credentialId}:
+    get:
+      tags: ["records"]
+      operationId: "getInvoice"
+      summary: "A printable invoice — the issuing manufacturer or the receiving pharmacy"
+      parameters:
+        - name: "credentialId"
+          in: "path"
+          required: true
+          schema: { type: "string" }
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema: { $ref: "#/components/schemas/Invoice" }
+        "403": { $ref: '#/components/responses/Error' }
+        "404": { $ref: '#/components/responses/Error' }
+
   /api/dispenses:
     post:
       tags: ["fulfilment"]
@@ -1768,6 +1787,45 @@ components:
           items: { type: "string" }
         totalAmount: { $ref: "#/components/schemas/Money" }
         createdAt: { type: "string", format: "date-time" }
+    InvoiceParty:
+      type: "object"
+      required: ["name", "did"]
+      properties:
+        name: { type: "string" }
+        did: { type: "string", minLength: 8 }
+        licenceNo: { type: "string" }
+        gstin: { type: "string" }
+        address: { type: "string" }
+    InvoiceLine:
+      type: "object"
+      required: ["description", "batchNo", "expiryDate", "quantity", "unitPrice", "amount"]
+      properties:
+        description: { type: "string" }
+        batchNo: { type: "string" }
+        expiryDate: { $ref: "#/components/schemas/IsoDate" }
+        quantity: { type: "integer", minimum: 1 }
+        unitPrice: { $ref: "#/components/schemas/Money" }
+        amount: { $ref: "#/components/schemas/Money" }
+    Invoice:
+      description: "A manufacturer's GST invoice to a pharmacy (T3 record_type = invoice), ready to print."
+      type: "object"
+      required: ["credentialId", "invoiceNo", "dispatchId", "issuedAt", "status", "seller", "buyer", "lines", "subtotal", "gstRatePercent", "gstAmount", "total"]
+      properties:
+        credentialId: { type: "string" }
+        invoiceNo: { type: "string", description: "Short printable number derived from the record id" }
+        dispatchId: { type: "string" }
+        issuedAt: { type: "string", format: "date-time" }
+        status: { $ref: "#/components/schemas/CredentialStatusValue" }
+        statusReason: { type: "string" }
+        seller: { $ref: "#/components/schemas/InvoiceParty" }
+        buyer: { $ref: "#/components/schemas/InvoiceParty" }
+        lines:
+          type: "array"
+          items: { $ref: "#/components/schemas/InvoiceLine" }
+        subtotal: { $ref: "#/components/schemas/Money" }
+        gstRatePercent: { type: "string", examples: ["5"] }
+        gstAmount: { $ref: "#/components/schemas/Money" }
+        total: { $ref: "#/components/schemas/Money" }
     AuditVerify:
       type: "object"
       required: ["ok", "length"]

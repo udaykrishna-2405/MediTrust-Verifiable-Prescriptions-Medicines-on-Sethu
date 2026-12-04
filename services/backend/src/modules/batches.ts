@@ -66,7 +66,7 @@ export async function dispatchBatch(makerDid: string, batchNo: string, body: unk
   // Triangle: manufacturer verifies the pharmacy's licence before supplying.
   const pharm = await licenceOf(b.pharmacyDid, 'pharmacy');
   if (!pharm || pharm.status !== 'active') fail(403, 'VERIFIER_NOT_LICENSED', 'This pharmacy has no active licence — stock not sent');
-  if (await one('SELECT 1 FROM batch_dispatches WHERE batch_no = $1 AND pharmacy_did = $2', [batchNo, b.pharmacyDid])) fail(409, 'BATCH_ALREADY_DISPATCHED');
+  // A pharmacy may receive the same batch more than once (reorders); each shipment is its own lot asset, batch credential and invoice.
   const sent = Number((await one<{ n: string }>('SELECT coalesce(sum(quantity),0)::text AS n FROM batch_dispatches WHERE batch_no = $1', [batchNo]))!.n);
   if (sent + b.quantity > batch!.pack_count) fail(409, 'VALIDATION_FAILED', `Only ${batch!.pack_count - sent} packs left in this batch`);
   const n = Number((await one<{ n: string }>('SELECT count(*)::text AS n FROM batch_dispatches WHERE batch_no = $1', [batchNo]))!.n) + 1;
@@ -218,11 +218,12 @@ batchesRouter.post('/api/packs/verify', optionalAuth, ah(async (req, res) => {
 batchesRouter.get('/api/stock/returns', requireAuth('pharmacist'), ah(async (req, res) => {
   const me = req.account!;
   const rows = await q<{ batch_no: string; brand: string; status: string; expiry_date: string; quantity: number; sold: string; returned: string }>(
-    `SELECT b.batch_no, b.brand, b.status, to_char(b.expiry_date,'YYYY-MM-DD') AS expiry_date, d.quantity,
-       (SELECT count(*) FROM pack_sales s WHERE s.batch_no = b.batch_no AND s.pharmacy_did = d.pharmacy_did)::text AS sold,
-       (SELECT coalesce(sum(r.quantity),0) FROM stock_returns r WHERE r.batch_no = b.batch_no AND r.pharmacy_did = d.pharmacy_did)::text AS returned
+    `SELECT b.batch_no, b.brand, b.status, to_char(b.expiry_date,'YYYY-MM-DD') AS expiry_date, sum(d.quantity)::int AS quantity,
+       (SELECT count(*) FROM pack_sales s WHERE s.batch_no = b.batch_no AND s.pharmacy_did = $1)::text AS sold,
+       (SELECT coalesce(sum(r.quantity),0) FROM stock_returns r WHERE r.batch_no = b.batch_no AND r.pharmacy_did = $1)::text AS returned
      FROM batch_dispatches d JOIN batches b ON b.batch_no = d.batch_no
-     WHERE d.pharmacy_did = $1 AND (b.status <> 'active' OR b.expiry_date < now()::date)`, [me.did]);
+     WHERE d.pharmacy_did = $1 AND (b.status <> 'active' OR b.expiry_date < now()::date)
+     GROUP BY b.batch_no, b.brand, b.status, b.expiry_date`, [me.did]);
   const out = [];
   for (const r of rows) {
     const held = r.quantity - Number(r.sold) - Number(r.returned);

@@ -83,6 +83,9 @@ export function createApiClient(opts: ClientOptions) {
     /** GET /api/records/issued — Records the caller's organisation issued (reports, receipts, invoices) with live status */
     listIssuedRecords: () =>
       request(opts, { method: 'GET', path: '/api/records/issued', auth: true, responseSchema: z.array(S.IssuedRecordSchema) }),
+    /** GET /api/invoices/{credentialId} — A printable invoice — the issuing manufacturer or the receiving pharmacy */
+    getInvoice: (params: { credentialId: string }) =>
+      request(opts, { method: 'GET', path: `/api/invoices/${encodeURIComponent(params.credentialId)}`, auth: true, responseSchema: S.InvoiceSchema }),
     /** POST /api/dispenses — Pharmacy dispenses against a verified order, updates the fill counter, issues a receipt (T3) to the patient */
     createDispense: (body: z.input<typeof S.DispenseSchema>) =>
       request(opts, { method: 'POST', path: '/api/dispenses', auth: true, body, bodySchema: S.DispenseSchema, responseSchema: S.DispenseResultSchema }),

@@ -21,7 +21,7 @@ Built from `@meditrust/ui` ([docs/12](../../docs/12-ui-design-system.md)); calls
 | Route | Screen | What it does | API calls |
 | --- | --- | --- | --- |
 | `/` | Dispense | Scan Order QR → patient shares medicine fields (`dispense`) → checklist → scan packs (genuine, not sold, maker licensed) → dispense → receipt with batch numbers. | `createPresentationRequest`, `getPresentationRequest`, `verifyPack`, `createDispense` |
-| `/stock` | Stock | Batches received with the maker's licence checked live (check 5), the GST invoice, and the batch journey. | `listStock`, `getBatchHistory` |
+| `/stock` | Stock | Batches received (one row per shipment) with the maker's licence checked live (check 5), the GST invoice with its live status and a printable copy, and the batch journey. | `listStock`, `getBatchHistory` |
 | `/returns` | Returns | Recalled, held or expired stock to send back. | `listStockToReturn`, `returnStock` |
 | `/receipts` | Receipts | Receipts this pharmacy issued; revoke / suspend / reinstate. | `listIssuedRecords`, `revokeCredential`, `suspendCredential`, `reinstateCredential` |
 | `/counter` | Counter QR | "Trusted by MediTrust" QR; manufacturers scan it before a dispatch (check 6). | `getMyLicence` |

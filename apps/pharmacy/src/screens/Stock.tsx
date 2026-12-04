@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { BatchHistoryEvent } from '@meditrust/shared';
 import { Button, Card, DataTable, ErrorNotice, Page, ResultBanner, Spinner, StatusBadge, fmtDate, fmtDateTime, useLoad } from '@meditrust/ui';
 import { api } from '../api';
+import { Link } from '../Link';
 
 export function Stock() {
   const { data, loading, error, reload } = useLoad(() => api.listStock());
@@ -31,6 +32,7 @@ export function Stock() {
             <>
               ₹{s.invoice.totalAmount}{' '}
               <StatusBadge status={s.invoice.status}>{s.invoice.status === 'revoked' ? 'Withdrawn' : s.invoice.status === 'suspended' ? 'On hold' : 'Valid'}</StatusBadge>
+              {' '}<Link href={`/stock/invoice/${encodeURIComponent(s.invoice.credentialId)}`}>Invoice</Link>
               {s.invoice.status !== 'active' && <div className="mt-hint">{s.invoice.reason ?? ''}{s.invoice.changedAt ? ` · ${fmtDateTime(s.invoice.changedAt)}` : ''}</div>}
             </>
           ) : '—') },

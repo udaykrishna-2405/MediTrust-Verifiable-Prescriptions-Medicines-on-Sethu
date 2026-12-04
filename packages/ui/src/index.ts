@@ -18,3 +18,4 @@ export * from './hooks';
 export * from './components/AskPatient';
 export * from './components/Verify';
 export * from './components/Profile';
+export * from './components/Invoice';
