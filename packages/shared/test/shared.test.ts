@@ -9,6 +9,7 @@ import { DISCLOSURE, PURPOSES, isDisclosureAllowed } from '../src/disclosure';
 import { canonicalJson, orderContentHash, type OrderHashInput } from '../src/order-hash';
 import { REVOCATION_REASONS, SCHEMA_IDS, SUSPENSION_REASONS } from '../src/credentials';
 import { PurposeSchema } from '../src/api';
+import { followPageHost } from '../src/lan';
 
 test('merkle proofs verify for every pack, including odd counts', async () => {
   for (const count of [1, 2, 7, 33]) {
@@ -99,6 +100,14 @@ test('disclosure map keeps the diagnosis home and gives each verifier only its f
   assert.equal(isDisclosureAllowed('claim-employer', ['result_summary']), false);
   assert.equal(isDisclosureAllowed('claim-insurer', ['batch_nos']), false);
   assert.equal(isDisclosureAllowed('doctor-licence', ['photo_ref', 'qualification']), true);
+});
+
+test('LAN host replaces localhost in dev URLs and leaves deployed URLs alone', () => {
+  assert.equal(followPageHost('http://localhost:5102', '10.42.81.232'), 'http://10.42.81.232:5102');
+  assert.equal(followPageHost('http://localhost:4000', '10.42.81.232'), 'http://10.42.81.232:4000');
+  assert.equal(followPageHost('http://127.0.0.1:5101', '10.42.81.232'), 'http://10.42.81.232:5101');
+  assert.equal(followPageHost('http://localhost:5105', 'localhost'), 'http://localhost:5105');
+  assert.equal(followPageHost('https://vault.example', '10.42.81.232'), 'https://vault.example');
 });
 
 test('contract, zod mirror, disclosure map and JSON schemas agree', () => {

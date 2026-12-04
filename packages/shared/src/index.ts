@@ -6,4 +6,5 @@ export * from './merkle';
 export * from './order-hash';
 export * from './api';
 export * from './http';
+export * from './lan';
 export * from './client.gen';
