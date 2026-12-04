@@ -2,9 +2,9 @@
  * Doctor order content hash (decisions 008, 010). The doctor app shows the short hash, the
  * backend recomputes it before issuing, and the regulator can re-check it later.
  *
- * The doctor's passkey assertion signs `content_hash` (WebAuthn challenge = its 32 bytes). The
+ * The doctor confirms `content_hash` and the backend seals that approval. The
  * order credential is issued by the doctor's own DID and carries the same `content_hash`, so the
- * Sethu signature and the passkey approval both cover exactly these claims.
+ * Sethu signature and the doctor's approval both cover exactly these claims.
  *
  * content_hash = sha256( canonicalJson({ v: 1, issuer_did, holder_did, issued_at, salt, claims }) )
  * where `claims` = every order claim except the three below, with keys sorted at every level.
@@ -61,12 +61,6 @@ export async function orderContentHash(input: OrderHashInput): Promise<string> {
 export async function sha256Hex(text: string): Promise<string> {
   const digest = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-/** WebAuthn challenge bytes for a content hash: the 32 raw bytes of the hash. */
-export function challengeFromHash(contentHash: string): Uint8Array {
-  if (!/^[0-9a-f]{64}$/.test(contentHash)) throw new Error('Bad content hash');
-  return Uint8Array.from(contentHash.match(/../g)!, (h) => parseInt(h, 16));
 }
 
 /** Random 32-byte hex salt. */

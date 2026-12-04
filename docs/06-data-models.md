@@ -30,10 +30,10 @@ diagnoses, results, emails or patient names.
 
 | Area | Tables | What they hold |
 | --- | --- | --- |
-| People | `accounts`, `webauthn_credentials`, `pending_logins`, `sessions` | Role, peppered email hash, scrypt password, encrypted display name, DID; passkeys; 5-min login steps; token hashes |
+| People | `accounts`, `sessions` | Role, peppered email hash, scrypt password, encrypted display name, DID; token hashes |
 | T0 | `health_ids` | Health ID number → patient DID and credential id |
 | T1 | `licences` | Mirror for listing (+ address, GSTIN); Sethu status is the truth |
-| T2 | `order_drafts`, `doctor_authorisations`, `orders` | Encrypted 5-min drafts; passkey approvals; **fill counter** (`quantity_left`, `fills`), encrypted verify token |
+| T2 | `order_drafts`, `doctor_authorisations`, `orders` | Encrypted 5-min drafts; sealed doctor approvals (HMAC); **fill counter** (`quantity_left`, `fills`), encrypted verify token |
 | Sharing | `presentation_requests` | Broker state; encrypted result; single use (`used_at`) |
 | T3 | `records`, `dispenses` | Record index (report / receipt / invoice) with `batch_nos`, encrypted report key; dispense rows |
 | T4 | `batches`, `batch_dispatches`, `pack_sales`, `pack_scans`, `recalls`, `stock_returns` | Batch + asset id + Merkle root; dispatch with invoice credential, unit price, total; sales, scans, recalls |
@@ -74,7 +74,7 @@ reference and the sha256 of the ciphertext; the vault checks the hash, then decr
 
 `content_hash = sha256(canonicalJson({ v: 1, issuer_did (doctor), holder_did (patient), issued_at,
 salt, claims }))`, with `claims` = every order claim except `content_hash`, `content_salt`,
-`doctor_authz_id`. Keys sorted at every level. WebAuthn challenge = the 32 raw bytes. The 32-byte
+`doctor_authz_id`. Keys sorted at every level. The 32-byte
 salt is never disclosed to pharmacies or labs, so hidden fields cannot be guessed.
 Reference: `packages/shared/src/order-hash.ts`.
 

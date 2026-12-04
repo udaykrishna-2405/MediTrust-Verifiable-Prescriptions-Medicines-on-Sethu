@@ -67,7 +67,7 @@ Bootstrap, step by step: [`scripts/sethu-bootstrap.md`](../scripts/sethu-bootstr
   verifies it through a presentation (`patient-identity`) before drafting an order.
 - **T1 licence:** `POST /v1/credentials` (issuer = regulator, holder = licensee). Suspend / reinstate
   / revoke from the regulator app. Everyone else reads `GET …/status`.
-- **T2 order:** status check of the doctor's licence → passkey verification (ours) →
+- **T2 order:** status check of the doctor's licence → doctor's confirmation, sealed by us →
   `POST /v1/credentials` with issuer = **the doctor's DID**. When the fill counter reaches 0 or the
   doctor cancels: `POST …/revoke`.
 - **T3 record:** after a verified presentation of the order, `POST /v1/credentials` with issuer = lab or pharmacy.
@@ -79,8 +79,8 @@ Bootstrap, step by step: [`scripts/sethu-bootstrap.md`](../scripts/sethu-bootstr
 ## 5. Key custody
 
 v1 uses Sethu's platform-held keys for every DID (decision 001), including patients. The doctor's
-**passkey** is our second factor bound to the doctor's DID in our database: no order is issued from
-that DID without a fresh passkey assertion over its content hash. v2: patient self-custody and the
+**sealed approval** is ours: no order is issued from that DID unless the doctor's own signed-in session
+confirms its content hash, and the backend seals that approval (HMAC) so later edits are detected. v2: patient self-custody and the
 doctor's key in the DID document (open questions 7, 11).
 
 ## 6. Mock mode

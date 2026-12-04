@@ -24,8 +24,8 @@ Routes and the calls each screen makes are in each app's README.
 
 ## Backend — `services/backend` (Uday) · :4000
 
-**Built:** email + password + passkey auth; T0 at sign-up; T1 issue / check / suspend / revoke; T2
-draft (health ID gate) → passkey → issue; presentation broker with our rules on top of `/v1/verify`;
+**Built:** email + password auth; T0 at sign-up; T1 issue / check / suspend / revoke; T2
+draft (health ID gate) → doctor approval (sealed) → issue; presentation broker with our rules on top of `/v1/verify`;
 dispense with atomic counter, receipt and revoke at zero; lab report with encrypted PDF; batches with
 Merkle packs, assets, dispatch (licence check, invoice), stock, returns, recalls, clone watch; vault
 inbox and alerts; Doctor QR live checks; reports, alerts, audit chain; mock and live Sethu clients.
@@ -35,8 +35,8 @@ mock and live · no secret, URL or PII in logs · live client respects 60 rpm an
 
 ## Doctor app — `apps/doctor` (P2) · :5101
 
-**Built:** sign-in with required passkey; Home (licence status); Consult (scan My ID QR → verified
-health ID → medicine / test order → passkey → Order QR, print slip); History (cancel); Patient reports;
+**Built:** email + password sign-in; Home (licence status); Consult (scan My ID QR → verified
+health ID → medicine / test order → approve and sign → Order QR, print slip); History (cancel); Patient reports;
 My Doctor QR + live checks.
 **Done when:** an order is issued in < 30 s after the ID is shared; suspended doctor sees a banner and cannot order.
 

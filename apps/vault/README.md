@@ -26,6 +26,6 @@ Built from `@meditrust/ui` ([docs/12](../../docs/12-ui-design-system.md)); calls
 | `/inbox` | Requests | Requests waiting for this patient (polls). | `getVaultRequests` |
 | `/share/:requestId` | Consent | Verifier name + licence badge (refuses if inactive), credential choice, fields shared vs hidden, approve. | `getPresentationRequest`, `respondPresentationRequest` |
 | `/alerts` | Alerts | Recalls matched to batch numbers on receipts, cancelled orders. | `getVaultAlerts` |
-| `/profile` | Profile | Name, role, DID, passkey status; set up or add a passkey. | `getMe`, `startPasskeySetup`, `addPasskey` |
+| `/profile` | Profile | Name, organisation, role and DID; sign out. | `getMe` |
 
 The contract is `contracts/openapi.yaml` (v1.0.0). Never call Sethu from an app: the backend holds the key.

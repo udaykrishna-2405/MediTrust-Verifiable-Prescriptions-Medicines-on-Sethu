@@ -25,6 +25,6 @@ Built from `@meditrust/ui` ([docs/12](../../docs/12-ui-design-system.md)); calls
 | `/returns` | Returns | Recalled, held or expired stock to send back. | `listStockToReturn`, `returnStock` |
 | `/receipts` | Receipts | Receipts this pharmacy issued; revoke / suspend / reinstate. | `listIssuedRecords`, `revokeCredential`, `suspendCredential`, `reinstateCredential` |
 | `/counter` | Counter QR | "Trusted by MediTrust" QR; manufacturers scan it before a dispatch (check 6). | `getMyLicence` |
-| `/profile` | Profile | Name, role, DID, passkey status; set up or add a passkey. | `getMe`, `startPasskeySetup`, `addPasskey` |
+| `/profile` | Profile | Name, organisation, role and DID; sign out. | `getMe` |
 
 The contract is `contracts/openapi.yaml` (v1.0.0). Never call Sethu from an app: the backend holds the key.

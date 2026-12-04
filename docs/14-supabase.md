@@ -1,7 +1,7 @@
 # 14 · Supabase (hosted Postgres)
 
 MediTrust uses Supabase **only as its Postgres database**. Logins stay ours (email + password +
-passkey, decision 011) and Sethu stays the trust layer. No Supabase client library, no anon key in any
+decisions 011, 012) and Sethu stays the trust layer. No Supabase client library, no anon key in any
 app: only the backend talks to the database, through `DATABASE_URL`.
 
 ## Set up (once, about 10 minutes)
@@ -43,5 +43,5 @@ app: only the backend talks to the database, through `DATABASE_URL`.
 | Data | Where |
 | --- | --- |
 | DIDs, credentials, status, batch assets | Sethu |
-| Accounts, passkeys, sessions, counters, audit chain, encrypted files and results | Supabase Postgres |
+| Accounts, sessions, counters, audit chain, encrypted files and results | Supabase Postgres |
 | Lab PDFs (decrypted) | Only in the patient's browser, never stored |

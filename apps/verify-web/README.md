@@ -23,8 +23,8 @@ Built from `@meditrust/ui` ([docs/12](../../docs/12-ui-design-system.md)); calls
 | `/` | Landing | Logo header, "Sign in as" strip and workspace cards linking to every app, how trust flows. | — |
 | `/check` | Check | Scanner that routes to the right page. | — |
 | `/p/:payload` | Pack | Genuine / recalled / held / expired / sold / suspected copy, batch journey, report. | `verifyPack`, `getBatchHistory`, `createReport` |
-| `/o/:payload` | Order | Order is real, doctor licence, passkey, fills — no medical details. | `verifyOrderQr` |
-| `/d/:payload` | Doctor | Profile + photo, amber until "Confirm in person" (match code approved with the doctor's passkey). | `getDoctorProfile`, `startDoctorCheck`, `getDoctorCheck`, `createReport` |
+| `/o/:payload` | Order | Order is real, doctor licence, doctor's approval, fills — no medical details. | `verifyOrderQr` |
+| `/d/:payload` | Doctor | Profile + photo, amber until "Confirm in person" (match code approved from the doctor's signed-in account). | `getDoctorProfile`, `startDoctorCheck`, `getDoctorCheck`, `createReport` |
 | `/t/:payload` | Trusted counter | Licence of the pharmacy, lab or manufacturer, checked live. | `checkLicence`, `createReport` |
 | `/recalls` | Recalls | Public list of recalls and holds. | `listRecalls` |
 

@@ -25,6 +25,6 @@ Built from `@meditrust/ui` ([docs/12](../../docs/12-ui-design-system.md)); calls
 | `/ (manufacturer)` | Batches | Create batch (Sethu asset + Merkle root) → printable pack QR labels; dispatch: scan counter QR → licence check → quantity + unit price → asset transfer + batch credential + invoice; history. | `listBatches`, `createBatch`, `checkLicence`, `dispatchBatch`, `getBatchHistory` |
 | `/recalls (manufacturer)` | Recalls | Hold, release or recall a batch; shows pharmacies and patients reached. | `createRecall`, `listRecalls`, `listBatches` |
 | `/invoices (manufacturer)` | Invoices | Invoices issued to pharmacies; cancel or suspend. | `listIssuedRecords`, `revokeCredential`, `suspendCredential`, `reinstateCredential` |
-| `/profile` | Profile | Name, role, DID, passkey status; set up or add a passkey. | `getMe`, `startPasskeySetup`, `addPasskey` |
+| `/profile` | Profile | Name, organisation, role and DID; sign out. | `getMe` |
 
 The contract is `contracts/openapi.yaml` (v1.0.0). Never call Sethu from an app: the backend holds the key.

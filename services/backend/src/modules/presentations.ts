@@ -3,19 +3,18 @@
  * the backend creates the presentation on Sethu (holder = patient DID, fresh nonce, audience =
  * verifier DID), verifies it on Sethu, then applies MediTrust's own rules.
  */
-import { randomUUID } from 'node:crypto';
+import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { Router } from 'express';
-import { verifyAuthenticationResponse } from '@simplewebauthn/server';
 import {
   CreatePresentationRequestSchema, DISCLOSURE, RespondPresentationSchema, encodeQr, isDisclosureAllowed,
   type Check, type PresentationRequest, type Purpose, type VerificationResult,
 } from '@meditrust/shared';
-import { config, corsOrigins } from '../config';
+import { config } from '../config';
 import { one, q } from '../db';
 import { requireAuth, displayName, type Account } from '../auth';
 import { sethu, decodeCredential } from '../sethu';
 import { ah, fail, parse } from '../util/http';
-import { b64u, decryptJson, encryptJson, randomToken, sha256Hex } from '../util/crypto';
+import { approvalSeal, decryptJson, encryptJson, randomToken, sha256Hex } from '../util/crypto';
 import { licenceCheck, licenceOf, nameOfDid } from './common';
 
 const LICENCE_TYPE_FOR_ROLE: Record<string, 'doctor' | 'lab' | 'pharmacy' | 'manufacturer' | undefined> = {
@@ -57,21 +56,13 @@ async function view(r: RequestRow, includeResult: boolean, qr?: string): Promise
   };
 }
 
-/** Re-verifies the doctor's stored passkey approval of an order's content hash. */
+/** Re-verifies the doctor's sealed approval of an order's content hash (tamper-evident under SERVER_SECRET). */
 export async function doctorAuthorisationValid(authzId: string, contentHash: string): Promise<boolean> {
-  const a = await one<{ content_hash: string; webauthn_credential_id: string; authenticator_data: string; client_data_json: string; signature: string; public_key: Buffer; transports: string[] }>(
-    `SELECT d.*, w.public_key, w.transports FROM doctor_authorisations d JOIN webauthn_credentials w ON w.credential_id = d.webauthn_credential_id WHERE d.id = $1`, [authzId]);
-  if (!a || a.content_hash !== contentHash) return false;
-  try {
-    const r = await verifyAuthenticationResponse({
-      response: { id: a.webauthn_credential_id, rawId: a.webauthn_credential_id, type: 'public-key', clientExtensionResults: {},
-        response: { authenticatorData: a.authenticator_data, clientDataJSON: a.client_data_json, signature: a.signature } },
-      expectedChallenge: b64u(Buffer.from(contentHash, 'hex')), expectedOrigin: corsOrigins, expectedRPID: config.WEBAUTHN_RP_ID,
-      credential: { id: a.webauthn_credential_id, publicKey: new Uint8Array(a.public_key), counter: 0, transports: a.transports as never },
-      requireUserVerification: true,
-    });
-    return r.verified;
-  } catch { return false; }
+  const a = await one<{ id: string; doctor_did: string; content_hash: string; authorised_at: Date; approval_seal: string | null }>(
+    'SELECT id, doctor_did, content_hash, authorised_at, approval_seal FROM doctor_authorisations WHERE id = $1', [authzId]);
+  if (!a?.approval_seal || a.content_hash !== contentHash) return false;
+  const expected = approvalSeal([a.id, a.doctor_did, a.content_hash, new Date(a.authorised_at).toISOString()]);
+  return timingSafeEqual(Buffer.from(expected), Buffer.from(a.approval_seal));
 }
 
 export const presentationsRouter = Router();
@@ -176,9 +167,9 @@ presentationsRouter.post('/api/presentation-requests/:requestId/respond', requir
     checks.push({ name: 'fills_left', ok: fillsOk, detail: o.order_type === 'medicine' ? `${left} of ${o.quantity_total} left` : fillsOk ? 'not yet reported' : 'already reported' });
     if (!fillsOk) failWith(o.status === 'cancelled' ? 'ORDER_CANCELLED' : 'ORDER_USED_UP');
     const contentOk = report.claims.content_hash === o.content_hash;
-    const passkeyOk = contentOk && (await doctorAuthorisationValid(o.doctor_authz_id, o.content_hash));
-    checks.push({ name: 'doctor_passkey', ok: passkeyOk });
-    if (!passkeyOk) failWith('AUTHORISATION_MISMATCH');
+    const approvalOk = contentOk && (await doctorAuthorisationValid(o.doctor_authz_id, o.content_hash));
+    checks.push({ name: 'doctor_approval', ok: approvalOk });
+    if (!approvalOk) failWith('AUTHORISATION_MISMATCH');
     const docLic = await licenceCheck(o.doctor_did, 'doctor');
     let review = false;
     if (docLic.status === 'active') checks.push({ name: 'doctor_licence_active', ok: true });
@@ -188,7 +179,7 @@ presentationsRouter.post('/api/presentation-requests/:requestId/respond', requir
     result.order = {
       orderId, orderType: o.order_type as 'medicine' | 'test',
       ...(o.quantity_total !== null ? { quantityTotal: o.quantity_total, quantityLeft: o.quantity_left ?? 0, maxPerFill: o.max_per_fill ?? 0 } : {}),
-      doctorAuthorisationValid: passkeyOk, doctorLicenceStatus: docLic.status, prescriberReviewRequired: review,
+      doctorAuthorisationValid: approvalOk, doctorLicenceStatus: docLic.status, prescriberReviewRequired: review,
     };
     if (pass) await q('UPDATE presentation_requests SET order_id_hash = $2 WHERE id = $1', [r.id, o.order_id_hash]);
   }

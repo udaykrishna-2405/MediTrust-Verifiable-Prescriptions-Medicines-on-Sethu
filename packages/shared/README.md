@@ -11,7 +11,7 @@ Everything two or more modules must agree on. Import from `@meditrust/shared`; n
 | `src/errors.ts` | Error codes and messages (incl. mapped Sethu errors) | P1 |
 | `src/qr.ts` | `mt:<kind>:<base64url>` codecs and verify-web URLs (`doc` Doctor Identity QR `/d/`, `ord` Order QR `/o/`, `pack` `/p/`) | P3 (with P2, P4) |
 | `src/merkle.ts` | Pack serial Merkle tree and proof verification | P4 |
-| `src/order-hash.ts` | Order `content_hash` (canonical JSON + salt) the doctor's passkey signs; `sha256Hex` for asset metadata hashes | P1 (P2 displays it) |
+| `src/order-hash.ts` | Order `content_hash` (canonical JSON + salt) the doctor approves (sealed by the backend); `sha256Hex` for asset metadata hashes | P1 (P2 displays it) |
 | `src/http.ts` | Request helper, `MediTrustApiError`, `CONTRACT_MISMATCH` | P1 |
 
 A test checks that the zod `Purpose` enum, `disclosure.ts`, `credentials.ts` reasons and the JSON

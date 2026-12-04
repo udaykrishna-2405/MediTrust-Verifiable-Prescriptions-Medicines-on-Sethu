@@ -7,7 +7,7 @@
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
--- ---------- accounts and sign-in (email + password, then passkey) ----------
+-- ---------- accounts and sign-in (email + password) ----------
 CREATE TABLE IF NOT EXISTS accounts (
   id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   role             text NOT NULL CHECK (role IN ('patient','doctor','lab','pharmacist','regulator','manufacturer')),
@@ -17,29 +17,11 @@ CREATE TABLE IF NOT EXISTS accounts (
   display_name_enc bytea,                        -- patients only (encrypted)
   did              text NOT NULL,                -- doctor/patient: own DID; others: organisation DID
   org_name         text,
-  passkey_required boolean NOT NULL DEFAULT false,  -- signing roles (doctor, regulator); skip still allowed at sign-in
   created_at       timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS accounts_did ON accounts (did);
 
-CREATE TABLE IF NOT EXISTS webauthn_credentials (
-  credential_id text PRIMARY KEY,
-  account_id    uuid NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
-  bound_did     text NOT NULL,
-  public_key    bytea NOT NULL,
-  counter       bigint NOT NULL DEFAULT 0,
-  transports    text[] NOT NULL DEFAULT '{}',
-  created_at    timestamptz NOT NULL DEFAULT now(),
-  last_used_at  timestamptz
-);
 
-CREATE TABLE IF NOT EXISTS pending_logins (
-  token_hash  char(64) PRIMARY KEY,
-  account_id  uuid NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
-  next_step   text NOT NULL,                  -- verify_passkey | register_passkey | add_passkey
-  challenge   text NOT NULL,
-  expires_at  timestamptz NOT NULL DEFAULT now() + interval '5 minutes'
-);
 
 CREATE TABLE IF NOT EXISTS sessions (
   token_hash  char(64) PRIMARY KEY,
@@ -111,10 +93,8 @@ CREATE TABLE IF NOT EXISTS doctor_authorisations (
   id                      uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   doctor_did              text NOT NULL,
   content_hash            char(64) UNIQUE NOT NULL,
-  webauthn_credential_id  text NOT NULL REFERENCES webauthn_credentials(credential_id),
-  authenticator_data      text NOT NULL,
-  client_data_json        text NOT NULL,
-  signature               text NOT NULL,
+  doctor_account          uuid REFERENCES accounts(id),
+  approval_seal           char(64),         -- HMAC-SHA256 (SERVER_SECRET) over id|doctor_did|content_hash|authorised_at
   licence_credential_id   text NOT NULL,
   licence_status_at_issue text NOT NULL,
   authorised_at           timestamptz NOT NULL DEFAULT now()
@@ -314,6 +294,17 @@ CREATE TABLE IF NOT EXISTS audit_log (
   hash         char(64) NOT NULL,
   at           timestamptz NOT NULL DEFAULT now()
 );
+
+-- Upgrade from the passkey version (v1.0 before 2026-12-05): drop passkey storage everywhere.
+ALTER TABLE doctor_authorisations DROP COLUMN IF EXISTS webauthn_credential_id;
+ALTER TABLE doctor_authorisations DROP COLUMN IF EXISTS authenticator_data;
+ALTER TABLE doctor_authorisations DROP COLUMN IF EXISTS client_data_json;
+ALTER TABLE doctor_authorisations DROP COLUMN IF EXISTS signature;
+ALTER TABLE doctor_authorisations ADD COLUMN IF NOT EXISTS doctor_account uuid REFERENCES accounts(id);
+ALTER TABLE doctor_authorisations ADD COLUMN IF NOT EXISTS approval_seal char(64);
+ALTER TABLE accounts DROP COLUMN IF EXISTS passkey_required;
+DROP TABLE IF EXISTS pending_logins;
+DROP TABLE IF EXISTS webauthn_credentials;
 
 -- In-memory-like state of the MOCK Sethu client (SETHU_MOCK=true only). Never used in live mode.
 CREATE TABLE IF NOT EXISTS sethu_mock (

@@ -13,7 +13,6 @@ import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import { createDecipheriv, createHash } from 'node:crypto';
 import { createApiClient, decodeQr, MediTrustApiError, DISCLOSURE, type ApiClient, type OrdPayload } from '@meditrust/shared';
-import { SoftPasskey } from './softauth';
 
 let base = '';
 let close: () => Promise<void>;
@@ -31,26 +30,14 @@ before(async () => {
 });
 after(async () => { await close?.(); });
 
-interface Actor { api: ApiClient; did: string; passkey: SoftPasskey; token: string }
+interface Actor { api: ApiClient; did: string; token: string }
 
-let drBPasskey: SoftPasskey | undefined;
-
-async function signIn(email: string, mode: 'register' | 'skip' = 'register', origin = 'http://localhost:5101', existing?: SoftPasskey): Promise<Actor> {
+async function signIn(email: string): Promise<Actor> {
   let token = '';
   const api = createApiClient({ baseUrl: base, getToken: () => token });
-  const passkey = existing ?? new SoftPasskey(origin);
   const r = await api.login({ email, password: fixtures.pw });
-  let done;
-  if (r.next === 'register_passkey') {
-    done = mode === 'skip' && !r.passkeyRequired
-      ? await api.skipPasskey({ pendingToken: r.pendingToken! })
-      : await api.registerPasskey({ pendingToken: r.pendingToken!, attestation: passkey.register(r.webauthnOptions as { challenge: string }) });
-  } else {
-    done = await api.verifyPasskey({ pendingToken: r.pendingToken!, assertion: passkey.assert((r.webauthnOptions as { challenge: string }).challenge) });
-  }
-  assert.equal(done.next, 'done');
-  token = done.token!;
-  return { api, did: done.user.did!, passkey, token };
+  token = r.token;
+  return { api, did: r.user.did!, token };
 }
 
 const code = async (p: Promise<unknown>): Promise<string> => {
@@ -71,33 +58,18 @@ async function share(verifier: Actor, patient: Actor, body: Parameters<ApiClient
 test('full MediTrust journey with attacks', async (t) => {
   const reg = await signIn('regulator@demo.meditrust');
   const drA = await signIn('dr.a@demo.meditrust');
-  const asha = await signIn('asha@demo.meditrust', 'skip', 'http://localhost:5102');
-  const pharmX = await signIn('counter@pharmacyx.demo', 'skip', 'http://localhost:5103');
-  const pharmY = await signIn('counter@pharmacyy.demo', 'skip', 'http://localhost:5103');
-  const lab = await signIn('desk@apexdiag.demo', 'skip', 'http://localhost:5106');
-  const maker = await signIn('qa@pharmaco.demo', 'skip', 'http://localhost:5104');
+  const asha = await signIn('asha@demo.meditrust');
+  const pharmX = await signIn('counter@pharmacyx.demo');
+  const pharmY = await signIn('counter@pharmacyy.demo');
+  const lab = await signIn('desk@apexdiag.demo');
+  const maker = await signIn('qa@pharmaco.demo');
 
-  await t.test('every role may skip the passkey; a doctor must add one (from Profile) before signing', async () => {
-    let token = '';
-    const api = createApiClient({ baseUrl: base, getToken: () => token });
+  await t.test('sign-in is email + password only, for every role', async () => {
+    const api = createApiClient({ baseUrl: base });
     const r = await api.login({ email: 'dr.b@demo.meditrust', password: fixtures.pw });
-    assert.equal(r.next, 'register_passkey');
-    assert.equal(r.passkeyRequired, true);
-    const s1 = await api.skipPasskey({ pendingToken: r.pendingToken! });
-    assert.equal(s1.next, 'done'); token = s1.token!;
-    assert.equal(s1.user.hasPasskey, false);
-    const regSkip = await api.login({ email: 'regulator@demo.meditrust', password: fixtures.pw });
-    assert.equal(regSkip.next, 'verify_passkey'); // already has one from sign-in above, so no skip offered
-    // ordering without a passkey is refused before anything is drafted
-    assert.equal(await code(api.createOrderDraft({ patientDid: asha.did, identityRequestId: '00000000-0000-4000-8000-000000000000', orderType: 'test', patient: { name: 'x', ageBand: '18-59' }, test: { tests: ['CBC'] } })), 'PASSKEY_SETUP_REQUIRED');
-    // Profile: add a passkey while signed in
-    const pk = new SoftPasskey('http://localhost:5101');
-    const setup = await api.startPasskeySetup();
-    const me = await api.addPasskey({ pendingToken: setup.pendingToken, attestation: pk.register(setup.webauthnOptions as { challenge: string }) });
-    assert.equal(me.hasPasskey, true);
-    assert.equal(await code(api.addPasskey({ pendingToken: setup.pendingToken, attestation: pk.register(setup.webauthnOptions as { challenge: string }) })), 'PENDING_SESSION_EXPIRED');
-    drBPasskey = pk;
+    assert.ok(r.token && r.user.role === 'doctor');
     assert.equal(await code(api.login({ email: 'dr.b@demo.meditrust', password: 'wrong-password' })), 'LOGIN_FAILED');
+    assert.equal(await code(api.login({ email: 'nobody@demo.meditrust', password: fixtures.pw })), 'LOGIN_FAILED');
   });
 
   await t.test('T1: regulator sees five licences; public checks work', async () => {
@@ -131,31 +103,38 @@ test('full MediTrust journey with attacks', async (t) => {
     medicine: { generic: 'Paracetamol', strength: '500 mg', form: 'tablet' as const, dosage: '1 tablet every 6 hours', quantityTotal: 10, maxPerFill: 5, schedule: 'OTC' as const },
   };
 
-  await t.test('T2 attacks: no health ID check, missing weight, wrong passkey', async () => {
+  await t.test('T2 attacks: no health ID check, missing weight, wrong confirmation, another doctor', async () => {
     assert.equal(await code(drA.api.createOrderDraft({ ...draftBody, identityRequestId: '00000000-0000-4000-8000-000000000000' })), 'NOT_FOUND');
     assert.equal(await code(drA.api.createOrderDraft({ ...draftBody, patient: { name: 'Meera', ageBand: '0-5' } })), 'WEIGHT_REQUIRED');
     const d = await drA.api.createOrderDraft(draftBody);
-    const other = new SoftPasskey();
-    assert.equal(await code(drA.api.issueOrder({ draftId: d.draftId, passkeyAssertion: drA.passkey.assert('d3JvbmctY2hhbGxlbmdlLXdyb25nLWNoYWxsZW5nZS13cm9uZw') })), 'AUTHORISATION_MISMATCH');
-    assert.equal(await code(drA.api.issueOrder({ draftId: d.draftId, passkeyAssertion: other.assert((d.webauthnOptions as { challenge: string }).challenge) })), 'PASSKEY_NOT_BOUND');
+    assert.equal(await code(drA.api.issueOrder({ draftId: d.draftId, confirmContentHash: '0'.repeat(64) })), 'AUTHORISATION_MISMATCH');
+    const drB = await signIn('dr.b@demo.meditrust');
+    assert.equal(await code(drB.api.issueOrder({ draftId: d.draftId, confirmContentHash: d.contentHash })), 'NOT_FOUND');
   });
 
   const draft = await drA.api.createOrderDraft(draftBody);
-  const order = await drA.api.issueOrder({ draftId: draft.draftId, passkeyAssertion: drA.passkey.assert((draft.webauthnOptions as { challenge: string }).challenge) });
+  const order = await drA.api.issueOrder({ draftId: draft.draftId, confirmContentHash: draft.contentHash });
   const token = (decodeQr(order.orderQr).payload as OrdPayload).t;
 
   await t.test('T2: order issued from Dr A, held by Asha, public QR shows no medical data', async () => {
-    assert.equal(await code(drA.api.issueOrder({ draftId: draft.draftId, passkeyAssertion: drA.passkey.assert((draft.webauthnOptions as { challenge: string }).challenge) })), 'DRAFT_ALREADY_USED');
+    assert.equal(await code(drA.api.issueOrder({ draftId: draft.draftId, confirmContentHash: draft.contentHash })), 'DRAFT_ALREADY_USED');
     const held = (await asha.api.getVaultCredentials()).find((c) => c.credentialId === order.credentialId);
     assert.ok(held?.orderQr);
     assert.equal(held?.issuerDid, drA.did);
     assert.equal(held?.claims.diagnosis, 'Viral fever');
     const pub = await createApiClient({ baseUrl: base }).verifyOrderQr({ orderToken: token });
     assert.equal(pub.outcome, 'valid');
-    assert.equal(pub.authorisation?.passkeyVerified, true);
+    assert.equal(pub.authorisation?.approvalVerified, true);
     const text = JSON.stringify(pub);
     for (const secret of ['Paracetamol', 'Viral', 'Meera', 'DEMO-HID']) assert.ok(!text.includes(secret), `public page leaks ${secret}`);
     assert.equal((await createApiClient({ baseUrl: base }).verifyOrderQr({ orderToken: 'forged-token' })).outcome, 'invalid');
+    // tampering with the stored approval (e.g. a database edit) is caught by the seal
+    const { q } = await import('../src/db');
+    const [row] = await q<{ doctor_authz_id: string; seal: string }>('SELECT o.doctor_authz_id, d.approval_seal AS seal FROM orders o JOIN doctor_authorisations d ON d.id = o.doctor_authz_id WHERE o.credential_id = $1', [order.credentialId]);
+    await q('UPDATE doctor_authorisations SET approval_seal = $2 WHERE id = $1', [row.doctor_authz_id, 'f'.repeat(64)]);
+    assert.equal((await createApiClient({ baseUrl: base }).verifyOrderQr({ orderToken: token })).outcome, 'authorisation_invalid');
+    await q('UPDATE doctor_authorisations SET approval_seal = $2 WHERE id = $1', [row.doctor_authz_id, row.seal]);
+    assert.equal((await createApiClient({ baseUrl: base }).verifyOrderQr({ orderToken: token })).outcome, 'valid');
   });
 
   await t.test('unlicensed Pharmacy Y is refused before anything is shared', async () => {
@@ -194,7 +173,7 @@ test('full MediTrust journey with attacks', async (t) => {
     assert.equal(v1.result?.order?.quantityLeft, 10);
     assert.equal(v1.result?.disclosed.diagnosis, undefined);
     assert.equal(v1.result?.disclosed.content_salt, undefined);
-    for (const n of ['signature', 'revocation_status', 'holder_binding', 'doctor_passkey', 'doctor_licence_active', 'verifier_licensed']) {
+    for (const n of ['signature', 'revocation_status', 'holder_binding', 'doctor_approval', 'doctor_licence_active', 'verifier_licensed']) {
       assert.ok(v1.result?.checks.find((c) => c.name === n)?.ok, `check ${n}`);
     }
     const pack1 = await pharmX.api.verifyPack({ qr: batch.packs[0].qr, context: 'dispense' });
@@ -218,7 +197,7 @@ test('full MediTrust journey with attacks', async (t) => {
 
   await t.test('T2 → T3: test order, lab report with encrypted PDF, shared with the doctor', async () => {
     const d = await drA.api.createOrderDraft({ patientDid: asha.did, identityRequestId: ident.requestId, orderType: 'test', patient: { name: 'Asha', ageBand: '18-59' }, test: { tests: ['CBC'], notes: 'No fasting' } });
-    const o = await drA.api.issueOrder({ draftId: d.draftId, passkeyAssertion: drA.passkey.assert((d.webauthnOptions as { challenge: string }).challenge) });
+    const o = await drA.api.issueOrder({ draftId: d.draftId, confirmContentHash: d.contentHash });
     const t2 = (decodeQr(o.orderQr).payload as OrdPayload).t;
     const wrong = await share(pharmX, asha, { purpose: 'dispense', orderToken: t2 }, undefined, o.credentialId);
     assert.equal(wrong.errorCode, 'WRONG_ORDER_TYPE');
@@ -255,7 +234,7 @@ test('full MediTrust journey with attacks', async (t) => {
   });
 
   await t.test('T1: suspend Dr B → cannot order; reinstate; only the issuer may act', async () => {
-    const drB = await signIn('dr.b@demo.meditrust', 'register', 'http://localhost:5101', drBPasskey);
+    const drB = await signIn('dr.b@demo.meditrust');
     const lic = (await reg.api.listLicences()).find((l) => l.holderDid === drB.did)!;
     assert.equal(await code(maker.api.suspendCredential({ credentialId: lic.credentialId }, { reasonCode: 'under_inquiry', reasonText: 'not my licence' })), 'NOT_ISSUER');
     await reg.api.suspendCredential({ credentialId: lic.credentialId }, { reasonCode: 'under_inquiry', reasonText: 'Under council inquiry (demo)' });
@@ -265,12 +244,12 @@ test('full MediTrust journey with attacks', async (t) => {
     assert.equal((await drB.api.getMyLicence()).status, 'active');
   });
 
-  await t.test('Doctor Identity QR: live check with passkey and match code', async () => {
+  await t.test('Doctor Identity QR: live check with match code', async () => {
     const pub = createApiClient({ baseUrl: base });
     const c = await pub.startDoctorCheck({ doctorDid: drA.did });
     const pending = (await drA.api.listPendingDoctorChecks()).find((p) => p.checkId === c.checkId)!;
     assert.equal(pending.matchCode, c.matchCode);
-    await drA.api.respondDoctorCheck({ checkId: c.checkId }, { allow: true, passkeyAssertion: drA.passkey.assert(pending.challenge) });
+    await drA.api.respondDoctorCheck({ checkId: c.checkId }, { allow: true });
     const done = await pub.getDoctorCheck({ checkId: c.checkId });
     assert.equal(done.status, 'verified');
     assert.equal(done.doctor?.name, 'Anitha Rao');
@@ -278,7 +257,7 @@ test('full MediTrust journey with attacks', async (t) => {
 
   await t.test('doctor cancels an order; audit chain intact', async () => {
     const d = await drA.api.createOrderDraft(draftBody);
-    const o = await drA.api.issueOrder({ draftId: d.draftId, passkeyAssertion: drA.passkey.assert((d.webauthnOptions as { challenge: string }).challenge) });
+    const o = await drA.api.issueOrder({ draftId: d.draftId, confirmContentHash: d.contentHash });
     await drA.api.cancelOrder({ orderId: o.orderId }, { reasonCode: 'cancelled_by_doctor', reasonText: 'Wrong strength' });
     assert.equal((await createApiClient({ baseUrl: base }).verifyOrderQr({ orderToken: (decodeQr(o.orderQr).payload as OrdPayload).t })).outcome, 'cancelled');
     assert.ok((await asha.api.getVaultAlerts()).some((a) => a.kind === 'order_cancelled'));

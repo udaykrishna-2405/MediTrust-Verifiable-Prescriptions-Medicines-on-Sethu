@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { decodeQr, type IssueOrderResult, type OrderDraftResult, type PatPayload, type PresentationRequest } from '@meditrust/shared';
 import {
   AskPatient, Button, Card, ErrorNotice, KeyValue, Page, QrCode, ResultBanner, Row, Scanner, SelectField, TextAreaField, TextField,
-  VerificationView, approveWithPasskey, PasskeySetup, useSession,
+  VerificationView,
 } from '@meditrust/ui';
 import { api } from '../api';
 
@@ -20,7 +20,6 @@ const FORMS = ['tablet', 'capsule', 'syrup', 'injection', 'drops', 'ointment', '
 type Step = 'scan' | 'identity' | 'form' | 'review' | 'done';
 
 export function Consult() {
-  const { user } = useSession();
   const [step, setStep] = useState<Step>('scan');
   const [patientDid, setPatientDid] = useState('');
   const [identity, setIdentity] = useState<PresentationRequest | null>(null);
@@ -89,8 +88,7 @@ export function Consult() {
   const approve = async () => {
     setBusy(true); setError(null);
     try {
-      const assertion = await approveWithPasskey(draft!.webauthnOptions);
-      setIssued(await api.issueOrder({ draftId: draft!.draftId, passkeyAssertion: assertion }));
+      setIssued(await api.issueOrder({ draftId: draft!.draftId, confirmContentHash: draft!.contentHash }));
       setStep('done');
     } catch (err) { setError(err); } finally { setBusy(false); }
   };
@@ -99,13 +97,7 @@ export function Consult() {
   const restart = () => { setPatientDid(''); setIdentity(null); setName(''); setWeight(''); another(); setStep('scan'); };
 
   return (
-    <Page title="New consultation" subtitle="Check the patient’s health ID, write the order, approve it with your passkey.">
-      {!user.hasPasskey && (
-        <Card title="Set up your passkey to sign orders">
-          <p className="mt-hint">You skipped it at sign-in. Every prescription and test order is signed with it, so a copy can never be passed off as yours.</p>
-          <PasskeySetup api={api} compact />
-        </Card>
-      )}
+    <Page title="New consultation" subtitle="Check the patient’s health ID, write the order, review and sign it.">
       {error ? <ErrorNotice error={error} /> : null}
       {step === 'scan' && <Card title="1 · Scan the patient’s ID QR"><Scanner onScan={onScan} label="Ask the patient to open My ID in their MediTrust vault" /></Card>}
 
@@ -178,9 +170,9 @@ export function Consult() {
         <Card title="3 · Review and approve">
           <div className="mt-stack">
             <KeyValue items={draft.summary} />
-            <ResultBanner tone="info" title={`Signing order ${draft.contentHashShort}`} detail="Your passkey signs this exact content. If anything changes after you approve, the order is rejected." />
+            <ResultBanner tone="info" title={`Signing order ${draft.contentHashShort}`} detail="You are signing this exact content from your own DID. If anything changes after you approve, the order is rejected." />
             <Row>
-              <Button loading={busy} onClick={() => void approve()}>Approve with passkey</Button>
+              <Button loading={busy} onClick={() => void approve()}>Approve and sign order</Button>
               <Button variant="secondary" disabled={busy} onClick={() => setStep('form')}>Edit</Button>
             </Row>
           </div>

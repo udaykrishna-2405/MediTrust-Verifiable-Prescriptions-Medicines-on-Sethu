@@ -24,7 +24,7 @@ src/
 ├── config.ts             zod env (.env loaded from here or the repo root)
 ├── db.ts                 pg pool: q, one, tx
 ├── audit.ts              hash-chained audit log (advisory lock) + verify
-├── auth/                 email + password (scrypt), passkeys (@simplewebauthn), sessions (sha256 tokens)
+├── auth/                 email + password (scrypt), sessions (sha256 tokens)
 ├── sethu/
 │   ├── client.ts         SethuClient interface — the Team Guide's /v1 endpoints, error map, verify checks
 │   ├── live.ts           REST: Bearer key, one rate-limited queue, Retry-After, response normalisers
@@ -34,19 +34,19 @@ src/
 │   ├── healthid.ts       T0 issue at sign-up
 │   ├── licences.ts       T1 issue / list / check / mine (photo stored encrypted)
 │   ├── presentations.ts  broker: requests, consent response, Sethu presentation + /v1/verify, our rules
-│   ├── orders.ts         T2: draft (needs verified health ID) → passkey → issue; Order QR verify
+│   ├── orders.ts         T2: draft (needs verified health ID) → doctor confirms hash → sealed approval → issue; Order QR verify
 │   ├── fulfilment.ts     dispense (atomic counter, receipt, revoke at 0, compensation); lab report (encrypted PDF)
 │   ├── lifecycle.ts      revoke / suspend / reinstate (issuer only), public revocation feed
 │   ├── batches.ts        T4: Merkle packs, assets, dispatch (licence check, invoice), stock, packs, returns, recalls
 │   ├── vault.ts          held credentials (+ report keys, Order QRs), inbox, alerts
-│   ├── doctors.ts        Doctor Identity profile, live checks (match code + passkey)
+│   ├── doctors.ts        Doctor Identity profile, live checks (match code, approved from the doctor's signed-in account)
 │   ├── records.ts        records an organisation issued (receipts, reports, invoices)
 │   ├── files.ts          encrypted file store
 │   └── regulator.ts      public reports, alerts, audit verify
 ├── scripts/db-init.ts
 └── seed.ts               demo/fixtures.json; live mode reuses DID_* and checks every approval first
 db/schema.sql             idempotent Postgres schema (RLS enabled on every table)
-test/demo.test.ts         end-to-end journey incl. attacks; test/softauth.ts = software passkey
+test/demo.test.ts         end-to-end journey incl. attacks (forged confirmation, other doctor, tampered seal)
 ```
 
 ## Non-negotiables
@@ -71,12 +71,12 @@ revocation, suspension and holder binding. We add:
 | `schema_matches` | credential schema = `DISCLOSURE[purpose].schemaId`; `order_type` fits the purpose | `WRONG_SCHEMA` / `WRONG_ORDER_TYPE` |
 | `disclosure_allowed` | `isDisclosureAllowed(purpose, disclose)` | `DISCLOSURE_NOT_ALLOWED` |
 | `fills_left` | medicine: `quantity_left > 0`; test: not yet reported | `ORDER_USED_UP` |
-| `doctor_passkey` | stored assertion verifies with the passkey bound to the issuer DID and its challenge = `content_hash` | `AUTHORISATION_MISMATCH` |
+| `doctor_approval` | the stored approval's HMAC seal (SERVER_SECRET) over id, doctor DID, `content_hash` and time verifies | `AUTHORISATION_MISMATCH` |
 | `doctor_licence_active` | issuing doctor's licence status now. Inactive since issue: H1/X fail; others pass with `order.prescriberReviewRequired = true` and need `pharmacistReviewedPrescriber` | `PRESCRIBER_LICENCE_BLOCKS_SCHEDULE` / `PRESCRIBER_REVIEW_REQUIRED` |
 
 Issuance gates for an order (draft and again at approval): a verified `patient-identity` request for the same patient (`HEALTH_ID_REQUIRED`) · the doctor's licence is `active` on Sethu
 (`LICENCE_INACTIVE` / `LICENCE_MISSING`) · draft unused and < 5 min old (`DRAFT_EXPIRED`,
-`DRAFT_ALREADY_USED`) · passkey bound to the doctor's DID (`PASSKEY_NOT_BOUND`).
+`DRAFT_ALREADY_USED`) · the confirmed hash equals the draft's (`AUTHORISATION_MISMATCH`) · only the drafting doctor can issue (`NOT_FOUND`).
 
 Dispatch gates for a batch: the manufacturer's and the receiving pharmacy's licences are `active` (`NOT_LICENSED`); dispense is blocked if the maker's licence is no longer active (`MAKER_NOT_LICENSED`); the asset's current owner
 is the manufacturer or the expected holder (`expected_owner_did`).

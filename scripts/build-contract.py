@@ -53,7 +53,7 @@ comp("OrderType", E("medicine", "test"))
 comp("CredentialStatusValue", E("active", "suspended", "revoked", "expired", description="Live status from Sethu GET /v1/credentials/{id}/status"))
 comp("LicenceStatus", E("active", "suspended", "revoked", "expired", "unknown"))
 comp("Geo", O({"lat": N(), "lng": N()}))
-comp("Check", O({"name": S(examples=["signature", "issuer_approved", "revocation_status", "suspension_status", "holder_binding", "nonce", "audience", "doctor_passkey", "doctor_licence_active", "verifier_licensed", "fills_left"]),
+comp("Check", O({"name": S(examples=["signature", "issuer_approved", "revocation_status", "suspension_status", "holder_binding", "nonce", "audience", "doctor_approval", "doctor_licence_active", "verifier_licensed", "fills_left"]),
                  "ok": B, "detail?": S()}),
      "One line of a verification checklist. Sethu's own checks keep their Sethu names.")
 comp("LabelValue", O({"label": S(), "value": S()}))
@@ -65,18 +65,10 @@ comp("RegisterPatient", O({"email": S(format="email"), "password": S(minLength=8
     "yearOfBirth": I(minimum=1900, maximum=2100), "gender?": R("Gender"), "bloodGroup?": R("BloodGroup"), "emergencyContact?": S(maxLength=120)}),
     "Patient sign-up. Creates the patient's Sethu DID and the government issues a demo health ID card (T0) to it.")
 comp("Login", O({"email": S(format="email"), "password": S(minLength=1, maxLength=128)}))
-comp("User", O({"id": S(), "role": R("Role"), "displayName": S(), "did?": DID, "orgName?": S(), "hasPasskey": B}),
+comp("User", O({"id": S(), "role": R("Role"), "displayName": S(), "did?": DID, "orgName?": S()}),
      "Every staff member acts through their own DID (doctor) or their organisation's DID (lab, pharmacy, manufacturer, regulator).")
-comp("AuthResult", O({"next": E("done", "verify_passkey", "register_passkey"), "user": R("User"),
-    "token?": dict(S(), description="Session token; present only when next = done"),
-    "pendingToken?": dict(S(), description="5-minute token for the passkey step"),
-    "webauthnOptions?": dict(ANYMAP, description="Authentication options (verify_passkey) or registration options (register_passkey)"),
-    "passkeyRequired": dict(B, description="True for roles that sign with the passkey (doctor, regulator). Every role may skip at sign-in and add one later from Profile; doctors need it before signing an order")}),
-    "Step 1 (email + password) may finish sign-in or ask for the passkey step.")
-comp("PasskeyRegister", O({"pendingToken": S(), "attestation": dict(ANYMAP, description="RegistrationResponseJSON from @simplewebauthn/browser")}))
-comp("PasskeyVerify", O({"pendingToken": S(), "assertion": dict(ANYMAP, description="AuthenticationResponseJSON from @simplewebauthn/browser")}))
-comp("PasskeySkip", O({"pendingToken": S()}))
-comp("PasskeySetup", O({"pendingToken": dict(S(), description="5-minute token for addPasskey"), "webauthnOptions": dict(ANYMAP, description="Registration options for @simplewebauthn/browser")}), "Start adding a passkey from Profile while signed in.")
+comp("AuthResult", O({"user": R("User"), "token": dict(S(), description="Session token (Authorization: Bearer)")}),
+    "Signed in: email + password, one step, every role.")
 
 # ---- T1 licences
 comp("CreateLicence", O({
@@ -112,16 +104,15 @@ comp("OrderDraft", O({
 comp("OrderDraftResult", O({"draftId": UUID, "contentHash": R("Hex64"), "contentHashShort": S(minLength=8, maxLength=8),
     "issuedAt": DT, "issuerDid": dict(DID, description="The doctor's own DID — it issues the credential"),
     "summary": A(R("LabelValue")),
-    "webauthnOptions": dict(ANYMAP, description="PublicKeyCredentialRequestOptionsJSON; challenge = base64url of the 32 raw bytes of contentHash"),
     "expiresAt": DT}))
-comp("IssueOrder", O({"draftId": UUID, "passkeyAssertion": dict(ANYMAP, description="AuthenticationResponseJSON")}),
-     "Step 2. Backend checks the passkey, re-checks the doctor's licence status on Sethu, then issues from the doctor's DID.")
+comp("IssueOrder", O({"draftId": UUID, "confirmContentHash": dict(R("Hex64"), description="The content hash the doctor reviewed; must match the draft")}),
+     "Step 2. The signed-in doctor confirms the reviewed content hash; the backend seals the approval, re-checks the licence on Sethu, then issues from the doctor's DID.")
 comp("IssueOrderResult", O({"orderId": UUID, "credentialId": S(), "orderType": R("OrderType"), "contentHash": R("Hex64"),
     "doctorAuthzId": S(), "orderQr": S(description="mt:ord: string — the unique Order Verification QR"),
     "verifyUrl": S(format="uri", description="verify-web /o/<payload> URL printed under the QR")}))
 comp("DoctorAuthorisation", O({"id": S(), "contentHash": R("Hex64"), "doctorDid": DID, "authorisedAt": DT,
-    "passkey": O({"credentialId": S(), "authenticatorData": S(), "clientDataJSON": S(description="base64url; its challenge equals the content hash"),
-                  "signature": S(), "publicKey": S(description="COSE key bound to doctorDid, base64url")}),
+    "method": E("signed_in_confirmation"), "seal": dict(R("Hex64"), description="HMAC-SHA256 under the server secret over id|doctorDid|contentHash|authorisedAt"),
+    "sealValid": B,
     "licenceCredentialId": S(), "licenceStatusAtIssue": R("LicenceStatus")}))
 comp("OrderSummary", O({"orderId": UUID, "orderType": R("OrderType"), "title": S(description="Drug generic or the list of tests"),
     "quantityTotal?": I(), "quantityLeft?": I(),
@@ -130,7 +121,7 @@ comp("OrderVerifyResult", O({
     "outcome": E("valid", "used_up", "expired", "cancelled", "doctor_licence_inactive", "authorisation_invalid", "invalid"),
     "checks": A(R("Check")), "orderType?": R("OrderType"),
     "doctor?": O({"did": DID, "name": S(), "regNo": S(), "authority": S(), "licenceStatus": R("LicenceStatus"), "registerSource": S()}),
-    "authorisation?": O({"authorisedAt": DT, "contentHashShort": S(), "passkeyVerified": B}),
+    "authorisation?": O({"authorisedAt": DT, "contentHashShort": S(), "approvalVerified": B}),
     "fill?": O({"status": E("not_filled", "partly_filled", "used_up"), "fills": I(), "lastFilledAt?": DT}),
     "validUntil?": R("IsoDate")}),
     "What anyone scanning the Order QR sees. Never the drug, tests, diagnosis or patient.")
@@ -230,13 +221,12 @@ comp("DoctorProfile", O({"doctorDid": DID,
     "statusSource": E("sethu", "mock"), "checkedAt": DT}),
     "Behind the permanent Doctor Identity QR. Proves the licence exists and is live, not that the person holding the QR is the doctor — compare the photo or run a live check.")
 comp("StartDoctorCheck", O({"doctorDid": DID}))
-comp("PendingDoctorCheck", O({"checkId": UUID, "matchCode": S(minLength=4, maxLength=4), "challenge": dict(S(), description="base64url WebAuthn challenge to sign with the passkey"),
-    "rpId": S(), "allowCredentials": A(S(), description="The doctor's passkey credential ids"), "createdAt": DT, "expiresAt": DT}))
+comp("PendingDoctorCheck", O({"checkId": UUID, "matchCode": S(minLength=4, maxLength=4), "createdAt": DT, "expiresAt": DT}))
 comp("DoctorCheck", O({"checkId": UUID, "status": E("pending", "verified", "failed", "declined", "expired"),
     "matchCode": S(minLength=4, maxLength=4, description="Short code both screens show"),
     "doctor?": O({"did": DID, "name": S(), "photoDataUrl?": S(), "licenceNo": S(), "authority": S(), "qualification?": S(),
                   "specialty?": S(), "licenceStatus": R("LicenceStatus"), "registerSource": S()})}))
-comp("RespondDoctorCheck", O({"allow": B, "passkeyAssertion?": dict(ANYMAP, description="Required when allow = true; challenge = the check nonce")}))
+comp("RespondDoctorCheck", O({"allow": B}))
 
 # ---- regulator
 comp("Report", O({"kind": E("doctor", "pack", "pharmacy", "lab"), "ref": S(), "note?": S(maxLength=500),
@@ -259,12 +249,7 @@ ID = lambda n, fmt=None: (n, fmt)
 
 op("get", "/api/health", "getHealth", "system", "Liveness and Sethu mode", public=True, resp="Health")
 op("post", "/api/auth/register", "registerPatient", "auth", "Patient sign-up — creates a DID and a demo health ID card", public=True, body="RegisterPatient", ok="201", resp="AuthResult", errs=("400", "409"))
-op("post", "/api/auth/login", "login", "auth", "Step 1 — email and password (every role)", public=True, body="Login", resp="AuthResult", errs=("401", "429"))
-op("post", "/api/auth/passkey/verify", "verifyPasskey", "auth", "Step 2 — sign in with the passkey", public=True, body="PasskeyVerify", resp="AuthResult", errs=("400", "401"))
-op("post", "/api/auth/passkey/register", "registerPasskey", "auth", "Step 2 (first time) — set up a passkey on this device", public=True, body="PasskeyRegister", resp="AuthResult", errs=("400", "401"))
-op("post", "/api/auth/passkey/skip", "skipPasskey", "auth", "Skip passkey setup for now (any role; add one later from Profile)", public=True, body="PasskeySkip", resp="AuthResult", errs=("401",))
-op("post", "/api/auth/passkeys/options", "startPasskeySetup", "auth", "Profile — start adding a passkey on this device (signed in)", ok="201", resp="PasskeySetup", errs=("401",))
-op("post", "/api/auth/passkeys", "addPasskey", "auth", "Profile — finish adding the passkey; returns the updated user", body="PasskeyRegister", ok="201", resp="User", errs=("400", "401"))
+op("post", "/api/auth/login", "login", "auth", "Sign in with email and password (every role)", public=True, body="Login", resp="AuthResult", errs=("401", "429"))
 op("get", "/api/auth/me", "getMe", "auth", "Current user", resp="User", errs=("401",))
 op("post", "/api/auth/logout", "logout", "auth", "End this session", ok="204")
 
@@ -273,12 +258,12 @@ op("post", "/api/licences", "issueLicence", "licences", "Regulator issues a lice
 op("get", "/api/licences/check/{did}", "checkLicence", "licences", "Public live licence status of any DID (counter QR, maker and pharmacy checks)", public=True, params=(ID("did"),), resp="LicenceCheck", errs=("429",))
 op("get", "/api/licences/mine", "getMyLicence", "licences", "The caller's own licence (doctor, lab, pharmacy, manufacturer)", resp="Licence", errs=("404",))
 
-op("post", "/api/orders/drafts", "createOrderDraft", "orders", "Step 1 — validate, fix issued_at and salt, return the content hash for the doctor's passkey", body="OrderDraft", ok="201", resp="OrderDraftResult", errs=("400", "403"),
+op("post", "/api/orders/drafts", "createOrderDraft", "orders", "Step 1 — validate, fix issued_at and salt, return the content hash for the doctor to confirm", body="OrderDraft", ok="201", resp="OrderDraftResult", errs=("400", "403"),
    desc="Doctor only. Fails with LICENCE_INACTIVE if the doctor's licence is not active on Sethu. Drafts expire after 5 minutes.")
-op("post", "/api/orders", "issueOrder", "orders", "Step 2 — verify the passkey over the hash, then issue the order credential from the doctor's DID", body="IssueOrder", ok="201", resp="IssueOrderResult", errs=("400", "403", "409"))
+op("post", "/api/orders", "issueOrder", "orders", "Step 2 — the doctor confirms the hash, then issue the order credential from the doctor's DID", body="IssueOrder", ok="201", resp="IssueOrderResult", errs=("400", "403", "409"))
 op("get", "/api/orders", "listMyOrders", "orders", "Doctor's own orders with fill status", resp=arr("OrderSummary"))
 op("post", "/api/orders/{orderId}/cancel", "cancelOrder", "orders", "Doctor cancels an order (revokes it on Sethu, reason cancelled_by_doctor)", params=(ID("orderId", "uuid"),), body="Revoke", ok="204", errs=("403", "404"))
-op("get", "/api/doctor-authorisations/{authzId}", "getDoctorAuthorisation", "orders", "Stored passkey approval for an order (regulator, the doctor, the patient)", params=(ID("authzId"),), resp="DoctorAuthorisation", errs=("403", "404"))
+op("get", "/api/doctor-authorisations/{authzId}", "getDoctorAuthorisation", "orders", "Sealed doctor approval for an order (regulator, the doctor, the patient)", params=(ID("authzId"),), resp="DoctorAuthorisation", errs=("403", "404"))
 op("get", "/api/order-verify/{orderToken}", "verifyOrderQr", "orders", "Public check behind the Order QR — authentic, doctor licensed, fill status; no medical details", public=True, params=(ID("orderToken"),), resp="OrderVerifyResult", errs=("404", "429"))
 
 op("get", "/api/vault/requests", "getVaultRequests", "vault", "Presentation requests waiting for this patient", resp=arr("VaultInboxItem"))
@@ -318,7 +303,7 @@ op("get", "/api/doctors/{doctorDid}", "getDoctorProfile", "doctors", "Public sta
 op("post", "/api/doctor-checks", "startDoctorCheck", "doctors", "Confirm in person — asks the doctor's app for a fresh licence presentation", public=True, body="StartDoctorCheck", ok="201", resp="DoctorCheck", errs=("404", "429"))
 op("get", "/api/doctor-checks", "listPendingDoctorChecks", "doctors", "Doctor app polls live checks waiting for approval", resp=arr("PendingDoctorCheck"))
 op("get", "/api/doctor-checks/{checkId}", "getDoctorCheck", "doctors", "Poll a live doctor check result", public=True, params=(ID("checkId", "uuid"),), resp="DoctorCheck")
-op("post", "/api/doctor-checks/{checkId}/respond", "respondDoctorCheck", "doctors", "Doctor allows with passkey; backend presents the licence bound to the check nonce", params=(ID("checkId", "uuid"),), body="RespondDoctorCheck", ok="204", errs=("400",))
+op("post", "/api/doctor-checks/{checkId}/respond", "respondDoctorCheck", "doctors", "Signed-in doctor allows after matching the code; backend presents the licence bound to the check nonce", params=(ID("checkId", "uuid"),), body="RespondDoctorCheck", ok="204", errs=("400",))
 
 op("post", "/api/reports", "createReport", "regulator", "Report a fake doctor or pack (public), or a pharmacy or lab with evidence (patient)", optional=True, body="Report", ok="204")
 op("get", "/api/regulator/alerts", "listAlerts", "regulator", "Regulator alerts", resp=arr("Alert"))
@@ -392,8 +377,8 @@ info:
     Contract between the MediTrust apps (doctor, lab, vault, pharmacy, verify-web, regulator) and
     services/backend. GENERATED together with packages/shared/src/api.ts — never edit one alone.
     Trust triangles on Sethu (decisions 010, 011): T0 health ID cards, T1 licences, T2 doctor
-    orders, T3 results / receipts / invoices, T4 medicine batches. Sign-in: email + password, then
-    a passkey (required for doctors and the regulator). Errors always use the Error schema; codes are in
+    orders, T3 results / receipts / invoices, T4 medicine batches. Sign-in: email + password.
+    Errors always use the Error schema; codes are in
     packages/shared/src/errors.ts. Status changes are polled (every 1 s, at most 120 s).
     The Sethu API key never reaches an app: only services/backend talks to Sethu.
 servers:

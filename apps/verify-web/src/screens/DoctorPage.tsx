@@ -7,7 +7,7 @@ import { usePayload } from './util';
 
 /**
  * Doctor Identity QR. The profile proves the licence; "Confirm in person" asks the doctor to approve
- * a match code with the passkey on their licence, so a stolen QR cannot pass.
+ * the same match code from their own signed-in account, so a stolen QR cannot pass.
  */
 export function DoctorPage() {
   const { payload, error } = usePayload('doc');
@@ -31,7 +31,7 @@ export function DoctorPage() {
               {!pending ? (
                 <Row><Button onClick={() => void start()}>Start live check</Button></Row>
               ) : status === 'verified' ? (
-                <ResultBanner status="verified" title="This is the licensed doctor" detail="They approved with the passkey bound to this licence." />
+                <ResultBanner status="verified" title="This is the licensed doctor" detail="They approved this check from the signed-in account bound to this licence." />
               ) : status && status !== 'pending' ? (
                 <><ResultBanner status={status} detail="Do not treat this person as the doctor on this licence." /><Row><Button variant="secondary" onClick={() => setPending(null)}>Try again</Button></Row></>
               ) : (

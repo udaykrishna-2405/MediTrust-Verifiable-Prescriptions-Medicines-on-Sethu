@@ -6,8 +6,7 @@
       "role": "regulator",
       "email": "regulator@demo.meditrust",
       "displayName": "TN Health Regulator (demo)",
-      "didEnv": "DID_REGULATOR",
-      "passkey": "required — set up at first sign-in"
+      "didEnv": "DID_REGULATOR"
     },
     {
       "role": "doctor",
@@ -25,7 +24,6 @@
         "specialty": "Paediatrics",
         "validUntil": "2030-03-31"
       },
-      "passkey": "required — set up at first sign-in",
       "issuer": "sudophish-order-v1"
     },
     {
@@ -45,8 +43,7 @@
         "validUntil": "2030-03-31"
       },
       "issuer": null,
-      "note": "Holder only (no issuer slot). Used to show that a suspended doctor cannot order.",
-      "passkey": "required — set up at first sign-in"
+      "note": "Holder only (no issuer slot). Used to show that a suspended doctor cannot order."
     },
     {
       "role": "lab",
@@ -65,8 +62,7 @@
         "gstin": "33APXDG1234K1Z2",
         "validUntil": "2028-12-31"
       },
-      "issuer": "sudophish-record-v1",
-      "passkey": "optional"
+      "issuer": "sudophish-record-v1"
     },
     {
       "role": "pharmacist",
@@ -84,8 +80,7 @@
         "gstin": "33ABCDE1234F1Z5",
         "validUntil": "2028-06-30"
       },
-      "issuer": "sudophish-record-v1",
-      "passkey": "optional"
+      "issuer": "sudophish-record-v1"
     },
     {
       "role": "pharmacist",
@@ -93,8 +88,7 @@
       "displayName": "Pharmacy Y Counter",
       "didEnv": "DID_PHARMACY_Y",
       "licence": null,
-      "note": "Never licensed: the vault shows 'not licensed' and refuses to share.",
-      "passkey": "optional"
+      "note": "Never licensed: the vault shows 'not licensed' and refuses to share."
     },
     {
       "role": "manufacturer",
@@ -112,8 +106,7 @@
         "gstin": "33PHRMC9876L1Z9",
         "validUntil": "2029-03-31"
       },
-      "issuer": "sudophish-batch-v1",
-      "passkey": "optional"
+      "issuer": "sudophish-batch-v1"
     }
   ],
   "defaultPassword": "Demo@12345",
@@ -295,7 +288,7 @@
     {
       "step": "1",
       "attack": "Impostor shows a copy of Dr. A's Doctor Identity QR",
-      "expected": "Amber until Confirm in person; real Dr. A's phone shows the match code and must approve with passkey"
+      "expected": "Amber until Confirm in person; real Dr. A's app shows the match code and the doctor must approve it"
     },
     {
       "step": "2",

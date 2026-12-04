@@ -12,7 +12,7 @@ import { Identity } from './screens/Identity';
 export function App() {
   const { pathname } = useLocation();
   return (
-    <SessionGate api={api} session={session} roles={['doctor']} title="Doctor sign-in" audience="For licensed doctors. Your passkey signs every order."
+    <SessionGate api={api} session={session} roles={['doctor']} title="Doctor sign-in" audience="For licensed doctors. Every order is signed from your own DID."
       demoAccounts={[{ label: 'Dr. A (licensed)', email: 'dr.a@demo.meditrust' }, { label: 'Dr. B (suspension demo)', email: 'dr.b@demo.meditrust' }]}
       frame={(content, user, signOut) => (
         <AppShell app="doctor" linkComponent={Link} nav={user ? NAV.map((n) => ({ ...n, active: n.href === pathname })) : undefined}

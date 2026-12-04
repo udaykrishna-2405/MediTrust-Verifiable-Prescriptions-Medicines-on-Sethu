@@ -5,7 +5,7 @@ import { APP_URLS } from '../env';
 /** Sign-in links shown under the header. Each opens that role's app (its own sign-in screen). */
 export const PORTALS = [
   { key: 'vault', label: 'Patient', title: 'Patient vault', text: 'Your health ID card, prescriptions, lab reports and receipts. You choose what to share.', url: APP_URLS.vault },
-  { key: 'doctor', label: 'Doctor', title: 'Doctor', text: 'Check the patient’s health ID, then sign prescriptions and test orders with your passkey.', url: APP_URLS.doctor },
+  { key: 'doctor', label: 'Doctor', title: 'Doctor', text: 'Check the patient’s health ID, then sign prescriptions and test orders from their own DID.', url: APP_URLS.doctor },
   { key: 'pharmacy', label: 'Pharmacy', title: 'Pharmacy', text: 'Verify the order without seeing the diagnosis, sell genuine stock, send a signed receipt.', url: APP_URLS.pharmacy },
   { key: 'lab', label: 'Lab', title: 'Lab', text: 'Run ordered tests and send an encrypted, signed report straight to the patient.', url: APP_URLS.lab },
   { key: 'regulator', label: 'Manufacturer', title: 'Manufacturer', text: 'Register batches, ship only to licensed pharmacies with an invoice, recall in one step.', url: APP_URLS.regulator },
@@ -25,7 +25,7 @@ export function SignInStrip() {
 
 const STEPS = [
   ['Government', 'Gives each patient a health ID and licenses every doctor, lab, pharmacy and manufacturer.'],
-  ['Doctor', 'Verifies the patient’s ID, then signs the order with a passkey from their own DID.'],
+  ['Doctor', 'Verifies the patient’s ID, then signs the order from their own DID.'],
   ['Pharmacy & lab', 'See only what they need — never the diagnosis — and give back a signed receipt or report.'],
   ['Manufacturer', 'Ships signed batches only to licensed pharmacies; a recall reaches the patient’s phone.'],
 ];

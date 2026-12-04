@@ -50,7 +50,7 @@ no state: use the real backend on mock Sethu for any flow.
 | Item | Value | Defined in |
 | --- | --- | --- |
 | Backend base URL | `VITE_API_BASE_URL` (default `http://localhost:4000`), paths start with `/api` | `.env.example` |
-| Auth | `Authorization: Bearer <token>` from `login` → `verifyPasskey` / `registerPasskey` / `skipPasskey` (or `registerPatient`), stored in `sessionStorage` key `meditrust.token` | `apps/*/src/api.ts` |
+| Auth | `Authorization: Bearer <token>` from `login` (or `registerPatient`), stored in `sessionStorage` key `meditrust.token` | `apps/*/src/api.ts` |
 | Errors | `{ error: { code, message } }`, codes in `errors.ts`, surfaced as `MediTrustApiError` | `packages/shared` |
 | Polling | Every 1 s, at most 120 s, for presentation requests and doctor checks | `contracts/openapi.yaml` header |
 | QR payloads | `mt:<kind>:<base64url JSON>`; URLs `/d/`, `/o/`, `/p/`, `/t/` on verify-web | `packages/shared/src/qr.ts` |

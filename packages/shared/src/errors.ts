@@ -13,14 +13,10 @@ export const ERROR_CODES = {
   SETHU_QUOTA_EXCEEDED: 'Our Sethu team quota is used up',
   SCHEMA_NOT_APPROVED: 'This schema is not approved on Sethu yet',
   ISSUER_NOT_APPROVED: 'This DID is not an approved issuer for the schema yet',
-  // auth (email + password, then passkey)
+  // auth (email + password)
   LOGIN_FAILED: 'Email or password is wrong',
   EMAIL_TAKEN: 'An account with this email already exists — sign in instead',
   PENDING_SESSION_EXPIRED: 'Sign-in took too long — start again',
-  PASSKEY_SETUP_REQUIRED: 'Set up a passkey first — open Profile and tap “Set up passkey”',
-  PASSKEY_REQUIRED: 'Confirm with your passkey to sign',
-  PASSKEY_INVALID: 'Passkey confirmation failed',
-  PASSKEY_NOT_BOUND: 'This passkey is not registered to your doctor DID',
   // licences (T1)
   LICENCE_MISSING: 'No licence on this DID',
   LICENCE_INACTIVE: 'Licence is suspended, revoked or expired',
@@ -30,7 +26,7 @@ export const ERROR_CODES = {
   // doctor orders (T2)
   DRAFT_EXPIRED: 'This draft expired — review and sign again',
   DRAFT_ALREADY_USED: 'This draft was already signed',
-  AUTHORISATION_MISMATCH: 'The passkey signature does not match this order',
+  AUTHORISATION_MISMATCH: 'The doctor’s approval does not match this order',
   WEIGHT_REQUIRED: 'Weight is required for children under 13',
   ORDER_TOKEN_INVALID: 'This order QR is not recognised',
   ORDER_USED_UP: 'This order has nothing left to fill',

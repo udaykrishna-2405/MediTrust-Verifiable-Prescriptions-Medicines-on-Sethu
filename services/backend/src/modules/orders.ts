@@ -1,7 +1,8 @@
 /**
  * T2 · Doctor orders. The doctor first verifies the patient's health ID (T0), then:
  *   1. draft — licence active on Sethu, fixed issued_at + salt, content hash returned
- *   2. issue — passkey assertion over that exact hash, licence re-checked, credential issued
+ *   2. issue — the signed-in doctor confirms that exact hash; the backend seals the approval,
+ *      re-checks the licence and issues the credential
  *      from the doctor's own DID to the patient. The fill counter lives in `orders`.
  */
 import { randomUUID } from 'node:crypto';
@@ -13,10 +14,10 @@ import {
 import { config } from '../config';
 import { one, q } from '../db';
 import { audit } from '../audit';
-import { authenticationOptions, requireAuth, requirePasskey, verifyAssertion, challengeForHash } from '../auth';
+import { requireAuth } from '../auth';
 import { sethu } from '../sethu';
 import { ah, fail, parse } from '../util/http';
-import { decrypt, decryptJson, encrypt, encryptJson, randomToken, sha256Hex } from '../util/crypto';
+import { approvalSeal, decrypt, decryptJson, encrypt, encryptJson, randomToken, sha256Hex } from '../util/crypto';
 import { addDays, endOfDay, licenceCheck, licenceOf, logStatusChange, nowIso } from './common';
 import { doctorAuthorisationValid, getRequest, resultOf } from './presentations';
 
@@ -53,7 +54,6 @@ ordersRouter.post('/api/orders/drafts', requireAuth('doctor'), ah(async (req, re
   const lic = await licenceOf(me.did, 'doctor');
   if (!lic) fail(403, 'LICENCE_MISSING');
   if (lic!.status !== 'active') fail(403, 'LICENCE_INACTIVE', `Your licence is ${lic!.status} — you cannot issue orders`);
-  await requirePasskey(me.id); // the order is signed with the doctor's passkey
   // T0: the patient's health ID must have been verified by this doctor, for this patient, recently.
   const idReq = await getRequest(b.identityRequestId);
   const identity = resultOf(idReq)?.identity;
@@ -82,7 +82,6 @@ ordersRouter.post('/api/orders/drafts', requireAuth('doctor'), ah(async (req, re
   const row = (await one<{ draft_id: string; expires_at: string }>(
     'INSERT INTO order_drafts (doctor_account, doctor_did, patient_did, content_hash, payload_enc) VALUES ($1,$2,$3,$4,$5) RETURNING draft_id, expires_at',
     [me.id, me.did, b.patientDid, contentHash, encryptJson(draft)]))!;
-  const options = await authenticationOptions(me.id, Uint8Array.from(Buffer.from(contentHash, "hex")));
   const summary = [
     { label: 'Patient', value: `${b.patient.name} · ${b.patient.ageBand}${b.patient.weightKg ? ` · ${b.patient.weightKg} kg` : ''}` },
     { label: 'Health ID', value: identity!.healthId },
@@ -95,7 +94,7 @@ ordersRouter.post('/api/orders/drafts', requireAuth('doctor'), ah(async (req, re
     ...(b.test ? [{ label: 'Tests', value: b.test.tests.join(', ') }] : []),
     ...(b.diagnosis ? [{ label: 'Diagnosis (never shared)', value: b.diagnosis }] : []),
   ];
-  res.status(201).json({ draftId: row.draft_id, contentHash, contentHashShort: contentHash.slice(0, 8), issuedAt, issuerDid: me.did, summary, webauthnOptions: options, expiresAt: new Date(row.expires_at).toISOString() });
+  res.status(201).json({ draftId: row.draft_id, contentHash, contentHashShort: contentHash.slice(0, 8), issuedAt, issuerDid: me.did, summary, expiresAt: new Date(row.expires_at).toISOString() });
 }));
 
 ordersRouter.post('/api/orders', requireAuth('doctor'), ah(async (req, res) => {
@@ -106,10 +105,8 @@ ordersRouter.post('/api/orders', requireAuth('doctor'), ah(async (req, res) => {
   if (d!.used) fail(409, 'DRAFT_ALREADY_USED');
   if (new Date(d!.expires_at).getTime() < Date.now()) fail(409, 'DRAFT_EXPIRED');
   const draft = decryptJson<Draft>(d!.payload_enc);
-  // The passkey must have signed exactly this content hash, with a passkey bound to this doctor's DID.
-  let assertion;
-  try { assertion = await verifyAssertion(me.id, b.passkeyAssertion, challengeForHash(d!.content_hash), me.did); }
-  catch (e) { if ((e as { code?: string }).code === 'PASSKEY_INVALID') fail(401, 'AUTHORISATION_MISMATCH'); throw e; }
+  // The doctor confirms exactly the content hash they reviewed.
+  if (b.confirmContentHash !== d!.content_hash) fail(409, 'AUTHORISATION_MISMATCH');
   const lic = await licenceOf(me.did, 'doctor');
   if (!lic || lic.status !== 'active') fail(403, 'LICENCE_INACTIVE');
   // Re-compute: the stored draft must still hash to what the doctor approved.
@@ -118,11 +115,12 @@ ordersRouter.post('/api/orders', requireAuth('doctor'), ah(async (req, res) => {
   if (recomputed !== d!.content_hash) fail(409, 'AUTHORISATION_MISMATCH');
   await q('UPDATE order_drafts SET used = true WHERE draft_id = $1', [d!.draft_id]);
 
+  const authzId = randomUUID();
+  const authorisedAt = new Date().toISOString();
   const authz = (await one<{ id: string }>(
-    `INSERT INTO doctor_authorisations (doctor_did, content_hash, webauthn_credential_id, authenticator_data, client_data_json, signature, licence_credential_id, licence_status_at_issue)
+    `INSERT INTO doctor_authorisations (id, doctor_did, doctor_account, content_hash, authorised_at, approval_seal, licence_credential_id, licence_status_at_issue)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
-    [me.did, d!.content_hash, assertion.credentialId, assertion.response.response.authenticatorData, assertion.response.response.clientDataJSON,
-      assertion.response.response.signature, lic!.credential_id, lic!.status]))!;
+    [authzId, me.did, me.id, d!.content_hash, authorisedAt, approvalSeal([authzId, me.did, d!.content_hash, authorisedAt]), lic!.credential_id, lic!.status]))!;
   const claims = { ...draft.claims, content_hash: d!.content_hash, doctor_authz_id: authz.id };
   const validUntil = addDays(draft.validDays);
   const c = await sethu.issueCredential({ issuer_did: me.did, schema_id: SCHEMA_IDS.order, holder_did: draft.patientDid, claims, valid_until: endOfDay(validUntil) });
@@ -159,8 +157,8 @@ ordersRouter.post('/api/orders/:orderId/cancel', requireAuth('doctor'), ah(async
 }));
 
 ordersRouter.get('/api/doctor-authorisations/:authzId', requireAuth('doctor', 'regulator', 'patient'), ah(async (req, res) => {
-  const a = await one<{ id: string; content_hash: string; doctor_did: string; authorised_at: string; webauthn_credential_id: string; authenticator_data: string; client_data_json: string; signature: string; public_key: Buffer; licence_credential_id: string; licence_status_at_issue: string }>(
-    `SELECT d.*, w.public_key FROM doctor_authorisations d JOIN webauthn_credentials w ON w.credential_id = d.webauthn_credential_id WHERE d.id::text = $1`, [String(req.params.authzId)]);
+  const a = await one<{ id: string; content_hash: string; doctor_did: string; authorised_at: string; approval_seal: string; licence_credential_id: string; licence_status_at_issue: string }>(
+    'SELECT * FROM doctor_authorisations WHERE id::text = $1', [String(req.params.authzId)]);
   if (!a) fail(404, 'NOT_FOUND');
   const me = req.account!;
   if (me.role !== 'regulator') {
@@ -169,7 +167,7 @@ ordersRouter.get('/api/doctor-authorisations/:authzId', requireAuth('doctor', 'r
   }
   res.json({
     id: a!.id, contentHash: a!.content_hash, doctorDid: a!.doctor_did, authorisedAt: new Date(a!.authorised_at).toISOString(),
-    passkey: { credentialId: a!.webauthn_credential_id, authenticatorData: a!.authenticator_data, clientDataJSON: a!.client_data_json, signature: a!.signature, publicKey: a!.public_key.toString('base64url') },
+    method: 'signed_in_confirmation', seal: a!.approval_seal, sealValid: await doctorAuthorisationValid(a!.id, a!.content_hash),
     licenceCredentialId: a!.licence_credential_id, licenceStatusAtIssue: a!.licence_status_at_issue,
   });
 }));
@@ -184,21 +182,21 @@ ordersRouter.get('/api/order-verify/:orderToken', ah(async (req, res) => {
   const { status: credStatus } = await sethu.getCredentialStatus(o.credential_id);
   const doc = await licenceCheck(o.doctor_did, 'doctor');
   const authz = await one<{ authorised_at: string }>('SELECT authorised_at FROM doctor_authorisations WHERE id = $1', [o.doctor_authz_id]);
-  const passkeyOk = await doctorAuthorisationValid(o.doctor_authz_id, o.content_hash);
+  const approvalOk = await doctorAuthorisationValid(o.doctor_authz_id, o.content_hash);
   const st = orderStatus(o);
   const checks = [
     { name: 'signature', ok: true, detail: 'Signed by the doctor\'s DID on Sethu' },
-    { name: 'doctor_passkey', ok: passkeyOk },
+    { name: 'doctor_approval', ok: approvalOk },
     { name: 'doctor_licence_active', ok: doc.status === 'active', detail: `Licence ${doc.status}` },
     { name: 'revocation_status', ok: credStatus === 'active', detail: credStatus === 'active' ? undefined : `Order ${credStatus}` },
   ].map((c) => (c.detail === undefined ? { name: c.name, ok: c.ok } : c));
-  const outcome: OrderVerifyResult['outcome'] = !passkeyOk ? 'authorisation_invalid'
+  const outcome: OrderVerifyResult['outcome'] = !approvalOk ? 'authorisation_invalid'
     : st === 'cancelled' ? 'cancelled' : st === 'used_up' || credStatus === 'revoked' ? 'used_up' : st === 'expired' || credStatus === 'expired' ? 'expired'
     : doc.status !== 'active' ? 'doctor_licence_inactive' : 'valid';
   res.json({
     outcome, checks, orderType: o.order_type,
     doctor: { did: o.doctor_did, name: doc.holderName ?? 'Unknown', regNo: doc.licenceNo ?? '', authority: doc.authority ?? '', licenceStatus: doc.status, registerSource: doc.registerSource ?? '' },
-    authorisation: { authorisedAt: new Date(authz!.authorised_at).toISOString(), contentHashShort: o.content_hash.slice(0, 8), passkeyVerified: passkeyOk },
+    authorisation: { authorisedAt: new Date(authz!.authorised_at).toISOString(), contentHashShort: o.content_hash.slice(0, 8), approvalVerified: approvalOk },
     fill: { status: o.fills === 0 ? 'not_filled' : st === 'used_up' ? 'used_up' : 'partly_filled', fills: o.fills, ...(o.last_filled_at ? { lastFilledAt: new Date(o.last_filled_at).toISOString() } : {}) },
     validUntil: o.valid_until,
   } satisfies OrderVerifyResult);

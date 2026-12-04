@@ -14,7 +14,7 @@ Everyone else files a report.
 | **Lab / pharmacy** | Record (T3) | `wrong_result_withdrawn`, `refunded`, `issued_in_error` | `under_review` | Doctor, insurer, employer see it as revoked / suspended |
 | **Manufacturer** | Batch (T4) | `quality_recall`, `formulation_discontinued` | `quality_hold` | Pack scans fail; pharmacy return list; vault alert for receipts listing the batch |
 
-Not credentials, so not on Sethu: the doctor's passkey binding (removed if a phone is lost) and
+Not credentials, so not on Sethu: a doctor's sessions (signed out everywhere if a phone is lost) and
 the fill counter itself.
 
 What an issuer **cannot** do: a manufacturer cannot touch a pharmacy licence, a doctor cannot recall

@@ -6,7 +6,7 @@
 
 **Project description (≤ 500 characters):**
 
-MediTrust uses Sethu DIDs and verifiable credentials to stop fake doctors, reused prescriptions, edited lab reports and recalled medicine. The government licenses doctors, labs, pharmacies and makers; doctors sign orders with a passkey; patients hold them in a phone vault and share only what each verifier needs, never the diagnosis. Orders get used up, batches are tracked to the pharmacy, and recalls reach patients via their receipts. No personal data on-chain.
+MediTrust uses Sethu DIDs and verifiable credentials to stop fake doctors, reused prescriptions, edited lab reports and recalled medicine. The government licenses doctors, labs, pharmacies and makers; doctors sign orders from their own DID; patients hold them in a phone vault and share only what each verifier needs, never the diagnosis. Orders get used up, batches are tracked to the pharmacy, and recalls reach patients via their receipts. No personal data on-chain.
 
 ## Long version (about 380 words)
 
@@ -26,9 +26,9 @@ vouch for a fact issues it.
    group — never the emergency contact.
 1. **Licences.** The government (a seeded demo regulator) licenses doctors, labs, pharmacies and
    manufacturers on their own DIDs, and can suspend, reinstate or revoke them. A permanent Doctor
-   Identity QR shows the live licence; "Confirm in person" needs the doctor's passkey.
+   Identity QR shows the live licence; "Confirm in person" needs the real doctor to approve a matching code.
 2. **Doctor orders.** The doctor issues each prescription or test order from their own DID after
-   approving its exact content with a passkey. The patient presents it, bound to one licensed
+   approving its exact content (a server-sealed approval). The patient presents it, bound to one licensed
    verifier and a fresh nonce: the pharmacy sees the drug, the lab sees the tests, nobody sees the
    diagnosis. A fill counter ("10 tablets, max 5 per visit") ends in revocation, so copies fail everywhere.
 3. **Results and receipts.** Labs issue signed reports; pharmacies issue receipts listing batch
@@ -40,7 +40,7 @@ vouch for a fact issues it.
    detected. A recall revokes the batch: counters block the sale, and each patient's vault finds the
    batch on its own receipts and raises an alert — no patient list in the supply chain.
 
-**Innovation.** Health-ID-gated orders, use-able-up prescriptions, passkey-bound content hashes, purpose-based selective
+**Innovation.** Health-ID-gated orders, use-able-up prescriptions, sealed doctor approvals over content hashes, purpose-based selective
 disclosure, reversible suspension, and patient-side recall matching, all on one identity layer.
 
 Only issuers revoke. No personal data goes on-chain: Sethu holds DIDs, schemas, approvals, status

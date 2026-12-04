@@ -64,7 +64,7 @@ All apps use it, so "suspended" is always red and always says "Suspended".
 | bad | red | `suspended`, `revoked`, `cancelled`, `expired`, `unknown`, `used_up`, `authorisation_invalid`, `invalid`, `recalled`, `already_dispensed`, `suspected_clone`, `failed`, `declined` |
 | info | blue | `pending` (waiting for the patient or the doctor) |
 
-Check names (`signature`, `not_revoked`, `doctor_passkey`, …) get fixed wording from
+Check names (`signature`, `not_revoked`, `doctor_approval`, …) get fixed wording from
 `CHECK_LABELS`. Add new ones there, never in an app.
 
 ## 5. Screen patterns

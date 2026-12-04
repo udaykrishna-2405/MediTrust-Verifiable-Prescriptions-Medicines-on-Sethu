@@ -81,8 +81,8 @@ export async function seed(opts: { reset?: boolean; quiet?: boolean } = {}): Pro
   // 3. Staff accounts
   for (const s of staff) {
     const org = s.role === 'doctor' || s.role === 'regulator' ? null : (s.licence?.holderName ?? s.displayName.replace(/ Counter$| QA$/, ''));
-    await q(`INSERT INTO accounts (role, email_hash, password_hash, display_name, did, org_name, passkey_required) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-      [s.role, emailHash(s.email), hashPassword(PW), s.displayName, did(s.didEnv), s.role === 'regulator' ? 'TN Health Regulator (demo)' : org, s.role === 'doctor' || s.role === 'regulator']);
+    await q(`INSERT INTO accounts (role, email_hash, password_hash, display_name, did, org_name) VALUES ($1,$2,$3,$4,$5,$6)`,
+      [s.role, emailHash(s.email), hashPassword(PW), s.displayName, did(s.didEnv), s.role === 'regulator' ? 'TN Health Regulator (demo)' : org]);
   }
   log(`Staff accounts: ${staff.map((s) => s.email).join(', ')} (password ${PW}).`);
 

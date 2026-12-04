@@ -14,24 +14,9 @@ export function createApiClient(opts: ClientOptions) {
     /** POST /api/auth/register — Patient sign-up — creates a DID and a demo health ID card */
     registerPatient: (body: z.input<typeof S.RegisterPatientSchema>) =>
       request(opts, { method: 'POST', path: '/api/auth/register', auth: false, body, bodySchema: S.RegisterPatientSchema, responseSchema: S.AuthResultSchema }),
-    /** POST /api/auth/login — Step 1 — email and password (every role) */
+    /** POST /api/auth/login — Sign in with email and password (every role) */
     login: (body: z.input<typeof S.LoginSchema>) =>
       request(opts, { method: 'POST', path: '/api/auth/login', auth: false, body, bodySchema: S.LoginSchema, responseSchema: S.AuthResultSchema }),
-    /** POST /api/auth/passkey/verify — Step 2 — sign in with the passkey */
-    verifyPasskey: (body: z.input<typeof S.PasskeyVerifySchema>) =>
-      request(opts, { method: 'POST', path: '/api/auth/passkey/verify', auth: false, body, bodySchema: S.PasskeyVerifySchema, responseSchema: S.AuthResultSchema }),
-    /** POST /api/auth/passkey/register — Step 2 (first time) — set up a passkey on this device */
-    registerPasskey: (body: z.input<typeof S.PasskeyRegisterSchema>) =>
-      request(opts, { method: 'POST', path: '/api/auth/passkey/register', auth: false, body, bodySchema: S.PasskeyRegisterSchema, responseSchema: S.AuthResultSchema }),
-    /** POST /api/auth/passkey/skip — Skip passkey setup for now (any role; add one later from Profile) */
-    skipPasskey: (body: z.input<typeof S.PasskeySkipSchema>) =>
-      request(opts, { method: 'POST', path: '/api/auth/passkey/skip', auth: false, body, bodySchema: S.PasskeySkipSchema, responseSchema: S.AuthResultSchema }),
-    /** POST /api/auth/passkeys/options — Profile — start adding a passkey on this device (signed in) */
-    startPasskeySetup: () =>
-      request(opts, { method: 'POST', path: '/api/auth/passkeys/options', auth: true, responseSchema: S.PasskeySetupSchema }),
-    /** POST /api/auth/passkeys — Profile — finish adding the passkey; returns the updated user */
-    addPasskey: (body: z.input<typeof S.PasskeyRegisterSchema>) =>
-      request(opts, { method: 'POST', path: '/api/auth/passkeys', auth: true, body, bodySchema: S.PasskeyRegisterSchema, responseSchema: S.UserSchema }),
     /** GET /api/auth/me — Current user */
     getMe: () =>
       request(opts, { method: 'GET', path: '/api/auth/me', auth: true, responseSchema: S.UserSchema }),
@@ -50,19 +35,19 @@ export function createApiClient(opts: ClientOptions) {
     /** GET /api/licences/mine — The caller's own licence (doctor, lab, pharmacy, manufacturer) */
     getMyLicence: () =>
       request(opts, { method: 'GET', path: '/api/licences/mine', auth: true, responseSchema: S.LicenceSchema }),
-    /** POST /api/orders/drafts — Step 1 — validate, fix issued_at and salt, return the content hash for the doctor's passkey */
+    /** POST /api/orders/drafts — Step 1 — validate, fix issued_at and salt, return the content hash for the doctor to confirm */
     createOrderDraft: (body: z.input<typeof S.OrderDraftSchema>) =>
       request(opts, { method: 'POST', path: '/api/orders/drafts', auth: true, body, bodySchema: S.OrderDraftSchema, responseSchema: S.OrderDraftResultSchema }),
     /** GET /api/orders — Doctor's own orders with fill status */
     listMyOrders: () =>
       request(opts, { method: 'GET', path: '/api/orders', auth: true, responseSchema: z.array(S.OrderSummarySchema) }),
-    /** POST /api/orders — Step 2 — verify the passkey over the hash, then issue the order credential from the doctor's DID */
+    /** POST /api/orders — Step 2 — the doctor confirms the hash, then issue the order credential from the doctor's DID */
     issueOrder: (body: z.input<typeof S.IssueOrderSchema>) =>
       request(opts, { method: 'POST', path: '/api/orders', auth: true, body, bodySchema: S.IssueOrderSchema, responseSchema: S.IssueOrderResultSchema }),
     /** POST /api/orders/{orderId}/cancel — Doctor cancels an order (revokes it on Sethu, reason cancelled_by_doctor) */
     cancelOrder: (params: { orderId: string }, body: z.input<typeof S.RevokeSchema>) =>
       request(opts, { method: 'POST', path: `/api/orders/${encodeURIComponent(params.orderId)}/cancel`, auth: true, body, bodySchema: S.RevokeSchema, responseSchema: undefined }),
-    /** GET /api/doctor-authorisations/{authzId} — Stored passkey approval for an order (regulator, the doctor, the patient) */
+    /** GET /api/doctor-authorisations/{authzId} — Sealed doctor approval for an order (regulator, the doctor, the patient) */
     getDoctorAuthorisation: (params: { authzId: string }) =>
       request(opts, { method: 'GET', path: `/api/doctor-authorisations/${encodeURIComponent(params.authzId)}`, auth: true, responseSchema: S.DoctorAuthorisationSchema }),
     /** GET /api/order-verify/{orderToken} — Public check behind the Order QR — authentic, doctor licensed, fill status; no medical details */
@@ -164,7 +149,7 @@ export function createApiClient(opts: ClientOptions) {
     /** GET /api/doctor-checks/{checkId} — Poll a live doctor check result */
     getDoctorCheck: (params: { checkId: string }) =>
       request(opts, { method: 'GET', path: `/api/doctor-checks/${encodeURIComponent(params.checkId)}`, auth: false, responseSchema: S.DoctorCheckSchema }),
-    /** POST /api/doctor-checks/{checkId}/respond — Doctor allows with passkey; backend presents the licence bound to the check nonce */
+    /** POST /api/doctor-checks/{checkId}/respond — Signed-in doctor allows after matching the code; backend presents the licence bound to the check nonce */
     respondDoctorCheck: (params: { checkId: string }, body: z.input<typeof S.RespondDoctorCheckSchema>) =>
       request(opts, { method: 'POST', path: `/api/doctor-checks/${encodeURIComponent(params.checkId)}/respond`, auth: true, body, bodySchema: S.RespondDoctorCheckSchema, responseSchema: undefined }),
     /** POST /api/reports — Report a fake doctor or pack (public), or a pharmacy or lab with evidence (patient) */

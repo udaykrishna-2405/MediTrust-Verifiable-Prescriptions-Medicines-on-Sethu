@@ -60,10 +60,10 @@ export function OrderVerifyView({ r }: { r: OrderVerifyResult }) {
   return (
     <div className="mt-stack">
       <ResultBanner status={r.outcome} title={r.outcome === 'valid' ? `Genuine ${r.orderType === 'test' ? 'test order' : 'prescription'}` : undefined}
-        detail={r.outcome === 'valid' ? 'Signed by a licensed doctor with their passkey. Medical details are not shown here.' : undefined} />
+        detail={r.outcome === 'valid' ? 'Issued and approved by a licensed doctor. Medical details are not shown here.' : undefined} />
       <KeyValue items={[
         ...(r.doctor ? [{ label: 'Doctor', value: `${r.doctor.name} · ${r.doctor.regNo}` }, { label: 'Licence', value: <StatusBadge status={r.doctor.licenceStatus} /> }] : []),
-        ...(r.authorisation ? [{ label: 'Approved', value: `${fmtDateTime(r.authorisation.authorisedAt)} · ${r.authorisation.passkeyVerified ? 'passkey verified' : 'passkey NOT verified'}` }] : []),
+        ...(r.authorisation ? [{ label: 'Approved', value: `${fmtDateTime(r.authorisation.authorisedAt)} · ${r.authorisation.approvalVerified ? 'doctor approval verified' : 'doctor approval NOT verified'}` }] : []),
         ...(r.fill ? [{ label: 'Given so far', value: <><StatusBadge status={r.fill.status} /> {r.fill.fills} visit{r.fill.fills === 1 ? '' : 's'}{r.fill.lastFilledAt ? `, last ${fmtDateTime(r.fill.lastFilledAt)}` : ''}</> }] : []),
         ...(r.validUntil ? [{ label: 'Valid until', value: fmtDate(r.validUntil) }] : []),
       ]} />
@@ -80,7 +80,7 @@ export function DoctorProfileView({ p, confirmed }: { p: DoctorProfile; confirme
     <div className="mt-stack">
       <ResultBanner tone={!active ? 'bad' : confirmed ? 'ok' : 'warn'}
         title={!active ? `Licence ${l.status}` : confirmed ? 'Confirmed in person' : 'Licence is real — confirm the person'}
-        detail={!active ? 'Do not consult this person as a doctor.' : confirmed ? 'The person in front of you approved with the passkey on this licence.' : 'Compare the photo, or ask them to approve a live check on their phone.'} />
+        detail={!active ? 'Do not consult this person as a doctor.' : confirmed ? 'The doctor approved this check from their own signed-in MediTrust account.' : 'Compare the photo, or ask them to approve a live check on their phone.'} />
       {l.photoDataUrl && <img className="mt-photo" src={l.photoDataUrl} alt={`Register photo of ${l.holderName}`} />}
       <KeyValue items={[
         { label: 'Name', value: l.holderName },

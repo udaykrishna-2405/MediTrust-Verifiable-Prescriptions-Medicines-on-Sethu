@@ -6,8 +6,8 @@ info:
     Contract between the MediTrust apps (doctor, lab, vault, pharmacy, verify-web, regulator) and
     services/backend. GENERATED together with packages/shared/src/api.ts — never edit one alone.
     Trust triangles on Sethu (decisions 010, 011): T0 health ID cards, T1 licences, T2 doctor
-    orders, T3 results / receipts / invoices, T4 medicine batches. Sign-in: email + password, then
-    a passkey (required for doctors and the regulator). Errors always use the Error schema; codes are in
+    orders, T3 results / receipts / invoices, T4 medicine batches. Sign-in: email + password.
+    Errors always use the Error schema; codes are in
     packages/shared/src/errors.ts. Status changes are polled (every 1 s, at most 120 s).
     The Sethu API key never reaches an app: only services/backend talks to Sethu.
 servers:
@@ -74,7 +74,7 @@ paths:
     post:
       tags: ["auth"]
       operationId: "login"
-      summary: "Step 1 — email and password (every role)"
+      summary: "Sign in with email and password (every role)"
       security: []
       requestBody:
         required: true
@@ -89,97 +89,6 @@ paths:
               schema: { $ref: "#/components/schemas/AuthResult" }
         "401": { $ref: '#/components/responses/Error' }
         "429": { $ref: '#/components/responses/Error' }
-
-  /api/auth/passkey/verify:
-    post:
-      tags: ["auth"]
-      operationId: "verifyPasskey"
-      summary: "Step 2 — sign in with the passkey"
-      security: []
-      requestBody:
-        required: true
-        content:
-          "application/json":
-            schema: { $ref: "#/components/schemas/PasskeyVerify" }
-      responses:
-        "200":
-          description: "OK"
-          content:
-            "application/json":
-              schema: { $ref: "#/components/schemas/AuthResult" }
-        "400": { $ref: '#/components/responses/Error' }
-        "401": { $ref: '#/components/responses/Error' }
-
-  /api/auth/passkey/register:
-    post:
-      tags: ["auth"]
-      operationId: "registerPasskey"
-      summary: "Step 2 (first time) — set up a passkey on this device"
-      security: []
-      requestBody:
-        required: true
-        content:
-          "application/json":
-            schema: { $ref: "#/components/schemas/PasskeyRegister" }
-      responses:
-        "200":
-          description: "OK"
-          content:
-            "application/json":
-              schema: { $ref: "#/components/schemas/AuthResult" }
-        "400": { $ref: '#/components/responses/Error' }
-        "401": { $ref: '#/components/responses/Error' }
-
-  /api/auth/passkey/skip:
-    post:
-      tags: ["auth"]
-      operationId: "skipPasskey"
-      summary: "Skip passkey setup for now (any role; add one later from Profile)"
-      security: []
-      requestBody:
-        required: true
-        content:
-          "application/json":
-            schema: { $ref: "#/components/schemas/PasskeySkip" }
-      responses:
-        "200":
-          description: "OK"
-          content:
-            "application/json":
-              schema: { $ref: "#/components/schemas/AuthResult" }
-        "401": { $ref: '#/components/responses/Error' }
-
-  /api/auth/passkeys/options:
-    post:
-      tags: ["auth"]
-      operationId: "startPasskeySetup"
-      summary: "Profile — start adding a passkey on this device (signed in)"
-      responses:
-        "201":
-          description: "OK"
-          content:
-            "application/json":
-              schema: { $ref: "#/components/schemas/PasskeySetup" }
-        "401": { $ref: '#/components/responses/Error' }
-
-  /api/auth/passkeys:
-    post:
-      tags: ["auth"]
-      operationId: "addPasskey"
-      summary: "Profile — finish adding the passkey; returns the updated user"
-      requestBody:
-        required: true
-        content:
-          "application/json":
-            schema: { $ref: "#/components/schemas/PasskeyRegister" }
-      responses:
-        "201":
-          description: "OK"
-          content:
-            "application/json":
-              schema: { $ref: "#/components/schemas/User" }
-        "400": { $ref: '#/components/responses/Error' }
-        "401": { $ref: '#/components/responses/Error' }
 
   /api/auth/me:
     get:
@@ -274,7 +183,7 @@ paths:
     post:
       tags: ["orders"]
       operationId: "createOrderDraft"
-      summary: "Step 1 — validate, fix issued_at and salt, return the content hash for the doctor's passkey"
+      summary: "Step 1 — validate, fix issued_at and salt, return the content hash for the doctor to confirm"
       description: "Doctor only. Fails with LICENCE_INACTIVE if the doctor's licence is not active on Sethu. Drafts expire after 5 minutes."
       requestBody:
         required: true
@@ -294,7 +203,7 @@ paths:
     post:
       tags: ["orders"]
       operationId: "issueOrder"
-      summary: "Step 2 — verify the passkey over the hash, then issue the order credential from the doctor's DID"
+      summary: "Step 2 — the doctor confirms the hash, then issue the order credential from the doctor's DID"
       requestBody:
         required: true
         content:
@@ -346,7 +255,7 @@ paths:
     get:
       tags: ["orders"]
       operationId: "getDoctorAuthorisation"
-      summary: "Stored passkey approval for an order (regulator, the doctor, the patient)"
+      summary: "Sealed doctor approval for an order (regulator, the doctor, the patient)"
       parameters:
         - name: "authzId"
           in: "path"
@@ -958,7 +867,7 @@ paths:
     post:
       tags: ["doctors"]
       operationId: "respondDoctorCheck"
-      summary: "Doctor allows with passkey; backend presents the licence bound to the check nonce"
+      summary: "Signed-in doctor allows after matching the code; backend presents the licence bound to the check nonce"
       parameters:
         - name: "checkId"
           in: "path"
@@ -1091,7 +1000,7 @@ components:
       properties:
         name:
           type: "string"
-          examples: ["signature", "issuer_approved", "revocation_status", "suspension_status", "holder_binding", "nonce", "audience", "doctor_passkey", "doctor_licence_active", "verifier_licensed", "fills_left"]
+          examples: ["signature", "issuer_approved", "revocation_status", "suspension_status", "holder_binding", "nonce", "audience", "doctor_approval", "doctor_licence_active", "verifier_licensed", "fills_left"]
         ok: { type: "boolean" }
         detail: { type: "string" }
     LabelValue:
@@ -1134,63 +1043,20 @@ components:
     User:
       description: "Every staff member acts through their own DID (doctor) or their organisation's DID (lab, pharmacy, manufacturer, regulator)."
       type: "object"
-      required: ["id", "role", "displayName", "hasPasskey"]
+      required: ["id", "role", "displayName"]
       properties:
         id: { type: "string" }
         role: { $ref: "#/components/schemas/Role" }
         displayName: { type: "string" }
         did: { type: "string", minLength: 8 }
         orgName: { type: "string" }
-        hasPasskey: { type: "boolean" }
     AuthResult:
-      description: "Step 1 (email + password) may finish sign-in or ask for the passkey step."
+      description: "Signed in: email + password, one step, every role."
       type: "object"
-      required: ["next", "user", "passkeyRequired"]
+      required: ["user", "token"]
       properties:
-        next: { type: "string", enum: ["done", "verify_passkey", "register_passkey"] }
         user: { $ref: "#/components/schemas/User" }
-        token: { type: "string", description: "Session token; present only when next = done" }
-        pendingToken: { type: "string", description: "5-minute token for the passkey step" }
-        webauthnOptions:
-          type: "object"
-          additionalProperties: true
-          description: "Authentication options (verify_passkey) or registration options (register_passkey)"
-        passkeyRequired:
-          type: "boolean"
-          description: "True for roles that sign with the passkey (doctor, regulator). Every role may skip at sign-in and add one later from Profile; doctors need it before signing an order"
-    PasskeyRegister:
-      type: "object"
-      required: ["pendingToken", "attestation"]
-      properties:
-        pendingToken: { type: "string" }
-        attestation:
-          type: "object"
-          additionalProperties: true
-          description: "RegistrationResponseJSON from @simplewebauthn/browser"
-    PasskeyVerify:
-      type: "object"
-      required: ["pendingToken", "assertion"]
-      properties:
-        pendingToken: { type: "string" }
-        assertion:
-          type: "object"
-          additionalProperties: true
-          description: "AuthenticationResponseJSON from @simplewebauthn/browser"
-    PasskeySkip:
-      type: "object"
-      required: ["pendingToken"]
-      properties:
-        pendingToken: { type: "string" }
-    PasskeySetup:
-      description: "Start adding a passkey from Profile while signed in."
-      type: "object"
-      required: ["pendingToken", "webauthnOptions"]
-      properties:
-        pendingToken: { type: "string", description: "5-minute token for addPasskey" }
-        webauthnOptions:
-          type: "object"
-          additionalProperties: true
-          description: "Registration options for @simplewebauthn/browser"
+        token: { type: "string", description: "Session token (Authorization: Bearer)" }
     CreateLicence:
       description: "T1. Regulator issues a sudophish-licence-v1 credential. Doctors need qualification; labs, pharmacies and manufacturers need address and gstin."
       type: "object"
@@ -1306,7 +1172,7 @@ components:
         validDays: { type: "integer", minimum: 1, maximum: 90 }
     OrderDraftResult:
       type: "object"
-      required: ["draftId", "contentHash", "contentHashShort", "issuedAt", "issuerDid", "summary", "webauthnOptions", "expiresAt"]
+      required: ["draftId", "contentHash", "contentHashShort", "issuedAt", "issuerDid", "summary", "expiresAt"]
       properties:
         draftId: { type: "string", format: "uuid" }
         contentHash: { $ref: "#/components/schemas/Hex64" }
@@ -1316,18 +1182,16 @@ components:
         summary:
           type: "array"
           items: { $ref: "#/components/schemas/LabelValue" }
-        webauthnOptions:
-          type: "object"
-          additionalProperties: true
-          description: "PublicKeyCredentialRequestOptionsJSON; challenge = base64url of the 32 raw bytes of contentHash"
         expiresAt: { type: "string", format: "date-time" }
     IssueOrder:
-      description: "Step 2. Backend checks the passkey, re-checks the doctor's licence status on Sethu, then issues from the doctor's DID."
+      description: "Step 2. The signed-in doctor confirms the reviewed content hash; the backend seals the approval, re-checks the licence on Sethu, then issues from the doctor's DID."
       type: "object"
-      required: ["draftId", "passkeyAssertion"]
+      required: ["draftId", "confirmContentHash"]
       properties:
         draftId: { type: "string", format: "uuid" }
-        passkeyAssertion: { type: "object", additionalProperties: true, description: "AuthenticationResponseJSON" }
+        confirmContentHash:
+          $ref: "#/components/schemas/Hex64"
+          description: "The content hash the doctor reviewed; must match the draft"
     IssueOrderResult:
       type: "object"
       required: ["orderId", "credentialId", "orderType", "contentHash", "doctorAuthzId", "orderQr", "verifyUrl"]
@@ -1341,21 +1205,17 @@ components:
         verifyUrl: { type: "string", format: "uri", description: "verify-web /o/<payload> URL printed under the QR" }
     DoctorAuthorisation:
       type: "object"
-      required: ["id", "contentHash", "doctorDid", "authorisedAt", "passkey", "licenceCredentialId", "licenceStatusAtIssue"]
+      required: ["id", "contentHash", "doctorDid", "authorisedAt", "method", "seal", "sealValid", "licenceCredentialId", "licenceStatusAtIssue"]
       properties:
         id: { type: "string" }
         contentHash: { $ref: "#/components/schemas/Hex64" }
         doctorDid: { type: "string", minLength: 8 }
         authorisedAt: { type: "string", format: "date-time" }
-        passkey:
-          type: "object"
-          required: ["credentialId", "authenticatorData", "clientDataJSON", "signature", "publicKey"]
-          properties:
-            credentialId: { type: "string" }
-            authenticatorData: { type: "string" }
-            clientDataJSON: { type: "string", description: "base64url; its challenge equals the content hash" }
-            signature: { type: "string" }
-            publicKey: { type: "string", description: "COSE key bound to doctorDid, base64url" }
+        method: { type: "string", enum: ["signed_in_confirmation"] }
+        seal:
+          $ref: "#/components/schemas/Hex64"
+          description: "HMAC-SHA256 under the server secret over id|doctorDid|contentHash|authorisedAt"
+        sealValid: { type: "boolean" }
         licenceCredentialId: { type: "string" }
         licenceStatusAtIssue: { $ref: "#/components/schemas/LicenceStatus" }
     OrderSummary:
@@ -1393,11 +1253,11 @@ components:
             registerSource: { type: "string" }
         authorisation:
           type: "object"
-          required: ["authorisedAt", "contentHashShort", "passkeyVerified"]
+          required: ["authorisedAt", "contentHashShort", "approvalVerified"]
           properties:
             authorisedAt: { type: "string", format: "date-time" }
             contentHashShort: { type: "string" }
-            passkeyVerified: { type: "boolean" }
+            approvalVerified: { type: "boolean" }
         fill:
           type: "object"
           required: ["status", "fills"]
@@ -1830,16 +1690,10 @@ components:
         doctorDid: { type: "string", minLength: 8 }
     PendingDoctorCheck:
       type: "object"
-      required: ["checkId", "matchCode", "challenge", "rpId", "allowCredentials", "createdAt", "expiresAt"]
+      required: ["checkId", "matchCode", "createdAt", "expiresAt"]
       properties:
         checkId: { type: "string", format: "uuid" }
         matchCode: { type: "string", minLength: 4, maxLength: 4 }
-        challenge: { type: "string", description: "base64url WebAuthn challenge to sign with the passkey" }
-        rpId: { type: "string" }
-        allowCredentials:
-          type: "array"
-          items: { type: "string" }
-          description: "The doctor's passkey credential ids"
         createdAt: { type: "string", format: "date-time" }
         expiresAt: { type: "string", format: "date-time" }
     DoctorCheck:
@@ -1867,10 +1721,6 @@ components:
       required: ["allow"]
       properties:
         allow: { type: "boolean" }
-        passkeyAssertion:
-          type: "object"
-          additionalProperties: true
-          description: "Required when allow = true; challenge = the check nonce"
     Report:
       type: "object"
       required: ["kind", "ref"]

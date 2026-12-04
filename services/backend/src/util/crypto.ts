@@ -1,5 +1,5 @@
 /** Small crypto helpers (Node). */
-import { createCipheriv, createDecipheriv, createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { config } from '../config';
 
 export const sha256Hex = (data: string | Buffer): string => createHash('sha256').update(data).digest('hex');
@@ -48,4 +48,10 @@ export function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
   const e = Object.entries(value as Record<string, unknown>).filter(([, v]) => v !== undefined).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   return `{${e.map(([k, v]) => `${JSON.stringify(k)}:${canonical(v)}`).join(',')}}`;
+}
+
+/** Server-sealed approval of an order by a signed-in doctor: HMAC-SHA256 under a key derived from SERVER_SECRET. */
+export function approvalSeal(parts: string[]): string {
+  const key = createHash('sha256').update(`meditrust-approval|${config.SERVER_SECRET}`).digest();
+  return createHmac('sha256', key).update(parts.join('|')).digest('hex');
 }

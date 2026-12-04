@@ -12,7 +12,7 @@ export function Home() {
   const missing = lic.error instanceof MediTrustApiError && lic.error.code === 'LICENCE_MISSING';
   const active = lic.data?.status === 'active';
   return (
-    <Page title={`Welcome, ${user.displayName}`} subtitle="Every order you issue is signed by your own DID and approved with your passkey."
+    <Page title={`Welcome, ${user.displayName}`} subtitle="Every order you issue is signed by your own DID."
       actions={<Button onClick={() => nav('/consult')} disabled={!active}>New consultation</Button>}>
       <LiveChecks />
       {lic.loading ? <Spinner /> : missing ? <ResultBanner tone="bad" title="No licence on your DID" detail="Ask the regulator to issue your licence before you can write orders." />
@@ -27,7 +27,6 @@ export function Home() {
                 { label: 'Valid until', value: fmtDate(lic.data.validUntil) },
                 { label: 'Issued by', value: <>Demo regulator <span className="mt-hint">({lic.data.registerSource})</span></> },
                 { label: 'My DID', value: <span className="mt-mono">{user.did}</span> },
-                { label: 'Passkey', value: user.hasPasskey ? 'Set up on this account' : 'Not set up' },
               ]} />
             </Card>
           </>

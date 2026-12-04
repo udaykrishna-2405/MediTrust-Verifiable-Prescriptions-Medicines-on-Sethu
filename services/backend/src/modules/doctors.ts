@@ -4,7 +4,7 @@ import { Router } from 'express';
 import { RespondDoctorCheckSchema, StartDoctorCheckSchema, type DoctorCheck } from '@meditrust/shared';
 import { config, sethuMode } from '../config';
 import { one, q } from '../db';
-import { passkeysOf, requireAuth, requirePasskey, verifyAssertion } from '../auth';
+import { requireAuth } from '../auth';
 import { sethu } from '../sethu';
 import { ah, fail, parse } from '../util/http';
 import { decrypt } from '../util/crypto';
@@ -52,8 +52,7 @@ doctorsRouter.post('/api/doctor-checks', ah(async (req, res) => {
 doctorsRouter.get('/api/doctor-checks', requireAuth('doctor'), ah(async (req, res) => {
   const rows = await q<{ check_id: string; match_code: string; nonce: string; created_at: string; expires_at: string }>(
     `SELECT * FROM doctor_checks WHERE doctor_did = $1 AND status = 'pending' AND expires_at > now() ORDER BY created_at DESC`, [req.account!.did]);
-  const creds = (await passkeysOf(req.account!.id)).map((p) => p.credential_id);
-  res.json(rows.map((r) => ({ checkId: r.check_id, matchCode: r.match_code, challenge: r.nonce, rpId: config.WEBAUTHN_RP_ID, allowCredentials: creds,
+  res.json(rows.map((r) => ({ checkId: r.check_id, matchCode: r.match_code,
     createdAt: new Date(r.created_at).toISOString(), expiresAt: new Date(r.expires_at).toISOString() })));
 }));
 
@@ -66,9 +65,7 @@ doctorsRouter.post('/api/doctor-checks/:checkId/respond', requireAuth('doctor'),
   if (!c || c.doctor_did !== me.did) fail(404, 'NOT_FOUND');
   if (c!.status !== 'pending' || new Date(c!.expires_at).getTime() < Date.now()) fail(410, 'REQUEST_EXPIRED');
   if (!b.allow) { await q(`UPDATE doctor_checks SET status = 'declined' WHERE check_id = $1`, [c!.check_id]); res.status(204).end(); return; }
-  await requirePasskey(me.id);
-  if (!b.passkeyAssertion) fail(400, 'PASSKEY_REQUIRED');
-  await verifyAssertion(me.id, b.passkeyAssertion, c!.nonce, me.did);
+  // The doctor, signed in on their own account, allows the check after matching the code on both screens.
   // Fresh licence presentation from the doctor's DID, bound to this check's nonce.
   const l = (await licenceOf(me.did, 'doctor'))!;
   const { presentation } = await sethu.createPresentation({ credential_id: l.credential_id, holder_did: me.did, disclose: ['qualification', 'specialty'], nonce: c!.nonce, audience: `doctor-check:${c!.check_id}` });

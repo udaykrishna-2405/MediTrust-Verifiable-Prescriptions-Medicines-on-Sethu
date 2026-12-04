@@ -19,9 +19,6 @@ const Env = z.object({
   SERVER_SECRET: z.string().min(16).default('dev-only-change-me-0123456789abcdef'),
   EMAIL_PEPPER: z.string().min(8).default('dev-only-pepper'),
   CORS_ORIGINS: z.string().default('http://localhost:5101,http://localhost:5102,http://localhost:5103,http://localhost:5104,http://localhost:5105,http://localhost:5106'),
-  /** WebAuthn relying party. localhost in development; your parent domain in production. */
-  WEBAUTHN_RP_ID: z.string().default('localhost'),
-  WEBAUTHN_RP_NAME: z.string().default('MediTrust'),
   VERIFY_WEB_URL: z.string().default('http://localhost:5105'),
   /** Public URL of this backend, put inside request QR codes. */
   PUBLIC_API_URL: z.string().default('http://localhost:4000'),

@@ -18,7 +18,7 @@ to licensed pharmacies (T4), and recalls reach Asha through the batch number on 
 | --- | --- | --- |
 | Laptop (projector) | Regulator + manufacturer (:5104), pharmacy (:5103), lab (:5106) in tabs | regulator@demo.meditrust, qa@pharmaco.demo, counter@pharmacyx.demo, desk@apexdiag.demo |
 | Phone 1 | Patient vault (:5102) | asha@demo.meditrust |
-| Phone 2 | Doctor app (:5101) | dr.a@demo.meditrust (passkey) |
+| Phone 2 | Doctor app (:5101) | dr.a@demo.meditrust |
 | Phone 3 (spare) | verify-web via camera | — |
 
 Pre-done by `npm run seed` (saves quota and time): 5 licences, Asha's and Ravi's health IDs, batches PT10 / PX22 / SR13 dispatched to Pharmacy X with invoices. All passwords `Demo@12345`.
@@ -36,7 +36,7 @@ Everyone verifies on Sethu, nobody calls anybody."
 | --- | --- | --- | --- | --- | --- |
 | 1 | 0:00 | T1 | Asha scans Dr. A's **Doctor Identity QR** in her vault, taps **Confirm in person**; Dr. A approves the match code with fingerprint | Amber "Licence is real — confirm the person" → same 4-digit code on both screens → green | Impostor with a copied QR |
 | 2 | 0:30 | T0 (2) | Dr. A opens **Consult**, scans Asha's **My ID QR**; Asha's vault shows "Dr. A (licensed ✓) will see: age band, year of birth, gender, blood group · Hidden: emergency contact"; she approves | Doctor sees the verified health ID | Ordering without a verified ID → `HEALTH_ID_REQUIRED` |
-| 3 | 1:00 | T2 | Dr. A orders **Paracetamol 500 mg, 10 tablets, max 5 per visit** and a CBC test; sees "Signing order 3f9a…", approves with passkey | Two orders from **Dr. A's DID** land in Asha's vault with Order QRs | Edited order after approval → `AUTHORISATION_MISMATCH` |
+| 3 | 1:00 | T2 | Dr. A orders **Paracetamol 500 mg, 10 tablets, max 5 per visit** and a CBC test; sees "Signing order 3f9a…", taps **Approve and sign order** | Two orders from **Dr. A's DID** land in Asha's vault with Order QRs | Edited order after approval → `AUTHORISATION_MISMATCH` |
 | 4 | 1:30 | T2 → T3 | Pharmacy X scans the Order QR; Asha sees "Pharmacy X (licensed ✓) · Hidden: diagnosis"; approves; scans a PT10 pack; dispenses 5 | Checklist all green; **5 of 10 left**; receipt with batch PT10 in the vault | Pharmacy Y (unlicensed) → refused before anything is shared; second visit → "Used up" everywhere |
 | 5 | 2:10 | T2 → T3 | Apex scans the CBC order (tests only), uploads the PDF, issues the report; Asha opens it (decrypted on her phone, hash checked) and shares it with Dr. A | Signed report; doctor sees the result; an employer would see only the amount | Edited PDF → hash mismatch |
 | 6 | 2:50 | (6) (5) T3 | PharmaCo creates batch **QA01**, prints labels, scans Pharmacy X's **counter QR** → "Trusted by MediTrust"; dispatches 10 at ₹18.00; tries Pharmacy Y | Batch credential + GST invoice land in Pharmacy X's stock, with PharmaCo's licence shown live | Dispatch to Pharmacy Y → `NOT_LICENSED` |
@@ -50,6 +50,6 @@ Everyone verifies on Sethu, nobody calls anybody."
 
 - Sandbox down or `RATE_LIMITED` → backend `SETHU_MOCK=true` (one env var, restart) and say so.
 - Camera fails → paste the QR string ("Paste code" on every scanner screen).
-- Passkey prompt fails on the laptop → do steps 1–2 on Phone 2 only (WebAuthn needs HTTPS through the tunnel).
+- Camera fails on a phone → use the paste field under each scanner (the camera needs HTTPS through the tunnel).
 - Network down → pre-recorded backup video.
 - Fresh state between rehearsals → `npm run seed -w @meditrust/backend -- --reset` (mock mode only).

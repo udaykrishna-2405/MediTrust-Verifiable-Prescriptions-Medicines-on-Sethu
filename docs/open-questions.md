@@ -10,7 +10,7 @@ Guide (private — do not copy its URLs or keys into this repo).
 | 6 | Can our backend call `POST /v1/presentations` for a platform-held patient DID on the patient's behalf after the patient approves in our vault? | Presentation broker (P1) | Patient approves in the Sethu Console flow; backend proxies | _open_ |
 | 7 | Will `/v1/verify` accept an SD-JWT + KB-JWT built off-platform for a `did:key` holder? | v2 self-custody (P3) | Stay on platform-held keys | _open_ |
 | 8 | Hackathon duration, deliverables, submission deadline | Scope | Plan for a 24 h build | _partly answered: judges look for innovation and a clear problem and solution_ |
-| 11 | Can a `did:sethu` DID document take an extra verification method (the doctor's passkey key)? | v2 doctor key custody | v1: passkey bound to the doctor DID in our DB | _open_ |
+| 11 | Can a `did:sethu` DID document take an extra verification method (a doctor-held key)? | v2 doctor key custody | v1: signed-in approval sealed by the backend (decision 012) | _open_ |
 | 12 | May we run our own mock regulator DID that issues licences, or is there a regulator persona? | T1 | Our seeded `Health_Regulator_TN`, labelled "Demo regulator" / `DEMO-SEED` | _open_ |
 | 13 | Policy: when a doctor's licence is suspended, are earlier orders still valid? | Dispense rules | Our default: H1/X blocked, others need a logged pharmacist review | _open_ |
 | 14 | Can an asset be transferred to a DID we did not create (another team's pharmacy) — and does `/proof-bundle` include the full transfer chain? | T4 dispatch | Transfer only between our own DIDs in the demo | _open_ |

@@ -12,7 +12,6 @@
   "dependencies": {
     "@meditrust/shared": "0.1.0",
     "@meditrust/ui": "1.0.0",
-    "@simplewebauthn/browser": "^14.0.0",
     "html5-qrcode": "^2.3.8",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

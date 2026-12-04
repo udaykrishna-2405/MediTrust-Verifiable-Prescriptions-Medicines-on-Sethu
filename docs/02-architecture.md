@@ -36,11 +36,11 @@ flowchart TB
     PUB["verify-web<br/>pack / order / doctor / counter pages, recalls"]
   end
   subgraph B["Backend · Node.js + Express"]
-    AUTH[Auth: email + password, passkeys, sessions]
+    AUTH[Auth: email + password, sessions]
     HID[Health ID T0]
     FILES[Encrypted files]
     LIC[Licences T1]
-    ORD[Orders T2: draft, passkey, issue]
+    ORD[Orders T2: draft, approve, issue]
     PRES[Presentation broker + rules]
     FUL[Fulfilment: dispense counter, lab report → T3]
     BAT[Batches T4: Merkle, assets, dispatch, recalls]
@@ -65,7 +65,7 @@ flowchart TB
 | 1 | Sethu | DIDs, schemas, issuer approvals, credential status, asset owner + history + metadata hash | Personal or medical data |
 | 2 | Postgres `files` (AES-256-GCM ciphertext, per-file key) | Full lab report PDFs, doctor photos | Plaintext; the report key reaches only the patient's vault view |
 | 3 | Patient's phone (vault) | Orders, reports, receipts (raw SD-JWTs + decoded claims), profile | — |
-| 3b | Our Postgres | Accounts (email hash, scrypt password, encrypted name), passkeys, sessions (token hashes), order-id hashes, fill counters, licence mirror, health-ID index, batch / dispatch / invoice rows, status-change log, audit chain; drafts and presentation results encrypted | Readable diagnoses, results, emails |
+| 3b | Our Postgres | Accounts (email hash, scrypt password, encrypted name), sessions (token hashes), order-id hashes, fill counters, licence mirror, health-ID index, batch / dispatch / invoice rows, status-change log, audit chain; drafts and presentation results encrypted | Readable diagnoses, results, emails |
 
 Rules: (1) no PII on-chain; (2) no readable health data in Postgres or logs; (3) the Sethu key exists only in
 the backend `.env`; (4) apps call only our backend, through the generated client.
@@ -83,14 +83,14 @@ sequenceDiagram
   participant P as Pharmacy app
   D->>B: POST /api/orders/drafts
   B->>S: GET /v1/credentials/{licence}/status (active?)
-  B-->>D: contentHash + WebAuthn options
-  D->>B: POST /api/orders (passkey assertion over hash)
+  B-->>D: contentHash + summary
+  D->>B: POST /api/orders (confirmContentHash) → sealed approval
   B->>S: POST /v1/credentials (issuer = doctor DID, holder = patient)
   B-->>V: outbox: order credential
   P->>B: POST /api/presentation-requests {purpose: dispense, orderToken}
   V->>B: POST /respond {disclose: drug, dose, qty, name}
   B->>S: POST /v1/presentations, POST /v1/verify
-  B->>B: rules: passkey, doctor licence now, fills left, verifier licensed
+  B->>B: rules: sealed approval, doctor licence now, fills left, verifier licensed
   B-->>P: result + checklist
   P->>B: POST /api/dispenses {qty 5, packs}
   B->>B: UPDATE orders SET quantity_left = 5

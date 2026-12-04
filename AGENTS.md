@@ -12,11 +12,11 @@ IIT Madras DID / verifiable-credential registry given only to winter-school part
 public "Setu" API platform; do not use or reference that product).
 Five credentials (decisions 010 and 011): **T0** health ID (government → patient, verified by the
 doctor before every order), **T1** licences (government → doctor / lab / pharmacy /
-manufacturer DIDs), **T2** doctor order (the doctor's own DID issues after a passkey approval →
+manufacturer DIDs), **T2** doctor order (the doctor's own DID issues after the doctor approves it →
 patient → pharmacy or lab), **T3** record: lab report, pharmacy receipt (→ patient → doctor / insurer /
 employer) or manufacturer invoice (→ pharmacy), **T4** medicine batch (manufacturer → pharmacy, plus a
-Sethu asset per batch). App logins are our own (email + password, then a passkey — every role may "Skip for now" and add
-one later from Profile; doctors need one before signing an order) — Sethu does not manage users. Details:
+Sethu asset per batch). App logins are our own (email + password, every role; no passkeys — decision 012) — Sethu does not
+manage users. Details:
 `docs/01-product-spec.md`, `docs/02-architecture.md`. Do not add credentials, triangles or flows
 that are not in these docs.
 

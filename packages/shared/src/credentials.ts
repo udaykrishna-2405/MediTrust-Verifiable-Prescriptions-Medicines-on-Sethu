@@ -68,7 +68,7 @@ export interface OrderClaims {
   order_type: OrderType;
   prescriber_name: string;
   prescriber_reg_no: string;
-  issued_at: string; // ISO 8601 UTC of the passkey approval
+  issued_at: string; // ISO 8601 UTC of the doctor's approval
   patient_name: string;
   health_id?: string;
   age_band: AgeBand;
@@ -85,7 +85,7 @@ export interface OrderClaims {
   // test orders
   tests?: string[];
   test_notes?: string;
-  // passkey binding (order-hash.ts)
+  // approval binding (order-hash.ts)
   content_hash: string;
   content_salt: string;
   doctor_authz_id: string;

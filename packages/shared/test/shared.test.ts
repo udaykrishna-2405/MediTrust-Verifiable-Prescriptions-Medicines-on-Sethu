@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DISCLOSURE, PURPOSES, isDisclosureAllowed } from '../src/disclosure';
-import { canonicalJson, challengeFromHash, orderContentHash, type OrderHashInput } from '../src/order-hash';
+import { canonicalJson, orderContentHash, type OrderHashInput } from '../src/order-hash';
 import { REVOCATION_REASONS, SCHEMA_IDS, SUSPENSION_REASONS } from '../src/credentials';
 import { PurposeSchema } from '../src/api';
 
@@ -77,7 +77,6 @@ test('order content hash is stable, key-order independent and changes with any f
   const salted = orderInput();
   salted.salt = 'b'.repeat(64);
   assert.notEqual(await orderContentHash(salted), a);
-  assert.equal(challengeFromHash(a).length, 32);
   assert.equal(canonicalJson({ b: 1, a: [2, { d: 3, c: 4 }] }), '{"a":[2,{"c":4,"d":3}],"b":1}');
 });
 

@@ -39,7 +39,7 @@ that cannot be checked, cannot be "used up" and cannot be withdrawn.
 > Every fact is signed by whoever can vouch for it, held by the person it is about, and checked by
 > the next person against Sethu. The government licenses doctors, labs, pharmacies and
 > manufacturers. The doctor issues each prescription or test order from their own DID, approved
-> with a passkey. The patient keeps orders, reports and receipts in a phone vault and shares only
+> from their own signed-in account. The patient keeps orders, reports and receipts in a phone vault and shares only
 > what each verifier needs — never the diagnosis. The pharmacy gives only what is left on the
 > order; when it reaches zero the order is revoked for everyone. Manufacturers ship signed batches
 > to licensed pharmacies, and a recall reaches the patient through the batch number on their receipt.
@@ -49,7 +49,7 @@ that cannot be checked, cannot be "used up" and cannot be withdrawn.
 1. **A prescription that can be "used up".** A fill counter plus a Sethu revocation turns a
    prescription into a single-use, partially-fillable credential: "10 tablets, max 5 per visit"
    works across any number of pharmacies, and a photocopy is worthless.
-2. **The doctor's passkey is bound to the exact content.** The doctor approves a salted hash of
+2. **The doctor's approval is bound to the exact content.** The doctor approves a salted hash of
    the order; changing one character after approval fails. No stamp, no forgery.
 3. **Purpose-based selective disclosure.** One order shows the pharmacy the drug but not the
    diagnosis; one lab report shows the doctor the result, the insurer the bill, the employer only
@@ -90,7 +90,7 @@ facts it never saw, every diagnosis would pass through it, recalls would wait on
 would forge everything ([decision 010](decisions/010-light-four-triangles.md)).
 
 **How the triangles meet:** the vault shares a T2 order only with a verifier whose T1 licence is
-live. The pharmacy checks T2 (Sethu signature and status, doctor's passkey, doctor's licence now,
+live. The pharmacy checks T2 (Sethu signature and status, doctor's sealed approval, doctor's licence now,
 fills left) and scans each pack against its T4 stock before the sale; the T3 receipt carries the
 batch numbers home.
 
@@ -99,7 +99,7 @@ batch numbers home.
 | Actor | Demo identity | App |
 | --- | --- | --- |
 | Government (demo regulator) | Health_Regulator_TN — our seeded DID, labelled "Demo regulator" | Regulator |
-| Doctors | Dr. A (issuer), Dr. B (suspension demo), each with own DID, licence, passkey | Doctor |
+| Doctors | Dr. A (issuer), Dr. B (suspension demo), each with own DID and licence | Doctor |
 | Lab | Apex Diagnostics | Lab |
 | Pharmacies | Pharmacy X (licensed), Pharmacy Y (not licensed) | Pharmacy |
 | Manufacturer | PharmaCo | Regulator (manufacturer tabs) |
@@ -111,7 +111,7 @@ batch numbers home.
 ### F0 · Onboarding
 1. **Patient:** signs up in the vault with email + password → backend creates a Sethu `Human` DID and the
    demo regulator issues a **health ID card (T0)** to it; the email is stored only as a peppered hash.
-2. **Doctor:** own DID (bootstrap); signs in with email + password and must register a passkey bound to it; regulator issues a doctor licence (T1).
+2. **Doctor:** own DID (bootstrap); signs in with email + password; regulator issues a doctor licence (T1).
 3. **Lab, pharmacy, manufacturer:** organisation DIDs; regulator issues their licences (T1).
 
 ### F1 · Doctor issues an order (T2)
@@ -121,8 +121,8 @@ batch numbers home.
    **Test** (tests, notes). Weight is mandatory under 13.
 2. **Review** — backend checks the doctor's licence is `active` on Sethu, fixes `issued_at` and a
    random salt, and returns the content hash ("Signing order 3f9a…").
-3. Doctor taps **Approve**; the passkey signs the hash.
-4. Backend verifies the passkey and issues the order **from the doctor's DID** to the patient.
+3. Doctor taps **Approve and sign order**, confirming that exact hash.
+4. Backend seals the approval (HMAC) and issues the order **from the doctor's DID** to the patient.
 5. Vault shows the order; the slip shows the **Order QR**.
 
 ### F2 · Pharmacy dispenses (T2 → T3 receipt)
@@ -130,7 +130,7 @@ batch numbers home.
 2. Vault checks Pharmacy X's licence and shows "Pharmacy X will see: drug, dose, quantity, your name.
    Hidden: diagnosis." Pharmacy Y (no licence) is refused.
 3. Patient approves → backend creates the presentation and verifies it on Sethu → our rules: doctor's
-   passkey, doctor's licence now, fills left.
+   doctor's sealed approval, doctor's licence now, fills left.
 4. Pharmacist scans each pack: Merkle proof + the pharmacy holds this batch's credential + batch active.
 5. Counter drops (10 → 5). At 0 the backend revokes the order (`used_up`): any copy fails everywhere.
 6. Pharmacy issues a **receipt** (T3) to the patient with items, amounts and `batch_nos`.
@@ -154,11 +154,11 @@ batch numbers home.
 
 ### F6 · Scan before you consult (Doctor Identity QR)
 Permanent QR with the doctor's DID → verify-web shows the live licence and photo. "Confirm in
-person" asks the doctor's phone for a fresh licence presentation (passkey); both screens show the
+person" asks the doctor's signed-in app for a fresh licence presentation; both screens show the
 same 4-digit code. Green / amber (not yet confirmed) / red (suspended, revoked, unknown) + Report.
 
 ### F7 · Verify an order slip (Order QR)
-Anyone scans it: issued by Dr. A (passkey ✓), licence active now, fill status, valid until. Never the
+Anyone scans it: issued by Dr. A (approval ✓), licence active now, fill status, valid until. Never the
 drug, tests, diagnosis or patient.
 
 ### F8 · Regulator suspends a licence

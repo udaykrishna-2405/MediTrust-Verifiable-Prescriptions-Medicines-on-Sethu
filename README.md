@@ -7,7 +7,7 @@
 MediTrust turns health IDs, licences, doctor orders, lab reports, pharmacy receipts and medicine batches into
 verifiable credentials on **Sethu**, the IIT Madras / CyStar decentralised trust layer. The
 government issues each patient a health ID card and licenses doctors, labs, pharmacies and manufacturers. A doctor issues each prescription
-or test order from their own DID after approving it with a passkey. The patient keeps everything
+or test order from their own DID after reviewing and approving it. The patient keeps everything
 in a phone vault and shares only what each verifier needs: never the diagnosis. Manufacturers ship
 signed batches to licensed pharmacies, and a recall reaches the patient through the batch number
 on their receipt. Anyone checks a doctor, an order or a pack in seconds, against Sethu, without
@@ -55,7 +55,7 @@ Details and sources: [docs/01](docs/01-product-spec.md#1-problem).
 | --- | --- | --- | --- | --- | --- | --- |
 | T0 | Health ID card | Government (demo regulator), at sign-up | Patient | Doctor, before writing an order | `sudophish-healthid-v1` | Government |
 | T1 | Licences | Government (demo regulator) | Doctor, lab, pharmacy, manufacturer (own DIDs) | Patient, and each other (pharmacy ⇄ manufacturer, patient → lab) | `sudophish-licence-v1` | Government (can also suspend) |
-| T2 | Doctor order | Doctor's own DID (passkey approval) | Patient | Pharmacy (medicine) or lab (test) | `sudophish-order-v1` | Doctor; auto-revoked when used up |
+| T2 | Doctor order | Doctor's own DID (sealed approval) | Patient | Pharmacy (medicine) or lab (test) | `sudophish-order-v1` | Doctor; auto-revoked when used up |
 | T3 | Report, receipt & invoice | Lab (report), pharmacy (receipt with batch nos), manufacturer (GST invoice) | Patient (invoice: pharmacy) | Doctor, insurer, employer | `sudophish-record-v1` | The lab or pharmacy |
 | T4 | Medicine batch | Manufacturer | Pharmacy (stock) | Pharmacy counter → patient via receipt | `sudophish-batch-v1` + Sethu asset | Manufacturer (recall / hold) |
 
@@ -92,7 +92,7 @@ flowchart TB
   end
   subgraph Backend["MediTrust backend · services/backend"]
     API[REST API = contracts/openapi.yaml]
-    RULES[Our rules: licences, fill counter,<br/>disclosure, passkey binding]
+    RULES[Our rules: licences, fill counter,<br/>disclosure, sealed doctor approvals]
     DB[(Postgres: accounts, counters, audit chain,<br/>encrypted files and results)]
   end
   subgraph Sethu["Sethu (private beta) · /v1 API"]
@@ -101,7 +101,7 @@ flowchart TB
     CRED[Credentials · status:<br/>active / suspended / revoked]
     AST[Assets: one per batch,<br/>transfer history]
   end
-  Clients -->|HTTPS, email + password + passkey| API
+  Clients -->|HTTPS, email + password| API
   API --- RULES --- DB
   Backend -->|Bearer key, server-side only| Sethu
 ```
@@ -175,7 +175,7 @@ Demo logins (password `Demo@12345`, or tap the demo buttons on each sign-in scre
 
 | App | Account |
 | --- | --- |
-| Doctor :5101 | `dr.a@demo.meditrust` (passkey optional at sign-in; needed to sign orders — add it from Profile) |
+| Doctor :5101 | `dr.a@demo.meditrust` |
 | Vault :5102 | `asha@demo.meditrust`, `ravi@demo.meditrust`, or sign up as a new patient |
 | Pharmacy :5103 | `counter@pharmacyx.demo` (licensed), `counter@pharmacyy.demo` (not licensed) |
 | Regulator :5104 | `regulator@demo.meditrust`, `qa@pharmaco.demo` (manufacturer) |
@@ -187,6 +187,6 @@ Before every pull request:
 
 ## Status
 
-Contract **v1.0.0** (56 operations). Backend complete on mock Sethu with a live `/v1` client that follows
+Contract **v1.0.0** (51 operations). Backend complete on mock Sethu with a live `/v1` client that follows
 the Team Guide (rate-limited, Retry-After, error mapping). All six apps implement every flow in the
 diagram. Live-sandbox switch-over: [`scripts/sethu-bootstrap.md`](scripts/sethu-bootstrap.md).
