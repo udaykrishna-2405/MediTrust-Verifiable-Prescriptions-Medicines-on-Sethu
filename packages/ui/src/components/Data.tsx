@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 
 /** Label → value list (licence details, prescription summary, batch info). */
@@ -16,11 +16,20 @@ export function KeyValue({ items }: { items: { label: ReactNode; value: ReactNod
 }
 
 /** Every QR in MediTrust (Doctor Identity, Prescription, request, My ID). Error correction M, quiet zone included. */
+/** A QR code with its exact value printed below it (selectable, copyable, also printed on paper). */
 export function QrCode({ value, size = 220, caption }: { value: string; size?: number; caption?: ReactNode }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    navigator.clipboard?.writeText(value).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => undefined);
+  };
   return (
     <figure className="mt-qr" style={{ margin: 0 }}>
       <QRCodeSVG value={value} size={size} level="M" marginSize={2} />
       {caption && <figcaption className="mt-qr-caption">{caption}</figcaption>}
+      <div className="mt-qr-value" style={{ maxWidth: Math.max(size, 260) }}>
+        <code aria-label="QR code value">{value}</code>
+        <button type="button" className="mt-qr-copy mt-no-print" onClick={copy}>{copied ? 'Copied' : 'Copy'}</button>
+      </div>
     </figure>
   );
 }
