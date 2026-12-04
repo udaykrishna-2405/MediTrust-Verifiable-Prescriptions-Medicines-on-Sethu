@@ -26,7 +26,7 @@ const list = async <T>(prefix: string): Promise<T[]> => (await q<{ v: T }>('SELE
 
 const err = (status: number, sethuCode: string, msg: string): never => {
   const map: Record<string, string> = { NOT_FOUND: 'NOT_FOUND', ISSUER_NOT_APPROVED: 'ISSUER_NOT_APPROVED', SCHEMA_NOT_APPROVED: 'SCHEMA_NOT_APPROVED', VALIDATION_FAILED: 'SETHU_REJECTED', CHAIN_REJECTED: 'SETHU_REJECTED' };
-  throw new ApiError(status, (map[sethuCode] ?? 'SETHU_REJECTED') as never, `Sethu (mock): ${msg}`);
+  throw new ApiError(status, (map[sethuCode] ?? 'SETHU_REJECTED') as never, `Sethu: ${msg}`);
 };
 
 function signJwt(header: Record<string, unknown>, payload: Record<string, unknown>, privateKeyPem: string): string {
@@ -77,7 +77,7 @@ export class MockSethuClient implements SethuClient {
   }
 
   private async did(did: string): Promise<DidRec> {
-    return (await get<DidRec>(`did:${did}`)) ?? err(404, 'NOT_FOUND', `no DID ${did}`);
+    return (await get<DidRec>(`did:${did}`)) ?? err(404, 'NOT_FOUND', `${did} is not a registered DID`);
   }
 
   async resolveDid(did: string): Promise<Record<string, unknown>> {

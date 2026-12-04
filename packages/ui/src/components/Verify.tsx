@@ -90,7 +90,7 @@ export function DoctorProfileView({ p, confirmed }: { p: DoctorProfile; confirme
         ...(l.specialty ? [{ label: 'Specialty', value: l.specialty }] : []),
         { label: 'Status', value: <StatusBadge status={l.status} /> },
         { label: 'Valid until', value: fmtDate(l.validUntil) },
-        { label: 'Checked', value: `${fmtDateTime(p.checkedAt)} · ${p.statusSource === 'sethu' ? 'Sethu' : 'demo ledger'}` },
+        { label: 'Checked', value: `${fmtDateTime(p.checkedAt)} · ${p.statusSource === 'sethu' ? 'Sethu' : 'MediTrust ledger'}` },
       ]} />
     </div>
   );

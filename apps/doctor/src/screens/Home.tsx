@@ -25,7 +25,7 @@ export function Home() {
                 { label: 'Registration no.', value: lic.data.licenceNo },
                 { label: 'Authority', value: lic.data.authority },
                 { label: 'Valid until', value: fmtDate(lic.data.validUntil) },
-                { label: 'Issued by', value: <>Demo regulator <span className="mt-hint">({lic.data.registerSource})</span></> },
+                { label: 'Register', value: lic.data.registerSource },
                 { label: 'My DID', value: <span className="mt-mono">{user.did}</span> },
               ]} />
             </Card>

@@ -54,7 +54,7 @@ paths:
     post:
       tags: ["auth"]
       operationId: "registerPatient"
-      summary: "Patient sign-up — creates a DID and a demo health ID card"
+      summary: "Patient sign-up — creates a DID and a health ID card"
       security: []
       requestBody:
         required: true
@@ -1023,7 +1023,7 @@ components:
       type: "string"
       enum: ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "unknown"]
     RegisterPatient:
-      description: "Patient sign-up. Creates the patient's Sethu DID and the government issues a demo health ID card (T0) to it."
+      description: "Patient sign-up. Creates the patient's Sethu DID and the government issues a health ID card (T0) to it."
       type: "object"
       required: ["email", "password", "displayName", "yearOfBirth"]
       properties:
@@ -1086,7 +1086,7 @@ components:
         status: { $ref: "#/components/schemas/CredentialStatusValue" }
         statusReason: { type: "string" }
         validUntil: { $ref: "#/components/schemas/IsoDate" }
-        registerSource: { type: "string", examples: ["DEMO-SEED"] }
+        registerSource: { type: "string", examples: ["TN-HEALTH-REGISTER"] }
     LicenceCheck:
       description: "Live licence status of any DID — behind the Trusted-by-MediTrust counter QR, and used by pharmacies to check makers and makers to check pharmacies."
       type: "object"
@@ -1740,7 +1740,7 @@ components:
         id: { type: "string" }
         kind:
           type: "string"
-          enum: ["clone", "doctor_report", "pack_report", "pharmacy_report", "lab_report", "licence_suspended", "licence_revoked", "volume"]
+          enum: ["clone", "doctor_report", "pack_report", "pharmacy_report", "lab_report", "licence_suspended", "licence_revoked", "licence_reinstated", "volume"]
         ref: { type: "string" }
         detail: { type: "string" }
         createdAt: { type: "string", format: "date-time" }

@@ -15,7 +15,6 @@ export function App() {
   return (
     <SessionGate api={api} session={session} roles={['patient']} title="Your health vault" allowSignUp
       audience="Your health ID, prescriptions, lab reports and receipts — on your phone, shared only when you say so."
-      demoAccounts={[{ label: 'Asha (demo)', email: 'asha@demo.meditrust' }, { label: 'Ravi (demo)', email: 'ravi@demo.meditrust' }]}
       frame={(content, user, signOut) => (
         <AppShell app="vault" linkComponent={Link} nav={user ? NAV.map((n) => ({ ...n, active: n.href === '/' ? pathname === '/' : pathname.startsWith(n.href) })) : undefined}
           user={user?.displayName} actions={user ? <Button size="sm" variant="ghost" onClick={signOut}>Sign out</Button> : undefined}>

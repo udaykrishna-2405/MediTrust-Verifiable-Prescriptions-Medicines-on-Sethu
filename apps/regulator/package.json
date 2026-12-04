@@ -12,10 +12,12 @@
   "dependencies": {
     "@meditrust/shared": "0.1.0",
     "@meditrust/ui": "1.0.0",
+    "html5-qrcode": "^2.3.8",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.9.0",
-    "html5-qrcode": "^2.3.8"
+    "read-excel-file": "^9.3.20",
+    "write-excel-file": "^4.1.1"
   },
   "devDependencies": {
     "@types/react": "^19.2.0",

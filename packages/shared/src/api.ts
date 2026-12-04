@@ -23,7 +23,7 @@ export const LabelValueSchema = z.object({ label: z.string(), value: z.string() 
 export const HealthSchema = z.object({ status: z.literal('ok'), sethuMode: z.enum(['live', 'mock']), version: z.string() });
 export const GenderSchema = z.enum(['female', 'male', 'other', 'undisclosed']);
 export const BloodGroupSchema = z.enum(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'unknown']);
-/** Patient sign-up. Creates the patient's Sethu DID and the government issues a demo health ID card (T0) to it. */
+/** Patient sign-up. Creates the patient's Sethu DID and the government issues a health ID card (T0) to it. */
 export const RegisterPatientSchema = z.object({ email: z.string().email(), password: z.string().min(8).max(128), displayName: z.string().min(1).max(80), yearOfBirth: z.number().int().min(1900).max(2100), gender: GenderSchema.optional(), bloodGroup: BloodGroupSchema.optional(), emergencyContact: z.string().max(120).optional() });
 export const LoginSchema = z.object({ email: z.string().email(), password: z.string().min(1).max(128) });
 /** Every staff member acts through their own DID (doctor) or their organisation's DID (lab, pharmacy, manufacturer, regulator). */
@@ -95,7 +95,7 @@ export const PendingDoctorCheckSchema = z.object({ checkId: z.string().uuid(), m
 export const DoctorCheckSchema = z.object({ checkId: z.string().uuid(), status: z.enum(['pending', 'verified', 'failed', 'declined', 'expired']), matchCode: z.string().min(4).max(4), doctor: z.object({ did: z.string().min(8), name: z.string(), photoDataUrl: z.string().optional(), licenceNo: z.string(), authority: z.string(), qualification: z.string().optional(), specialty: z.string().optional(), licenceStatus: LicenceStatusSchema, registerSource: z.string() }).optional() });
 export const RespondDoctorCheckSchema = z.object({ allow: z.boolean() });
 export const ReportSchema = z.object({ kind: z.enum(['doctor', 'pack', 'pharmacy', 'lab']), ref: z.string(), note: z.string().max(500).optional(), evidence: z.string().max(100000).optional(), geo: GeoSchema.optional() });
-export const AlertSchema = z.object({ id: z.string(), kind: z.enum(['clone', 'doctor_report', 'pack_report', 'pharmacy_report', 'lab_report', 'licence_suspended', 'licence_revoked', 'volume']), ref: z.string(), detail: z.string(), createdAt: z.string().datetime(), geo: GeoSchema.optional() });
+export const AlertSchema = z.object({ id: z.string(), kind: z.enum(['clone', 'doctor_report', 'pack_report', 'pharmacy_report', 'lab_report', 'licence_suspended', 'licence_revoked', 'licence_reinstated', 'volume']), ref: z.string(), detail: z.string(), createdAt: z.string().datetime(), geo: GeoSchema.optional() });
 export const StoredFileSchema = z.object({ ref: z.string(), sha256: Hex64Schema, mediaType: z.string(), ciphertextBase64: z.string() });
 export const IssuedRecordSchema = z.object({ credentialId: z.string(), recordId: z.string().uuid(), recordType: z.enum(['test_report', 'receipt', 'invoice']), status: CredentialStatusValueSchema, batchNos: z.array(z.string()), totalAmount: MoneySchema.optional(), createdAt: z.string().datetime() });
 export const AuditVerifySchema = z.object({ ok: z.boolean(), length: z.number().int(), brokenAtSeq: z.number().int().optional() });

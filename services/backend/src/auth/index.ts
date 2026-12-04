@@ -1,5 +1,5 @@
 /**
- * Sign-in (decision 011, demo variant): email + password, one step, every role.
+ * Sign-in (decision 011): email + password, one step, every role.
  * Sessions are random bearer tokens; only their sha256 is stored.
  */
 import { Router, type NextFunction, type Request, type Response } from 'express';

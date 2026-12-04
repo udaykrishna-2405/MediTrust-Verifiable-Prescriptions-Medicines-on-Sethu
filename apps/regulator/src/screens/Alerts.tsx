@@ -9,7 +9,7 @@ export function Alerts() {
   const [audit, setAudit] = useState<AuditVerify | null>(null);
   const [err, setErr] = useState<unknown>(null);
   return (
-    <Page title="Alerts and audit" subtitle="Clone alerts, reports from the public, every status change, and the tamper-evident audit log."
+    <Page title="Alerts and audit" subtitle="Clone alerts, reports from the public, licence suspensions, revocations and reinstatements, and the tamper-evident audit log."
       actions={<Button variant="secondary" onClick={() => api.verifyAuditChain().then(setAudit).catch(setErr)}>Check audit chain</Button>}>
       {err ? <ErrorNotice error={err} /> : null}
       {audit && <ResultBanner status={audit.ok ? 'verified' : 'failed'} title={audit.ok ? 'Audit chain intact' : 'Audit chain broken'} detail={`${audit.length} entries${audit.brokenAtSeq ? `, broken at #${audit.brokenAtSeq}` : ''}`} />}
@@ -17,7 +17,7 @@ export function Alerts() {
         {alerts.loading ? <Spinner /> : (
           <DataTable rows={alerts.data ?? []} empty="No alerts" columns={[
             { header: 'When', cell: (a) => fmtDateTime(a.createdAt) },
-            { header: 'Kind', cell: (a) => <StatusBadge status={a.kind.includes('report') ? 'pending' : 'failed'}>{a.kind.replace(/_/g, ' ')}</StatusBadge> },
+            { header: 'Kind', cell: (a) => <StatusBadge status={a.kind === 'licence_reinstated' ? 'active' : a.kind === 'licence_suspended' ? 'suspended' : a.kind.includes('report') ? 'pending' : 'failed'}>{a.kind.replace(/_/g, ' ')}</StatusBadge> },
             { header: 'About', cell: (a) => <span className="mt-mono">{a.ref.length > 40 ? `${a.ref.slice(0, 40)}…` : a.ref}</span> },
             { header: 'Detail', cell: (a) => a.detail },
           ]} />

@@ -171,7 +171,7 @@ npm run seed -w @meditrust/backend   # demo regulator, doctors, lab, pharmacies,
 npm run dev:all                      # backend :4000 + all six apps (mock Sethu by default)
 ```
 
-Demo logins (password `Demo@12345`, or tap the demo buttons on each sign-in screen):
+Seeded accounts for local development and the hackathon walkthrough (password `Demo@12345`; the apps themselves show no test accounts):
 
 | App | Account |
 | --- | --- |

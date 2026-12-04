@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { REVOCATION_REASONS, SUSPENSION_REASONS, decodeQr, type DocPayload, type OrgPayload } from '@meditrust/shared';
 import { Button, Card, DataTable, ErrorNotice, Page, ResultBanner, Row, Scanner, SelectField, Spinner, StatusBadge, TextField, fmtDate, useLoad } from '@meditrust/ui';
 import { api } from '../api';
+import { LicenceBulk } from './LicenceBulk';
 
 const TYPES = ['doctor', 'lab', 'pharmacy', 'manufacturer'] as const;
 const AUTH: Record<string, string> = { doctor: 'Tamil Nadu Medical Council', lab: 'TN Clinical Establishments Authority', pharmacy: 'Tamil Nadu Drugs Control', manufacturer: 'Tamil Nadu Drugs Control' };
@@ -10,6 +11,8 @@ type Action = 'suspend' | 'reinstate' | 'revoke';
 export function Licences() {
   const { data, loading, error, reload } = useLoad(() => api.listLicences());
   const [showIssue, setShowIssue] = useState(false);
+  const [addMode, setAddMode] = useState<'single' | 'bulk'>('single');
+  const [added, setAdded] = useState('');
   const [f, setF] = useState({ holderDid: '', licenceType: 'doctor', holderName: '', licenceNo: '', authority: AUTH.doctor, qualification: '', specialty: '', address: '', gstin: '', validUntil: '2030-03-31' });
   const [photo, setPhoto] = useState('');
   const [errs, setErrs] = useState<Record<string, string>>({});
@@ -38,7 +41,7 @@ export function Licences() {
         validUntil: f.validUntil, ...(f.qualification ? { qualification: f.qualification } : {}), ...(f.specialty ? { specialty: f.specialty } : {}),
         ...(f.address ? { address: f.address } : {}), ...(f.gstin ? { gstin: f.gstin } : {}), ...(photo ? { photoBase64: photo } : {}),
       });
-      setShowIssue(false); await reload();
+      setAdded(`${f.holderName.trim()} added`); setF({ ...f, holderDid: '', holderName: '', licenceNo: '', qualification: '', specialty: '', address: '', gstin: '' }); setPhoto(''); await reload();
     } catch (x) { setErr(x); } finally { setBusy(false); }
   };
   const onPhoto = (file?: File) => {
@@ -64,12 +67,20 @@ export function Licences() {
   const reasons = act?.action === 'revoke' ? REVOCATION_REASONS['sudophish-licence-v1'] : SUSPENSION_REASONS['sudophish-licence-v1'];
 
   return (
-    <Page title="Licences" subtitle="Demo regulator — a seeded test identity, not a real council. Suspend, reinstate or revoke takes effect everywhere at once."
-      actions={<Button onClick={() => setShowIssue(!showIssue)}>{showIssue ? 'Close' : 'Issue a licence'}</Button>}>
+    <Page title="Licences" subtitle="Every licence is a credential on Sethu. Suspend, reinstate or revoke takes effect everywhere at once."
+      actions={<Button onClick={() => setShowIssue(!showIssue)}>{showIssue ? 'Close' : 'Add licence'}</Button>}>
       {error ? <ErrorNotice error={error} /> : null}
       {err ? <ErrorNotice error={err} /> : null}
+      {added && <ResultBanner status="verified" title="Licence added" detail={added} />}
       {showIssue && (
-        <Card title="Issue a licence">
+        <Card title="Add licence">
+          <div className="mt-stack">
+            <div className="mt-row" role="tablist" aria-label="How to add">
+              <Button size="sm" role="tab" aria-selected={addMode === 'single'} variant={addMode === 'single' ? 'primary' : 'secondary'} onClick={() => setAddMode('single')}>Single</Button>
+              <Button size="sm" role="tab" aria-selected={addMode === 'bulk'} variant={addMode === 'bulk' ? 'primary' : 'secondary'} onClick={() => setAddMode('bulk')}>Bulk (Excel)</Button>
+            </div>
+          </div>
+          {addMode === 'bulk' ? <LicenceBulk onFinished={() => void reload()} /> : (
           <div className="mt-stack">
             <SelectField label="Licence for" value={f.licenceType} onChange={(e) => set('licenceType', e.target.value)} options={TYPES.map((t) => ({ value: t, label: t }))} />
             <TextField label="Holder DID" className="mt-input mt-mono" value={f.holderDid} onChange={(e) => set('holderDid', e.target.value)} error={errs.holderDid} placeholder="did:sethu:…" />
@@ -95,8 +106,9 @@ export function Licences() {
               <label className="mt-field"><span className="mt-label">Register photo (shown on the Doctor QR page)</span>
                 <input type="file" accept="image/*" onChange={(e) => onPhoto(e.target.files?.[0])} />{errs.photo && <span className="mt-error">{errs.photo}</span>}</label>
             )}
-            <Row><Button loading={busy} onClick={() => void issue()}>Issue on Sethu</Button></Row>
+            <Row><Button loading={busy} onClick={() => void issue()}>Add licence</Button></Row>
           </div>
+          )}
         </Card>
       )}
       {act && (

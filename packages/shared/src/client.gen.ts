@@ -11,7 +11,7 @@ export function createApiClient(opts: ClientOptions) {
     /** GET /api/health — Liveness and Sethu mode */
     getHealth: () =>
       request(opts, { method: 'GET', path: '/api/health', auth: false, responseSchema: S.HealthSchema }),
-    /** POST /api/auth/register — Patient sign-up — creates a DID and a demo health ID card */
+    /** POST /api/auth/register — Patient sign-up — creates a DID and a health ID card */
     registerPatient: (body: z.input<typeof S.RegisterPatientSchema>) =>
       request(opts, { method: 'POST', path: '/api/auth/register', auth: false, body, bodySchema: S.RegisterPatientSchema, responseSchema: S.AuthResultSchema }),
     /** POST /api/auth/login — Sign in with email and password (every role) */

@@ -29,8 +29,6 @@ export interface AppShellProps {
   /** Extra controls on the right of the header (language switch, logout). */
   actions?: ReactNode;
   nav?: NavItem[];
-  /** Shows "Demo — the regulator is a seeded test DID" across the top. */
-  demoBanner?: boolean;
   /** Full-width strip under the navigation (e.g. the landing page's sign-in links). */
   subheader?: ReactNode;
   /** Router link component; defaults to a plain <a>. */
@@ -38,16 +36,11 @@ export interface AppShellProps {
   children: ReactNode;
 }
 
-export function AppShell({ app, width, user, actions, nav, demoBanner = true, subheader, linkComponent: L = PlainLink, children }: AppShellProps) {
+export function AppShell({ app, width, user, actions, nav, subheader, linkComponent: L = PlainLink, children }: AppShellProps) {
   const w = width ?? (app === 'vault' || app === 'verify' ? 'narrow' : 'wide');
   const widthClass = w === 'narrow' ? 'mt-width-narrow' : 'mt-width-wide';
   return (
     <div className="mt-shell">
-      {demoBanner && (
-        <div className="mt-demo-banner" role="note">
-          Demo · the government regulator is a seeded test identity · fictional data only
-        </div>
-      )}
       <header className="mt-header">
         <div className={`mt-header-inner ${widthClass}`}>
           <L href="/" className="mt-brand">

@@ -39,7 +39,6 @@ code, .mt-mono { font-family: var(--mt-font-mono); font-size: 0.92em; }
 .mt-width-narrow { max-width: var(--mt-content-narrow); }
 .mt-footer { border-top: 1px solid var(--mt-border); background: var(--mt-surface); color: var(--mt-ink-faint); font-size: var(--mt-text-xs); }
 .mt-footer-inner { margin: 0 auto; padding: var(--mt-space-3) var(--mt-space-4); display: flex; gap: var(--mt-space-2); flex-wrap: wrap; justify-content: space-between; }
-.mt-demo-banner { background: var(--mt-warn-soft); color: var(--mt-warn); font-size: var(--mt-text-xs); font-weight: var(--mt-weight-medium); text-align: center; padding: 4px var(--mt-space-4); }
 
 /* page */
 .mt-page-head { display: flex; align-items: flex-start; gap: var(--mt-space-4); margin-bottom: var(--mt-space-6); flex-wrap: wrap; }
@@ -133,7 +132,7 @@ code, .mt-mono { font-family: var(--mt-font-mono); font-size: 0.92em; }
 .mt-list-item:hover { border-color: var(--mt-border-strong); }
 .mt-photo { width: 96px; height: 96px; border-radius: var(--mt-radius); object-fit: cover; background: var(--mt-surface-sunken); }
 .mt-divider { border: 0; border-top: 1px solid var(--mt-border); margin: var(--mt-space-2) 0; }
-@media print { .mt-header, .mt-nav, .mt-footer, .mt-demo-banner, .mt-no-print { display: none !important; } .mt-card { box-shadow: none; border: 0; } }
+@media print { .mt-header, .mt-nav, .mt-footer, .mt-no-print { display: none !important; } .mt-card { box-shadow: none; border: 0; } }
 
 /* QR value shown under every QR code */
 .mt-qr { display: inline-flex; flex-direction: column; align-items: center; gap: var(--mt-space-2); }

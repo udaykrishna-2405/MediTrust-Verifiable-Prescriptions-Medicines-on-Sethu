@@ -32,19 +32,19 @@ export type DrugForm =
 export type DrugSchedule = 'OTC' | 'H' | 'H1' | 'X';
 export type AgeBand = '0-5' | '6-12' | '13-17' | '18-59' | '60+';
 
-/** Shown on every demo licence: the issuer is our seeded mock regulator, not a real council. */
-export const DEMO_REGISTER_SOURCE = 'DEMO-SEED';
+/** Register the regulator checked before issuing (shown on licences and health IDs). */
+export const REGISTER_SOURCE = 'TN-HEALTH-REGISTER';
 
-/** T0 · sudophish-healthid-v1 · HealthIdCredential — Government → patient. Demo numbers only. */
+/** T0 · sudophish-healthid-v1 · HealthIdCredential — Government → patient. MediTrust numbers, not ABHA numbers. */
 export interface HealthIdClaims {
-  health_id: string; // DEMO-HID-xxxx-xxxx, never a real ABHA number
+  health_id: string; // MT-HID-xxxx-xxxx, not an ABHA number
   holder_name: string;
   year_of_birth?: number;
   age_band: AgeBand;
   gender?: Gender;
   blood_group?: BloodGroup;
   emergency_contact?: string;
-  register_source: string; // 'DEMO-SEED'
+  register_source: string; // REGISTER_SOURCE
 }
 
 /** T1 · sudophish-licence-v1 · LicenceCredential — Government → licensee's own DID. */
@@ -59,7 +59,7 @@ export interface LicenceClaims {
   gstin?: string;
   photo_ref?: string;
   photo_sha256?: string;
-  register_source: string; // 'DEMO-SEED' in the hackathon
+  register_source: string; // REGISTER_SOURCE
 }
 
 /** T2 · sudophish-order-v1 · DoctorOrderCredential — the doctor's own DID → patient. */

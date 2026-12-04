@@ -18,12 +18,9 @@ export interface SignInProps {
   allowSignUp?: boolean;
   /** Text under the title, e.g. "For pharmacists". */
   audience?: string;
-  /** Demo accounts shown as quick-fill buttons. */
-  demoAccounts?: { label: string; email: string }[];
-  demoPassword?: string;
 }
 
-export function SignIn({ api, onSignedIn, allowSignUp, audience, demoAccounts, demoPassword }: SignInProps) {
+export function SignIn({ api, onSignedIn, allowSignUp, audience }: SignInProps) {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -78,21 +75,11 @@ export function SignIn({ api, onSignedIn, allowSignUp, audience, demoAccounts, d
         <TextField label="Email" type="email" autoComplete="email" placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} error={fieldError.email} />
         <TextField label="Password" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={password} onChange={(e) => setPassword(e.target.value)} error={fieldError.password} />
         <Button type="submit" block loading={busy}>{mode === 'login' ? 'Sign in' : 'Create account'}</Button>
-        {mode === 'signup' && <p className="mt-hint">The demo government issues you a health ID card (a made-up DEMO-HID number) straight into your vault.</p>}
+        {mode === 'signup' && <p className="mt-hint">The health authority issues you a health ID card straight into your vault.</p>}
         {allowSignUp && (
           <Button variant="ghost" block onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setError(null); setFieldError({}); }}>
             {mode === 'login' ? 'New here? Create an account' : 'I already have an account'}
           </Button>
-        )}
-        {demoAccounts && demoAccounts.length > 0 && mode === 'login' && (
-          <div className="mt-stack">
-            <p className="mt-hint">Demo accounts (password {demoPassword}):</p>
-            <div className="mt-row">
-              {demoAccounts.map((d) => (
-                <Button key={d.email} size="sm" variant="secondary" onClick={() => { setEmail(d.email); if (demoPassword) setPassword(demoPassword); }}>{d.label}</Button>
-              ))}
-            </div>
-          </div>
         )}
       </form>
     </Card>

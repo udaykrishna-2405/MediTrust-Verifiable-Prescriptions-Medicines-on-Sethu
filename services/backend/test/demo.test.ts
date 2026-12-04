@@ -84,7 +84,7 @@ test('full MediTrust journey with attacks', async (t) => {
   await t.test('T1: regulator sees five licences; public checks work', async () => {
     const lic = await reg.api.listLicences();
     assert.equal(lic.length, 5);
-    assert.ok(lic.every((l) => l.status === 'active' && l.registerSource === 'DEMO-SEED'));
+    assert.ok(lic.every((l) => l.status === 'active' && l.registerSource === 'TN-HEALTH-REGISTER'));
     const ck = await reg.api.checkLicence({ did: pharmX.did }); assert.equal(ck.status, 'active', JSON.stringify({ ck, did: pharmX.did }));
     assert.equal((await reg.api.checkLicence({ did: pharmY.did })).found, false);
   });
@@ -95,14 +95,14 @@ test('full MediTrust journey with attacks', async (t) => {
     assert.equal(r.user.role, 'patient');
     assert.equal(await code(api.registerPatient({ email: 'new.patient@demo.meditrust', password: 'Test@12345', displayName: 'X', yearOfBirth: 2001 })), 'EMAIL_TAKEN');
     const creds = await asha.api.getVaultCredentials();
-    assert.ok(creds.some((c) => c.schemaId === 'sudophish-healthid-v1' && String(c.claims.health_id).startsWith('DEMO-HID-')));
+    assert.ok(creds.some((c) => c.schemaId === 'sudophish-healthid-v1' && String(c.claims.health_id).startsWith('MT-HID-')));
   });
 
   // T0: doctor checks the patient's health ID before writing anything.
   const ident = await share(drA, asha, { purpose: 'patient-identity', patientDid: asha.did });
   await t.test('T0: doctor verifies the health ID card', () => {
     assert.equal(ident.status, 'verified');
-    assert.ok(ident.result?.identity?.healthId.startsWith('DEMO-HID-'));
+    assert.ok(ident.result?.identity?.healthId.startsWith('MT-HID-'));
     assert.equal(ident.result?.disclosed.emergency_contact, undefined);
   });
 
@@ -135,7 +135,7 @@ test('full MediTrust journey with attacks', async (t) => {
     assert.equal(pub.outcome, 'valid');
     assert.equal(pub.authorisation?.approvalVerified, true);
     const text = JSON.stringify(pub);
-    for (const secret of ['Paracetamol', 'Viral', 'Meera', 'DEMO-HID']) assert.ok(!text.includes(secret), `public page leaks ${secret}`);
+    for (const secret of ['Paracetamol', 'Viral', 'Meera', 'MT-HID']) assert.ok(!text.includes(secret), `public page leaks ${secret}`);
     assert.equal((await createApiClient({ baseUrl: base }).verifyOrderQr({ orderToken: 'forged-token' })).outcome, 'invalid');
     // tampering with the stored approval (e.g. a database edit) is caught by the seal
     const { q } = await import('../src/db');
@@ -246,11 +246,14 @@ test('full MediTrust journey with attacks', async (t) => {
     const drB = await signIn('dr.b@demo.meditrust');
     const lic = (await reg.api.listLicences()).find((l) => l.holderDid === drB.did)!;
     assert.equal(await code(maker.api.suspendCredential({ credentialId: lic.credentialId }, { reasonCode: 'under_inquiry', reasonText: 'not my licence' })), 'NOT_ISSUER');
-    await reg.api.suspendCredential({ credentialId: lic.credentialId }, { reasonCode: 'under_inquiry', reasonText: 'Under council inquiry (demo)' });
+    await reg.api.suspendCredential({ credentialId: lic.credentialId }, { reasonCode: 'under_inquiry', reasonText: 'Under council inquiry' });
     assert.equal(await code(drB.api.createOrderDraft({ ...draftBody, identityRequestId: ident.requestId })), 'LICENCE_INACTIVE');
     assert.equal((await createApiClient({ baseUrl: base }).getDoctorProfile({ doctorDid: drB.did })).licence.status, 'suspended');
     await reg.api.reinstateCredential({ credentialId: lic.credentialId }, { note: 'Inquiry closed' });
     assert.equal((await drB.api.getMyLicence()).status, 'active');
+    const alerts = (await reg.api.listAlerts()).filter((x) => x.ref === lic.credentialId);
+    assert.deepEqual(alerts.map((x) => x.kind).sort(), ['licence_reinstated', 'licence_suspended']);
+    assert.ok(alerts.find((x) => x.kind === 'licence_reinstated')!.detail.includes('reinstated — Inquiry closed'));
   });
 
   await t.test('Doctor Identity QR: live check with match code', async () => {

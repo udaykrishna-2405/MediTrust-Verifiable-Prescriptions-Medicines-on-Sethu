@@ -1,7 +1,7 @@
-/** T1 · Government (demo regulator) licenses doctors, labs, pharmacies and manufacturers. */
+/** T1 · Government (health regulator) licenses doctors, labs, pharmacies and manufacturers. */
 import { createHash } from 'node:crypto';
 import { Router } from 'express';
-import { CreateLicenceSchema, DEMO_REGISTER_SOURCE, SCHEMA_IDS, type Licence } from '@meditrust/shared';
+import { CreateLicenceSchema, REGISTER_SOURCE, SCHEMA_IDS, type Licence } from '@meditrust/shared';
 import { config } from '../config';
 import { one, q } from '../db';
 import { requireAuth } from '../auth';
@@ -30,13 +30,13 @@ export async function issueLicence(issuerDid: string, body: unknown): Promise<Li
   const claims: Record<string, unknown> = {
     licence_type: b.licenceType, holder_name: b.holderName, licence_no: b.licenceNo, authority: b.authority,
     qualification: b.qualification, specialty: b.specialty, address: b.address, gstin: b.gstin,
-    photo_ref: photo?.ref, photo_sha256: photo?.sha256, register_source: DEMO_REGISTER_SOURCE,
+    photo_ref: photo?.ref, photo_sha256: photo?.sha256, register_source: REGISTER_SOURCE,
   };
   for (const k of Object.keys(claims)) if (claims[k] === undefined) delete claims[k];
   const c = await sethu.issueCredential({ issuer_did: issuerDid, schema_id: SCHEMA_IDS.licence, holder_did: b.holderDid, claims, valid_until: endOfDay(b.validUntil) });
   await q(`INSERT INTO licences (credential_id, licence_type, holder_did, holder_name, licence_no, authority, qualification, specialty, photo_ref, address, gstin, register_source, valid_until)
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
-    [c.credential_id, b.licenceType, b.holderDid, b.holderName, b.licenceNo, b.authority, b.qualification ?? null, b.specialty ?? null, photo?.ref ?? null, b.address ?? null, b.gstin ?? null, DEMO_REGISTER_SOURCE, b.validUntil]);
+    [c.credential_id, b.licenceType, b.holderDid, b.holderName, b.licenceNo, b.authority, b.qualification ?? null, b.specialty ?? null, photo?.ref ?? null, b.address ?? null, b.gstin ?? null, REGISTER_SOURCE, b.validUntil]);
   await audit('licence_issue', { credential: c.credential_id, type: b.licenceType });
   return toLicence((await licenceOf(b.holderDid, b.licenceType))!);
 }

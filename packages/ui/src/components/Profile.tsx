@@ -7,7 +7,7 @@ import { Page, Row } from './Page';
 import { useSession } from './Session';
 
 const ROLE_LABEL: Record<string, string> = {
-  patient: 'Patient', doctor: 'Doctor', lab: 'Lab', pharmacist: 'Pharmacy', manufacturer: 'Manufacturer', regulator: 'Government (demo regulator)',
+  patient: 'Patient', doctor: 'Doctor', lab: 'Lab', pharmacist: 'Pharmacy', manufacturer: 'Manufacturer', regulator: 'Government (health regulator)',
 };
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars

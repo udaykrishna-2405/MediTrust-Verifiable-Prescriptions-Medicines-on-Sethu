@@ -60,8 +60,12 @@ for (const action of ['revoke', 'suspend', 'reinstate'] as const) {
     await logStatusChange({ credentialId: id, schemaId, issuerDid: me.did, action: action === 'revoke' ? 'revoked' : action === 'suspend' ? 'suspended' : 'reinstated',
       reasonCode, reasonText, visibility: PUBLIC_REVOCATION_SCHEMAS.includes(schemaId) ? 'public' : 'restricted', by: me.id });
     await mirror(id, schemaId, status, action === 'reinstate' ? undefined : reasonText);
-    if (schemaId === 'sudophish-licence-v1' && action !== 'reinstate') {
-      await q('INSERT INTO alerts (kind, ref, detail) VALUES ($1,$2,$3)', [action === 'revoke' ? 'licence_revoked' : 'licence_suspended', id, reasonText]);
+    if (schemaId === 'sudophish-licence-v1') {
+      const holder = await one<{ holder_name: string; licence_type: string }>('SELECT holder_name, licence_type FROM licences WHERE credential_id = $1', [id]);
+      const who = holder ? `${holder.holder_name} (${holder.licence_type})` : 'Licence';
+      const kind = action === 'revoke' ? 'licence_revoked' : action === 'suspend' ? 'licence_suspended' : 'licence_reinstated';
+      const verb = action === 'revoke' ? 'revoked' : action === 'suspend' ? 'suspended' : 'reinstated';
+      await q('INSERT INTO alerts (kind, ref, detail) VALUES ($1,$2,$3)', [kind, id, `${who} ${verb} — ${reasonText}`]);
     }
     await audit('status_change', { credential: id, action });
     const last = await one<{ at: string }>('SELECT at FROM status_changes WHERE credential_id = $1 ORDER BY at DESC LIMIT 1', [id]);

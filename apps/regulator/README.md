@@ -20,8 +20,8 @@ Built from `@meditrust/ui` ([docs/12](../../docs/12-ui-design-system.md)); calls
 
 | Route | Screen | What it does | API calls |
 | --- | --- | --- | --- |
-| `/ (regulator)` | Licences | Issue a licence (scan the Doctor QR or counter QR, or paste the DID; register photo for doctors); suspend / reinstate / revoke with reasons. | `listLicences`, `issueLicence`, `suspendCredential`, `reinstateCredential`, `revokeCredential` |
-| `/alerts (regulator)` | Alerts and audit | Clone alerts and public reports, status-change log, audit chain check. | `listAlerts`, `listRevocations`, `verifyAuditChain` |
+| `/ (regulator)` | Licences | **Add licence** — Single (scan the Doctor QR or counter QR, or paste the DID; register photo for doctors) or **Bulk (Excel)**: download the template, upload up to 500 rows, every row validated before sending, added one by one with a live result per row; suspend / reinstate / revoke with reasons. | `listLicences`, `issueLicence`, `suspendCredential`, `reinstateCredential`, `revokeCredential` |
+| `/alerts (regulator)` | Alerts and audit | Clone alerts, public reports, licence suspended / revoked / **reinstated** alerts, status-change log, audit chain check. | `listAlerts`, `listRevocations`, `verifyAuditChain` |
 | `/ (manufacturer)` | Batches | Create batch (Sethu asset + Merkle root) → printable pack QR labels; dispatch: scan counter QR → licence check → quantity + unit price → asset transfer + batch credential + invoice; history. | `listBatches`, `createBatch`, `checkLicence`, `dispatchBatch`, `getBatchHistory` |
 | `/recalls (manufacturer)` | Recalls | Hold, release or recall a batch; shows pharmacies and patients reached. | `createRecall`, `listRecalls`, `listBatches` |
 | `/invoices (manufacturer)` | Invoices | Invoices issued to pharmacies; cancel or suspend. | `listIssuedRecords`, `revokeCredential`, `suspendCredential`, `reinstateCredential` |

@@ -63,7 +63,7 @@ comp("Gender", E("female", "male", "other", "undisclosed"))
 comp("BloodGroup", E("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "unknown"))
 comp("RegisterPatient", O({"email": S(format="email"), "password": S(minLength=8, maxLength=128), "displayName": S(minLength=1, maxLength=80),
     "yearOfBirth": I(minimum=1900, maximum=2100), "gender?": R("Gender"), "bloodGroup?": R("BloodGroup"), "emergencyContact?": S(maxLength=120)}),
-    "Patient sign-up. Creates the patient's Sethu DID and the government issues a demo health ID card (T0) to it.")
+    "Patient sign-up. Creates the patient's Sethu DID and the government issues a health ID card (T0) to it.")
 comp("Login", O({"email": S(format="email"), "password": S(minLength=1, maxLength=128)}))
 comp("User", O({"id": S(), "role": R("Role"), "displayName": S(), "did?": DID, "orgName?": S()}),
      "Every staff member acts through their own DID (doctor) or their organisation's DID (lab, pharmacy, manufacturer, regulator).")
@@ -79,7 +79,7 @@ comp("CreateLicence", O({
     "T1. Regulator issues a sudophish-licence-v1 credential. Doctors need qualification; labs, pharmacies and manufacturers need address and gstin.")
 comp("Licence", O({"credentialId": S(), "holderDid": DID, "licenceType": R("LicenceType"), "holderName": S(),
     "licenceNo": S(), "authority": S(), "status": R("CredentialStatusValue"), "statusReason?": S(),
-    "validUntil": R("IsoDate"), "registerSource": S(examples=["DEMO-SEED"])}))
+    "validUntil": R("IsoDate"), "registerSource": S(examples=["TN-HEALTH-REGISTER"])}))
 comp("LicenceCheck", O({"did": DID, "found": B, "licenceType?": R("LicenceType"), "holderName?": S(), "licenceNo?": S(), "authority?": S(),
     "status": R("LicenceStatus"), "registerSource?": S(), "validUntil?": R("IsoDate"), "checkedAt": DT}),
     "Live licence status of any DID — behind the Trusted-by-MediTrust counter QR, and used by pharmacies to check makers and makers to check pharmacies.")
@@ -232,7 +232,7 @@ comp("RespondDoctorCheck", O({"allow": B}))
 comp("Report", O({"kind": E("doctor", "pack", "pharmacy", "lab"), "ref": S(), "note?": S(maxLength=500),
     "evidence?": S(maxLength=100000, description="JSON evidence pack (receipt credential id, presentation) when reporting a pharmacy or lab"),
     "geo?": R("Geo")}))
-comp("Alert", O({"id": S(), "kind": E("clone", "doctor_report", "pack_report", "pharmacy_report", "lab_report", "licence_suspended", "licence_revoked", "volume"),
+comp("Alert", O({"id": S(), "kind": E("clone", "doctor_report", "pack_report", "pharmacy_report", "lab_report", "licence_suspended", "licence_revoked", "licence_reinstated", "volume"),
     "ref": S(), "detail": S(), "createdAt": DT, "geo?": R("Geo")}))
 comp("StoredFile", O({"ref": S(), "sha256": R("Hex64"), "mediaType": S(), "ciphertextBase64": S(description="iv (12 bytes) || ciphertext || tag, base64")}))
 comp("IssuedRecord", O({"credentialId": S(), "recordId": UUID, "recordType": E("test_report", "receipt", "invoice"), "status": R("CredentialStatusValue"),
@@ -248,7 +248,7 @@ def arr(n): return {"type": "array", "items": R(n)}
 ID = lambda n, fmt=None: (n, fmt)
 
 op("get", "/api/health", "getHealth", "system", "Liveness and Sethu mode", public=True, resp="Health")
-op("post", "/api/auth/register", "registerPatient", "auth", "Patient sign-up — creates a DID and a demo health ID card", public=True, body="RegisterPatient", ok="201", resp="AuthResult", errs=("400", "409"))
+op("post", "/api/auth/register", "registerPatient", "auth", "Patient sign-up — creates a DID and a health ID card", public=True, body="RegisterPatient", ok="201", resp="AuthResult", errs=("400", "409"))
 op("post", "/api/auth/login", "login", "auth", "Sign in with email and password (every role)", public=True, body="Login", resp="AuthResult", errs=("401", "429"))
 op("get", "/api/auth/me", "getMe", "auth", "Current user", resp="User", errs=("401",))
 op("post", "/api/auth/logout", "logout", "auth", "End this session", ok="204")

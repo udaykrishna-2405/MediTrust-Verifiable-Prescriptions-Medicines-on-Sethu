@@ -9,7 +9,7 @@ export const PORTALS = [
   { key: 'pharmacy', label: 'Pharmacy', title: 'Pharmacy', text: 'Verify the order without seeing the diagnosis, sell genuine stock, send a signed receipt.', url: APP_URLS.pharmacy },
   { key: 'lab', label: 'Lab', title: 'Lab', text: 'Run ordered tests and send an encrypted, signed report straight to the patient.', url: APP_URLS.lab },
   { key: 'regulator', label: 'Manufacturer', title: 'Manufacturer', text: 'Register batches, ship only to licensed pharmacies with an invoice, recall in one step.', url: APP_URLS.regulator },
-  { key: 'regulator-gov', label: 'Government', title: 'Government (demo regulator)', text: 'Issue health IDs and licences; suspend or revoke them for everyone at once.', url: APP_URLS.regulator },
+  { key: 'regulator-gov', label: 'Government', title: 'Government (health regulator)', text: 'Issue health IDs and licences; suspend or revoke them for everyone at once.', url: APP_URLS.regulator },
 ] as const;
 
 export function SignInStrip() {
