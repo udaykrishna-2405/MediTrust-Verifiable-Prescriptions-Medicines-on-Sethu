@@ -15,8 +15,11 @@ jobs:
       - run: npm ci
       - name: Contract is valid
         run: npm run lint:contract
-      - name: Generated API client matches the contract
-        run: npm run check:client
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Contract, zod mirror and client are generated and committed
+        run: npm run check:contract
       - name: Every package and app type-checks
         run: npm run typecheck
       - name: Shared tests

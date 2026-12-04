@@ -1,8 +1,8 @@
-# Regulator view — `apps/regulator` (M5)
+# Regulator app — `apps/regulator` (M5)
 
-**Owner:** P2 (issuer apps) · **Port:** 5104 · **Brief:** [docs/08-team-modules.md](../../docs/08-team-modules.md)
+**Owner:** P2 (doctor + lab + regulator apps) · **Port:** 5104 · **Brief:** [docs/08-team-modules.md](../../docs/08-team-modules.md)
 
-**Goal:** The regulator (government; a seeded mock in the demo) issues and revokes doctor (T1) and pharmacy (T2) licences; the manufacturer creates and recalls its own batches (T4). Each revokes only what it issued (docs/11).
+**Goal:** The government (demo regulator) licenses doctors, labs, pharmacies and manufacturers (T1) and can suspend or revoke them; the manufacturer tab creates and ships batches (T4).
 
 ## Start
 
@@ -17,38 +17,13 @@ Replace each `<Planned>` route with a real screen built from `@meditrust/ui`
 ([docs/12](../../docs/12-ui-design-system.md)); call the backend only through `api`
 ([docs/13](../../docs/13-integration.md)); follow [AGENTS.md](../../AGENTS.md).
 
-## Build (in this order)
+## Screens and the endpoints they call
 
-1. Doctors tab (regulator, labelled "Demo regulator"): issue `PractitionerLicence` to a doctor DID, list, revoke with reason code + text
-2. Pharmacies tab (regulator): issue `PharmacyLicence`, list, revoke with reason code + text
-3. Batches tab (manufacturer): create batch, download pack QR sheet
-4. Recalls tab (manufacturer): revoke own batch (`quality_recall` / `formulation_discontinued`) with text
-5. Alerts tab with Leaflet map (clones, reports)
+| Route | Screen | What it does | API calls |
+| --- | --- | --- | --- |
+| `/` | Licences | T1: issue a licence to a doctor, lab, pharmacy or manufacturer DID; list; suspend / reinstate / revoke with reason (Demo regulator). | `listLicences`, `issueLicence`, `suspendCredential`, `reinstateCredential`, `revokeCredential` |
+| `/batches` | Batches (manufacturer) | T4: create batch → Merkle root + Sethu asset; download pack QR sheet; dispatch to a licensed pharmacy (asset transfer + batch credential). | `createBatch`, `getBatch`, `dispatchBatch`, `getBatchHistory` |
+| `/recalls` | Recalls (manufacturer) | Recall (revoke), hold (suspend) or release (reinstate) a batch; shows pharmacies and patients notified. | `createRecall`, `listRecalls` |
+| `/alerts` | Alerts | Clone alerts and reports; status-change log; audit chain check. | `listAlerts`, `listRevocations`, `verifyAuditChain` |
 
-## Endpoints you call (contract: `contracts/openapi.yaml`)
-
-- `POST /api/practitioner-licences · GET /api/practitioner-licences · POST /api/practitioner-licences/{id}/revoke`
-- `POST /api/licences/pharmacies · GET /api/licences · POST /api/licences/{id}/revoke`
-- `POST /api/batches`
-- `POST /api/recalls · GET /api/recalls`
-- `GET /api/revocations`
-- `GET /api/regulator/alerts`
-
-## Planned dependencies
-
-`react`, `react-router-dom`, `recharts`, `leaflet`, `react-leaflet`, `qrcode`, `@meditrust/shared`, plus Vite, TypeScript, Tailwind.
-
-## Scaffold
-
-```bash
-# from the repo root, once
-npm create vite@latest apps/regulator -- --template react-ts   # choose "Ignore files and continue"; keep this README and the package name
-npm install -w @meditrust/regulator react react-router-dom recharts leaflet react-leaflet qrcode
-npm run dev -w @meditrust/regulator     # http://localhost:5104
-```
-
-Until the backend is live, run `npm run mock:api` and set `VITE_API_BASE_URL=http://localhost:4000/api`.
-
-## Done when
-
-See the checklist for M5 in `docs/08-team-modules.md`.
+The contract is `contracts/openapi.yaml` (v0.5). Never call Sethu from an app: the backend holds the key.

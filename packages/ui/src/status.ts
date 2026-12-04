@@ -7,26 +7,27 @@ export type Tone = 'ok' | 'warn' | 'bad' | 'info' | 'neutral';
 interface StatusInfo { tone: Tone; label: string }
 
 export const STATUS: Record<string, StatusInfo> = {
-  // licences (T1, T2) and credentials
+  // any credential (live status from Sethu): licences T1, orders T2, records T3, batches T4
   active: { tone: 'ok', label: 'Active' },
-  suspended: { tone: 'bad', label: 'Suspended' },
+  suspended: { tone: 'warn', label: 'Suspended' },
   revoked: { tone: 'bad', label: 'Revoked' },
   cancelled: { tone: 'bad', label: 'Cancelled' },
   expired: { tone: 'bad', label: 'Expired' },
   unknown: { tone: 'bad', label: 'Not found' },
-  // prescriptions (T3)
+  // doctor orders (T2)
   valid: { tone: 'ok', label: 'Valid' },
   issued: { tone: 'ok', label: 'Ready to use' },
-  not_dispensed: { tone: 'ok', label: 'Not dispensed yet' },
-  partly_dispensed: { tone: 'warn', label: 'Partly dispensed' },
+  not_filled: { tone: 'ok', label: 'Nothing given yet' },
+  partly_filled: { tone: 'warn', label: 'Partly given' },
   used_up: { tone: 'bad', label: 'Used up' },
-  prescriber_licence_inactive: { tone: 'warn', label: "Doctor's licence inactive" },
+  doctor_licence_inactive: { tone: 'warn', label: "Doctor's licence inactive" },
   authorisation_invalid: { tone: 'bad', label: 'Doctor approval invalid' },
   invalid: { tone: 'bad', label: 'Not valid' },
   // packs and batches (T4)
   genuine: { tone: 'ok', label: 'Genuine' },
+  on_hold: { tone: 'warn', label: 'On quality hold' },
   recalled: { tone: 'bad', label: 'Recalled' },
-  already_dispensed: { tone: 'bad', label: 'Already dispensed elsewhere' },
+  already_dispensed: { tone: 'bad', label: 'Already sold elsewhere' },
   suspected_clone: { tone: 'bad', label: 'Suspected copy' },
   // live checks and requests
   verified: { tone: 'ok', label: 'Verified' },
@@ -41,21 +42,28 @@ export function statusInfo(status: string): StatusInfo {
 
 /** Labels for verification check names returned by the backend (docs/05, backend README). */
 export const CHECK_LABELS: Record<string, string> = {
+  // Sethu POST /v1/verify checks (names as Sethu returns them)
+  format: 'Credential is well-formed',
   signature: 'Signature is genuine',
+  issuer_did_active: 'Issuer identity is active',
   issuer_approved: 'Issuer is approved on Sethu',
-  not_revoked: 'Not revoked',
+  schema_match: 'Matches the registered schema',
+  validity_period: 'Within its validity period',
+  revocation_status: 'Not revoked',
+  suspension_status: 'Not suspended',
+  holder_binding: 'Presented by its owner',
+  // MediTrust checks (backend README)
   nonce: 'Fresh request (no replay)',
   audience: 'Meant for this verifier',
   schema_matches: 'Right kind of credential',
   disclosure_allowed: 'Only allowed details shared',
-  verifier_licensed: 'Pharmacy licence active',
-  not_expired: 'Not expired',
-  not_cancelled: 'Not cancelled',
-  refills_left: 'Quantity left',
+  verifier_licensed: 'Verifier licence active',
+  fills_left: 'Quantity left on the order',
   doctor_passkey: "Doctor's passkey approval matches",
-  prescriber_licence_active: "Doctor's licence active",
+  doctor_licence_active: "Doctor's licence active",
   merkle_proof: 'Pack belongs to this batch',
-  batch_not_revoked: 'Batch not recalled',
+  batch_status: 'Batch not recalled or on hold',
+  batch_received: 'Pharmacy received this batch from the maker',
   not_already_sold: 'Pack not sold before',
 };
 

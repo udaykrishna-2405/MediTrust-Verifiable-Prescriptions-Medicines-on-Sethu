@@ -1,36 +1,31 @@
 /**
- * Prescription content hash (decision 008). Owner: M4; M1 shows the hash, M3 and the regulator
- * re-check it.
+ * Doctor order content hash (decisions 008, 010). The doctor app shows the short hash, the
+ * backend recomputes it before issuing, and the regulator can re-check it later.
  *
  * The doctor's passkey assertion signs `content_hash` (WebAuthn challenge = its 32 bytes). The
- * hospital's Prescription VC carries the same `content_hash`, so the hospital's signature ties the
- * doctor's approval to exactly these claims. (Stretch v2: a DID proof from the doctor's DID with
- * nonce = content_hash.)
+ * order credential is issued by the doctor's own DID and carries the same `content_hash`, so the
+ * Sethu signature and the passkey approval both cover exactly these claims.
  *
- * content_hash = sha256( canonicalJson({
- *   v: 1, issuer_did, holder_did, prescriber_did, issued_at, salt, claims
- * }) )
- * where `claims` = every Prescription claim except the four below, with keys sorted.
+ * content_hash = sha256( canonicalJson({ v: 1, issuer_did, holder_did, issued_at, salt, claims }) )
+ * where `claims` = every order claim except the three below, with keys sorted at every level.
  *
- * Anyone holding all claims (the patient, the hospital, the regulator with the patient's consent)
- * can recompute it. A pharmacy sees only disclosed fields, so it relies on the hospital signature
- * for the link and checks that the doctor signed the same hash. The random salt stops anyone from
- * guessing hidden fields (such as the diagnosis) by hashing candidates.
+ * Anyone holding all claims (the patient, the doctor, the regulator with consent) can recompute
+ * it. A pharmacy or lab sees only the disclosed fields, so it relies on the Sethu signature. The
+ * random salt stops anyone from guessing hidden fields (such as the diagnosis) by hashing guesses.
  */
-import type { PrescriptionClaims } from './credentials';
+import type { OrderClaims } from './credentials';
 
-/** Claims that are outputs of the hashing step or added after it, so never part of the input. */
-export const RX_HASH_EXCLUDED = ['content_hash', 'content_salt', 'doctor_authz_id', 'pdf_cid'] as const;
+/** Outputs of the hashing step, so never part of its input. */
+export const ORDER_HASH_EXCLUDED = ['content_hash', 'content_salt', 'doctor_authz_id'] as const;
 
-export type RxHashClaims = Omit<PrescriptionClaims, (typeof RX_HASH_EXCLUDED)[number]>;
+export type OrderHashClaims = Omit<OrderClaims, (typeof ORDER_HASH_EXCLUDED)[number]>;
 
-export interface RxHashInput {
-  issuerDid: string; // hospital DID
+export interface OrderHashInput {
+  issuerDid: string; // the doctor's own DID
   holderDid: string; // patient DID
-  prescriberDid: string; // doctor DID
   issuedAt: string; // ISO 8601 UTC, same as claims.issued_at
   salt: string; // 64 hex chars
-  claims: RxHashClaims;
+  claims: OrderHashClaims;
 }
 
 /** Deterministic JSON: object keys sorted at every level, no whitespace, undefined dropped. */
@@ -43,26 +38,28 @@ export function canonicalJson(value: unknown): string {
   return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(',')}}`;
 }
 
-export function rxCanonicalContent(input: RxHashInput): string {
+export function orderCanonicalContent(input: OrderHashInput): string {
   const claims: Record<string, unknown> = { ...input.claims };
-  for (const k of RX_HASH_EXCLUDED) delete claims[k];
-  if (claims.prescriber_did !== input.prescriberDid) throw new Error('prescriber_did mismatch');
+  for (const k of ORDER_HASH_EXCLUDED) delete claims[k];
   if (claims.issued_at !== input.issuedAt) throw new Error('issued_at mismatch');
   if (!/^[0-9a-f]{64}$/.test(input.salt)) throw new Error('salt must be 64 lowercase hex chars');
   return canonicalJson({
     v: 1,
     issuer_did: input.issuerDid,
     holder_did: input.holderDid,
-    prescriber_did: input.prescriberDid,
     issued_at: input.issuedAt,
     salt: input.salt,
     claims,
   });
 }
 
-export async function rxContentHash(input: RxHashInput): Promise<string> {
-  const data = new TextEncoder().encode(rxCanonicalContent(input));
-  const digest = await globalThis.crypto.subtle.digest('SHA-256', data);
+export async function orderContentHash(input: OrderHashInput): Promise<string> {
+  return sha256Hex(orderCanonicalContent(input));
+}
+
+/** sha256 of a UTF-8 string, lowercase hex. Also used for Sethu asset metadata_hash (add "0x"). */
+export async function sha256Hex(text: string): Promise<string> {
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 

@@ -1,121 +1,111 @@
 # 06 · Data models
 
-**Four places hold data: Sethu (keys and bits), IPFS (encrypted files), the patient's phone (credentials)
-and our Postgres (hashes and counters). This file fixes the exact shapes so modules agree.**
+**Four places hold data: Sethu (DIDs, status, asset hashes), IPFS (encrypted files), the patient's
+phone (credentials) and our Postgres (hashes, counters, logs). This file fixes the exact shapes so
+modules agree.**
 
 ## 1. Credential claims
 
-The authoritative definitions are the JSON Schemas in [`schemas/`](../schemas) and the TypeScript
-types in [`packages/shared/src/credentials.ts`](../packages/shared/src/credentials.ts).
-
-Encoding rules (until the sandbox confirms other claim types):
+The authoritative definitions are the JSON Schemas in [`schemas/`](../schemas) (with
+[`registry.json`](../schemas/registry.json)) and the types in
+[`packages/shared/src/credentials.ts`](../packages/shared/src/credentials.ts). A test checks they agree.
 
 | Kind of value | Encoding | Example |
 | --- | --- | --- |
 | Date | `YYYY-MM-DD` string | `"2028-03-31"` |
-| Integer / decimal | Decimal string | `"10"`, `"14.5"` |
-| Money | Rupees with 2 decimals, string | `"248.00"` |
-| List of strings | Comma-separated string | `"PX22,SR13"` |
+| Date-time | ISO 8601 UTC string | `"2026-12-05T04:30:00Z"` |
+| Count | Whole number (Sethu allows ≤ 2^53 − 1) | `10` |
+| Decimal | Number | `14.5` |
+| Money | Rupees, 2 decimals, **string** | `"62.00"` |
+| List | Array of strings | `["PX22","SR13"]` |
 | Enum | String from the listed values | `"H1"` |
+
+Only top-level claims can be disclosable (Sethu rule), so schemas are flat.
 
 ## 2. Postgres (backend, Tier 3b)
 
-Full DDL: [`services/backend/db/schema.sql`](../services/backend/db/schema.sql). No table stores a
-diagnosis, item list, patient name or plaintext phone number.
+[`services/backend/db/schema.sql`](../services/backend/db/schema.sql), 22 tables. No diagnoses,
+results, patient names or plaintext phones.
 
-| Table | Purpose | Key columns |
+| Area | Tables | What they hold |
 | --- | --- | --- |
-| `users` | Staff accounts (doctor, hospital_admin, pharmacist, regulator, manufacturer); a doctor must have their own `did` | `id`, `role`, `email`, `password_hash`, `display_name`, `did`, `org_did` |
-| `patients` | Patient DIDs after OTP | `id`, `phone_hash`, `did` |
-| `webauthn_credentials` | Staff passkeys; doctors' bound to their DID | `user_id`, `credential_id`, `bound_did`, `public_key`, `counter` |
-| `vault_outbox` | Prescriptions and dispense records waiting for the vault (deleted on ack, TTL 7 days) | `credential_id`, `kind`, `patient_did`, `payload_encrypted`, `expires_at` |
-| `presentation_requests` | Broker state; `holder_did` set when started from a Prescription QR | `id`, `purpose`, `audience`, `nonce`, `verifier_user_id`, `holder_did`, `status`, `result`, `expires_at` |
-| `practitioner_licences` | T1 doctor licences (demo issuer = mock regulator) | `credential_id`, `holder_did`, `reg_no`, `council`, `register_source`, `status`, `valid_until` |
-| `licences` | T2 pharmacy licences | `credential_id`, `holder_did`, `drug_licence_no`, `status`, `valid_until` |
-| `hospital_prescribers` | Hospital's own prescriber list (not a credential) | `hospital_did`, `doctor_did`, `department`, `can_prescribe`, `removed_at` |
-| `prescription_drafts` | Step 1 of prescribing, encrypted, 10-minute life | `draft_id`, `prescriber_did`, `hospital_did`, `content_hash`, `payload_encrypted`, `expires_at` |
-| `doctor_authorisations` | Doctor's passkey approval of one prescription's `content_hash` | `id`, `prescriber_did`, `hospital_did`, `content_hash`, `webauthn_credential_id`, `signature`, `did_proof` (v2, empty), `authorised_at` |
-| `prescriptions` | T3 refill counter + verify-token index | `rx_id_hash` (PK), `credential_id`, `issuer_did`, `prescriber_did`, `content_hash`, `doctor_authz_id`, `verify_token_hash`, `holder_did`, `drug_generic`, `schedule`, `quantity_total`, `quantity_left`, `max_per_fill`, `status`, `valid_until` |
-| `dispenses` | Each dispense (also in audit chain) | `id`, `rx_id_hash`, `pharmacy_did`, `quantity`, `pack_serials`, `batch_nos`, `record_hash` |
-| `batches` | T4 batch registry | `batch_no` (PK), `batch_did`, `credential_id`, `merkle_root`, `manifest_cid`, `brand`, `generic`, `expiry_date`, `pack_count`, `status` |
-| `pack_sales` | Serial → sale (one row per serial; unique) | `serial` (PK), `batch_no`, `pharmacy_did`, `rx_id_hash`, `sold_at` |
-| `pack_scans` | Every public or counter scan, for clone watch | `id`, `serial`, `context`, `result`, `geo_lat`, `geo_lng`, `scanned_at` |
-| `recalls` | Recall feed (public) | `batch_no`, `reason_code`, `reason_text`, `severity`, `recalled_at` |
-| `stock_returns` | Recalled / discontinued / expired stock returned | `pharmacy_did`, `batch_no`, `quantity`, `reason_code` |
-| `revocations` | Reason log for every revocation (docs/11) | `credential_id`, `schema_id`, `issuer_did`, `reason_code`, `reason_text`, `visibility`, `revoked_at` |
-| `doctor_checks` | F5 live checks from the Doctor Identity QR | `check_id`, `doctor_did`, `nonce`, `match_code`, `status`, `result`, `expires_at` |
-| `reports` | Reports of fake doctors, packs or pharmacies | `kind` (doctor, pack, pharmacy), `reporter_role`, `evidence`, `status` |
-| `alerts` | Regulator and hospital alerts | `kind` (clone, doctor_report, pack_report, pharmacy_report, practitioner_licence_revoked, volume), `ref`, `detail`, `created_at` |
-| `audit_log` | Hash chain | `seq`, `event`, `payload_hash`, `prev_hash`, `hash`, `at` |
+| People | `users`, `patients`, `webauthn_credentials` | Staff and their DID; patient DID + phone hash; doctor passkeys bound to the doctor DID |
+| T1 | `licences` | Mirror for listing; Sethu status is the truth |
+| T2 | `order_drafts`, `doctor_authorisations`, `orders` | Encrypted 5-min drafts; passkey approvals; **fill counter** (`quantity_left`, `fills`), verify-token hash |
+| Sharing | `presentation_requests`, `vault_outbox` | Broker state; credentials waiting for the vault |
+| T3 | `records`, `dispenses` | Record index with `batch_nos`; dispense rows |
+| T4 | `batches`, `batch_dispatches`, `pack_sales`, `pack_scans`, `recalls`, `stock_returns` | Batch + asset id + Merkle root; one dispatch per pharmacy; sales, scans, recalls |
+| Logs | `status_changes`, `doctor_checks`, `reports`, `alerts`, `audit_log` | Reasons for revoke / suspend / reinstate; live checks; reports; hash chain |
 
-`rx_id_hash = sha256(rx_id)` hex. `verify_token_hash = sha256(token)` hex, where `token` is the 16 random bytes (base64url) in the Prescription QR. `content_hash` is defined in [`packages/shared/src/rx-hash.ts`](../packages/shared/src/rx-hash.ts). `phone_hash = sha256(E.164 phone + PHONE_PEPPER)` hex.
+**Where the "10 tablets, 5 per visit" counter lives:** `orders.quantity_left` in our Postgres. Sethu
+holds the signed order and its status; when the counter reaches 0 the backend revokes the order on
+Sethu, so every pharmacy sees it as finished.
 
 ## 3. Patient vault (IndexedDB, Tier 3a)
 
-Database `meditrust-vault`, version 1. Owned by M2.
+Database `meditrust-vault`, version 2. Owned by P3.
 
 | Store | Key | Value |
 | --- | --- | --- |
 | `profile` | `"me"` | `{ did, displayName, ageBand, weightKg, language, sessionToken }` |
-| `credentials` | `credentialId` | `VaultCredential` (see `packages/shared/src/api.ts`): raw prescription string, decoded claims, schemaId, issuer, receivedAt, pdf `{cid, key}` |
-| `dispenses` | `dispenseId` | `VaultDispenseRecord`: pharmacy, batch numbers, serials, time, `recordHash` |
-| `batch_index` | `batchNo` | `dispenseId[]` — dispense records containing that batch, for recall matching |
-| `recalls_seen` | `batchNo` | `{ recalledAt, alertedAt }` |
+| `credentials` | `credentialId` | `VaultCredential`: raw SD-JWT, decoded claims, schemaId, issuer, status, report `{cid, key}` |
+| `batch_index` | `batchNo` | `credentialId[]` — receipts that list that batch, for recall matching |
+| `alerts_seen` | `alertId` | `{ seenAt }` |
 | `consents` | auto id | `{ requestId, verifierName, purpose, disclosed[], at }` — the patient's own consent log |
 
 ## 4. IPFS objects (Tier 2)
 
-All encrypted with AES-256-GCM before upload. Format: `iv (12 bytes) || ciphertext || tag (16 bytes)`.
-The CID goes into the credential; the key never goes to IPFS.
+AES-256-GCM before upload: `iv (12) || ciphertext || tag (16)`. The CID goes into the credential;
+the key never goes to IPFS.
 
-| Object | Key holder | Content |
+| Object | Key holder | Referenced by |
 | --- | --- | --- |
-| Prescription PDF | Patient vault (from outbox) and the printed QR fragment | Printable prescription |
-| Doctor register photo | Backend (served via `/api/doctors/{did}` and `/api/doctor-checks/{id}` as data URL) | JPEG ≤ 200 KB, referenced by the PractitionerLicence `photo_cid` |
-| Batch serial manifest | Backend | JSON `{ batchNo, serials[], leafAlgorithm }` |
+| Full lab report PDF | Patient vault (delivered with the record) | `report_cid` in `sudophish-record-v1` |
+| Doctor register photo | Backend (served as a data URL on the Doctor QR page) | `photo_cid` in `sudophish-licence-v1` |
 
-## 5. Merkle trees for packs
+## 5. Merkle trees and batch assets
 
-- Serial format: `<batchNo>-<6-digit index>`, e.g. `PX22-000007`.
-- Leaf: `sha256("mt-pack:" + batchNo + ":" + serial)` (hex, lowercase).
-- Node: `sha256(leftHex + rightHex)` over the concatenated hex strings; an odd node is paired with itself.
-- Root goes into `serial_merkle_root` of `mt-batch-v1`.
-- Proof: ordered list of `"L:<hex>"` / `"R:<hex>"` — the sibling and which side it sits on.
-- Reference implementation: `packages/shared/src/merkle.ts` (M4 owns it; M3 uses it read-only).
+- Serial: `<batchNo>-<6-digit index>`, e.g. `PX22-000007`.
+- Leaf: `sha256("mt-pack:" + batchNo + ":" + serial)`; node: `sha256(leftHex + rightHex)`; an odd node pairs with itself.
+- Root → `serial_merkle_root` of `sudophish-batch-v1` and inside the asset metadata.
+- Asset: `asset_id = "sudophish-batch-<batchNo>"`, `metadata_hash = "0x" + sha256(canonicalJson({batchNo, brand, generic, formulationVersion, mfgDate, expiryDate, packCount, merkleRoot}))` (`sha256Hex`, `canonicalJson` in `order-hash.ts`).
+- Proof: ordered `"L:<hex>"` / `"R:<hex>"` siblings. Reference: `packages/shared/src/merkle.ts`.
 
-## 6. QR payloads
+## 6. Order content hash
 
-Every QR is a string `mt:<kind>:<base64url(JSON)>`. Codecs live in
-[`packages/shared/src/qr.ts`](../packages/shared/src/qr.ts). Never put credentials or PII in a QR
-except the paper-fallback link.
+`content_hash = sha256(canonicalJson({ v: 1, issuer_did (doctor), holder_did (patient), issued_at,
+salt, claims }))`, with `claims` = every order claim except `content_hash`, `content_salt`,
+`doctor_authz_id`. Keys sorted at every level. WebAuthn challenge = the 32 raw bytes. The 32-byte
+salt is never disclosed to pharmacies or labs, so hidden fields cannot be guessed.
+Reference: `packages/shared/src/order-hash.ts`.
 
-| Kind | Shown by | Scanned by | JSON | Max life |
+## 7. QR payloads
+
+Every QR is `mt:<kind>:<base64url(JSON)>`. Codecs: [`packages/shared/src/qr.ts`](../packages/shared/src/qr.ts).
+
+| Kind | Shown by | Scanned by | JSON | Life |
 | --- | --- | --- | --- | --- |
-| `req` | Pharmacy app | Patient vault | `{ "v": 1, "rid": "<requestId>", "api": "<backend base URL>" }` | 120 s |
-| `pat` | Patient vault ("My ID") | Doctor app | `{ "v": 1, "did": "<patient DID>" }` | until rotated |
-| `doc` | Doctor app, clinic door, ID badge (**permanent Doctor Identity QR**, T1) | Patient / pharmacist phone camera → verify-web | `{ "v": 1, "did": "<doctor DID>" }` | permanent (while the DID exists) |
-| `rx` | Patient vault, printed prescription (**Prescription QR**, T3) | Pharmacy app, anyone → verify-web | `{ "v": 1, "t": "<16-byte random token, base64url>" }` | prescription life |
-| `pack` | Printed on the pack (T4) | Pharmacy app, anyone (verify-web) | `{ "v": 1, "s": "<serial>", "b": "<batchNo>", "p": ["L:<hex>", "R:<hex>"] }` | product life |
+| `req` | Pharmacy, lab or doctor app | Patient vault | `{ v: 1, rid, api }` | 120 s |
+| `pat` | Vault ("My ID") | Doctor app | `{ v: 1, did }` | until rotated |
+| `doc` | Doctor app, clinic door, badge (**Doctor Identity QR**, T1) | Anyone → verify-web `/d/` | `{ v: 1, did }` | permanent |
+| `ord` | Vault, printed slip (**Order QR**, T2) | Pharmacy, lab, anyone → verify-web `/o/` | `{ v: 1, t: <16-byte random token> }` | order life |
+| `pack` | Printed on the pack (T4) | Pharmacy, anyone → verify-web `/p/` | `{ v: 1, s, b, p: ["L:<hex>", …] }` | product life |
 
-Pack, Doctor Identity and Prescription QRs are wrapped in a URL so a normal phone camera opens
-verify-web: `https://<verify-web host>/p/<payload>`, `/d/<payload>` and `/r/<payload>`.
+The Order QR token is not the `order_id`; the backend stores only its hash.
 
-The two doctor-related QRs never merge: the Doctor Identity QR answers "who is this doctor and are
-they licensed now", the Prescription QR answers "is this prescription genuine, approved by a
-licensed doctor and still usable". The Prescription QR's token is not the `rx_id` and the backend stores only its hash.
+## 8. Purpose → disclosure map
 
-Paper prescription fallback: `https://<verify-web host>/rx#cid=<cid>&k=<base64url key>` (the key
-after `#` is never sent to a server).
+Fixed in [`packages/shared/src/disclosure.ts`](../packages/shared/src/disclosure.ts); the backend
+rejects anything more and the vault pre-selects exactly these.
 
-## 7. Purpose → disclosure map
+| Purpose | Schema | Verifier | Disclosed | Never |
+| --- | --- | --- | --- | --- |
+| `dispense` | order | Pharmacy | drug, strength, form, dosage, quantities, patient name, age band, weight | diagnosis, salt, tests |
+| `run-test` | order | Lab | tests, notes, patient name, age band | diagnosis, salt, medicine fields |
+| `report-to-doctor` | record | Doctor | patient name, order id, tests, result, report, items, batch nos | amounts, GSTIN |
+| `claim-insurer` | record | Insurer | patient name, order id, tests, items, amounts, GSTIN | result, report, batch nos |
+| `claim-employer` | record | Employer | patient name, amounts, GSTIN | everything medical |
+| `doctor-licence` | licence | Public (live check) | qualification, specialty, photo | address, GSTIN |
 
-Fixed in [`packages/shared/src/disclosure.ts`](../packages/shared/src/disclosure.ts). The backend
-rejects a response that discloses fields outside its purpose; the vault pre-selects exactly these.
-
-| Purpose | Accepted schema | Disclosed (plus all non-disclosable fields) |
-| --- | --- | --- |
-| `dispense` (T3) | `mt-rx-v1` | drug_generic, strength, form, dosage, quantity_total, max_per_fill, patient_name, age_band, weight_kg, prescriber_name, prescriber_reg_no (always: rx_id, hospital_name, schedule, prescriber_did, issued_at, content_hash, doctor_authz_id; never: diagnosis, pdf_cid, content_salt) |
-| `doctor-licence` (T1) | `mt-practitioner-licence-v1` | qualification, specialty, photo_cid (always: full_name, reg_no, council, register_source; never: registration_date) |
-
-The T2 pharmacy licence and T4 batch credential are checked by the backend (vault consent screen
-and pack scans) and need no purpose of their own.
+Always-shown claims (order id, order type, doctor name and reg no, schedule, content hash, etc.) are
+listed per schema in `schemas/registry.json`.

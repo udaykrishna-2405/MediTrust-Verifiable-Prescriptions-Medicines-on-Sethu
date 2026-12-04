@@ -1,37 +1,34 @@
-# Credential schemas
+# Credential schemas (contract v0.5)
 
-Four schemas, one per trust triangle ([decision 009](../docs/decisions/009-four-triangles.md)).
-They are the source of truth for claim names. `packages/shared/src/credentials.ts` mirrors them,
-and `registry.json` lists who issues, what is disclosable and the revocation reason codes.
+Four schemas, one per trust triangle ([decision 010](../docs/decisions/010-light-four-triangles.md)).
+Schema ids are **unique across the whole Sethu chain**, so ours start with `sudophish-`. These
+files are the source of truth for claim names; `packages/shared/src/credentials.ts` mirrors them
+and `registry.json` lists issuers, disclosable claims and revoke / suspend reasons.
 
-| Triangle | File | Schema ID | Credential type | Format | Issuer (Sethu issuer approval) |
+| Triangle | Schema id | Credential type | Format | Issuer DID (issuer approval) | Holder |
 | --- | --- | --- | --- | --- | --- |
-| T1 Doctor licence | `mt-practitioner-licence-v1.schema.json` | `mt-practitioner-licence-v1` | `PractitionerLicence` | SD-JWT | Health_Regulator_TN (seeded mock regulator) |
-| T2 Pharmacy licence | `mt-pharmacy-licence-v1.schema.json` | `mt-pharmacy-licence-v1` | `PharmacyLicence` | SD-JWT | Health_Regulator_TN (seeded mock regulator) |
-| T3 Prescription | `mt-rx-v1.schema.json` | `mt-rx-v1` | `Prescription` | SD-JWT | City_Hospital |
-| T4 Medicine batch | `mt-batch-v1.schema.json` | `mt-batch-v1` | `MedicineBatch` | VC-JWT | PharmaCo |
+| T1 Licences | `sudophish-licence-v1` | `LicenceCredential` | SD-JWT | Health_Regulator_TN (demo regulator) | Doctor, lab, pharmacy, manufacturer |
+| T2 Doctor order | `sudophish-order-v1` | `DoctorOrderCredential` | SD-JWT | Dr_A (the doctor's own DID) | Patient |
+| T3 Result & receipt | `sudophish-record-v1` | `HealthRecordCredential` | SD-JWT | Apex_Diagnostics, Pharmacy_X | Patient |
+| T4 Medicine batch | `sudophish-batch-v1` | `MedicineBatchCredential` | VC-JWT | PharmaCo | Receiving pharmacy |
+
+## Registering on Sethu
+
+`POST /v1/schemas` with `schema_id`, `name`, `version`, `credential_type`, `author_did` (the issuer
+DID), `json_schema` (the whole file) and `disclosable` (from `registry.json`). A non-empty
+`disclosable` list gives an SD-JWT credential; an empty list gives a plain VC-JWT. Then wait for an
+organiser to approve it (`status: active`) and request issuer status with `POST /v1/issuers`.
+Step by step: [`scripts/sethu-bootstrap.md`](../scripts/sethu-bootstrap.md).
 
 ## Rules
 
-- Every claim value is a string ([decision 006](../docs/decisions/006-strings-for-claim-values.md)).
-- No personal data goes on Sethu: only DIDs, schemas, issuer approvals, hashes and revocation bits.
-- Only the issuer revokes: the regulator revokes licences, the hospital revokes prescriptions,
-  the manufacturer revokes batches.
-
-## Registering in the Sethu Console
-
-1. Schemas → New schema → paste the `properties` and `required` of the file.
-2. Author DID: the schema's issuer (regulator for both licences, City_Hospital for `mt-rx-v1`,
-   PharmaCo for `mt-batch-v1`).
-3. Wait for operator approval, then request issuer approval for that (DID, schema) pair.
-4. Record the schema ID in `.env.shared` (never commit) and tick `scripts/sethu-bootstrap.md`.
+- Only **top-level** claims can be disclosable (Sethu rule); keep schemas flat.
+- Whole numbers up to 2^53 − 1 are allowed in claims; money stays a string (`"62.00"`).
+- No real personal data in the sandbox: made-up names only.
+- Only the issuer revokes or suspends. Revocation is permanent; suspension is reversible.
+- Before bootstrap these files may change freely; after bootstrap a change needs a `-v2` id.
 
 ## Demo labelling
 
-Both licences are issued by `Health_Regulator_TN`, a DID **we** create and seed. It is not a real
-medical council or drug controller. Every PractitionerLicence carries
-`register_source = "DEMO-SEED"` and every screen that shows a licence says "Demo regulator". A real
-deployment swaps in the regulator's own DID with no schema change.
-
-None of these schemas is registered on Sethu yet, so edits before bootstrap need no new version.
-After bootstrap, any change needs a `-v2` ID.
+Licences come from `Health_Regulator_TN`, a DID **we** create. It is not a real council or drug
+controller. Licences carry `register_source = "DEMO-SEED"` and every licence screen says "Demo regulator".

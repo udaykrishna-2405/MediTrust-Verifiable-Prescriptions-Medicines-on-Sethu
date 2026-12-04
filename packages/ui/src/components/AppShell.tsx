@@ -1,11 +1,12 @@
 import type { ComponentType, ReactNode } from 'react';
 import logoUrl from '../../assets/logo.svg';
 
-export type AppId = 'doctor' | 'vault' | 'pharmacy' | 'verify' | 'regulator';
+export type AppId = 'doctor' | 'lab' | 'vault' | 'pharmacy' | 'verify' | 'regulator';
 
 /** Fixed names so every app is labelled the same way. */
 export const APP_NAMES: Record<AppId, string> = {
   doctor: 'Doctor',
+  lab: 'Lab',
   vault: 'Vault',
   pharmacy: 'Pharmacy',
   verify: 'Verify',

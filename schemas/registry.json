@@ -1,141 +1,148 @@
 {
-  "version": "0.4.0",
+  "version": "0.5.0",
+  "note": "Schema ids are unique across the whole Sethu chain, so ours start with sudophish-. Register exactly these ids.",
   "schemas": [
     {
       "triangle": "T1",
-      "schemaId": "mt-practitioner-licence-v1",
-      "name": "MediTrust Practitioner Licence",
-      "version": "1.0",
-      "credentialType": "PractitionerLicence",
+      "schemaId": "sudophish-licence-v1",
+      "name": "Licence",
+      "version": "1.0.0",
+      "credentialType": "LicenceCredential",
       "format": "SD-JWT",
       "disclosable": [
-        "registration_date",
         "qualification",
         "specialty",
+        "address",
+        "gstin",
         "photo_cid"
       ],
       "alwaysDisclosed": [
-        "full_name",
-        "reg_no",
-        "council",
+        "licence_type",
+        "holder_name",
+        "licence_no",
+        "authority",
         "register_source"
       ],
       "approvedIssuers": [
         "Health_Regulator_TN"
       ],
-      "revokedBy": "Health Regulator (government). Demo: seeded mock regulator DID",
-      "revocationReasons": [
-        "licence_suspended",
+      "holders": "doctor, lab, pharmacy, manufacturer DIDs",
+      "revokeReasons": [
         "removed_from_register",
-        "not_renewed",
+        "licence_cancelled",
         "issued_in_error"
       ],
-      "validUntil": "registration renewal date",
-      "file": "mt-practitioner-licence-v1.schema.json"
+      "suspendReasons": [
+        "under_inquiry",
+        "renewal_pending"
+      ],
+      "file": "sudophish-licence-v1.schema.json"
     },
     {
       "triangle": "T2",
-      "schemaId": "mt-pharmacy-licence-v1",
-      "name": "MediTrust Pharmacy Licence",
-      "version": "1.0",
-      "credentialType": "PharmacyLicence",
+      "schemaId": "sudophish-order-v1",
+      "name": "Doctor order",
+      "version": "1.0.0",
+      "credentialType": "DoctorOrderCredential",
       "format": "SD-JWT",
       "disclosable": [
-        "address"
-      ],
-      "alwaysDisclosed": [
-        "pharmacy_name",
-        "drug_licence_no",
-        "gstin"
-      ],
-      "approvedIssuers": [
-        "Health_Regulator_TN"
-      ],
-      "revokedBy": "Health Regulator (government)",
-      "revocationReasons": [
-        "licence_suspended",
-        "licence_cancelled"
-      ],
-      "validUntil": "licence end date",
-      "file": "mt-pharmacy-licence-v1.schema.json"
-    },
-    {
-      "triangle": "T3",
-      "schemaId": "mt-rx-v1",
-      "name": "MediTrust Prescription",
-      "version": "1.0",
-      "credentialType": "Prescription",
-      "format": "SD-JWT",
-      "disclosable": [
-        "prescriber_name",
-        "prescriber_reg_no",
+        "patient_name",
+        "age_band",
+        "weight_kg",
+        "diagnosis",
         "drug_generic",
         "strength",
         "form",
         "dosage",
         "quantity_total",
         "max_per_fill",
-        "patient_name",
-        "age_band",
-        "weight_kg",
-        "diagnosis",
-        "pdf_cid",
+        "tests",
+        "test_notes",
         "content_salt"
       ],
       "alwaysDisclosed": [
-        "rx_id",
-        "hospital_name",
-        "schedule",
-        "prescriber_did",
+        "order_id",
+        "order_type",
+        "prescriber_name",
+        "prescriber_reg_no",
         "issued_at",
+        "schedule",
         "content_hash",
         "doctor_authz_id"
       ],
       "approvedIssuers": [
-        "City_Hospital"
+        "Dr_A"
       ],
-      "revokedBy": "Issuing hospital",
-      "revocationReasons": [
+      "holders": "patient DIDs",
+      "revokeReasons": [
         "used_up",
         "cancelled_by_doctor",
         "issued_in_error"
       ],
-      "validUntil": "7 days for H1/X, 30 days otherwise",
-      "file": "mt-rx-v1.schema.json"
+      "suspendReasons": [],
+      "file": "sudophish-order-v1.schema.json"
+    },
+    {
+      "triangle": "T3",
+      "schemaId": "sudophish-record-v1",
+      "name": "Result & receipt",
+      "version": "1.0.0",
+      "credentialType": "HealthRecordCredential",
+      "format": "SD-JWT",
+      "disclosable": [
+        "patient_name",
+        "order_id",
+        "tests",
+        "result_summary",
+        "report_cid",
+        "items",
+        "batch_nos",
+        "total_amount",
+        "gst_amount",
+        "gstin"
+      ],
+      "alwaysDisclosed": [
+        "record_id",
+        "record_type",
+        "issuer_name",
+        "issued_at"
+      ],
+      "approvedIssuers": [
+        "Apex_Diagnostics",
+        "Pharmacy_X"
+      ],
+      "holders": "patient DIDs",
+      "revokeReasons": [
+        "wrong_result_withdrawn",
+        "refunded",
+        "issued_in_error"
+      ],
+      "suspendReasons": [
+        "under_review"
+      ],
+      "file": "sudophish-record-v1.schema.json"
     },
     {
       "triangle": "T4",
-      "schemaId": "mt-batch-v1",
-      "name": "MediTrust Medicine Batch",
-      "version": "1.0",
-      "credentialType": "MedicineBatch",
+      "schemaId": "sudophish-batch-v1",
+      "name": "Medicine batch",
+      "version": "1.0.0",
+      "credentialType": "MedicineBatchCredential",
       "format": "VC-JWT",
       "disclosable": [],
-      "alwaysDisclosed": [
-        "batch_did",
-        "manufacturer_name",
-        "brand",
-        "generic",
-        "strength",
-        "formulation_version",
-        "batch_no",
-        "mfg_date",
-        "expiry_date",
-        "mfg_licence_no",
-        "serial_merkle_root",
-        "pack_count",
-        "manifest_cid"
-      ],
+      "alwaysDisclosed": "all",
       "approvedIssuers": [
         "PharmaCo"
       ],
-      "revokedBy": "Issuing manufacturer",
-      "revocationReasons": [
+      "holders": "pharmacy DIDs (receiving stock); the batch is also a Sethu asset",
+      "revokeReasons": [
         "quality_recall",
         "formulation_discontinued"
       ],
-      "validUntil": "batch expiry date",
-      "file": "mt-batch-v1.schema.json"
+      "suspendReasons": [
+        "quality_hold"
+      ],
+      "file": "sudophish-batch-v1.schema.json"
     }
   ]
 }

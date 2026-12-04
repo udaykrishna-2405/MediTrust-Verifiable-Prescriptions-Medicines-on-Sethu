@@ -1,23 +1,28 @@
 /**
- * Credential claim types — mirror of /schemas/*.schema.json.
- * Four credentials, one per trust triangle (decision 009). All claim values are strings
- * (decision 006). Change only through a contract PR.
+ * Credential claim types — mirror of /schemas/*.schema.json (contract v0.5, decision 010).
+ * Four credentials, one per trust triangle. Change only through a contract PR.
  *
- *   T1 Doctor licence    Government  → Doctor (own DID) → Hospital, pharmacy, patient
- *   T2 Pharmacy licence  Government  → Pharmacy         → Patient vault
- *   T3 Prescription      Hospital    → Patient          → Pharmacy
- *   T4 Medicine batch    Manufacturer→ Batch DID        → Patient, public, pharmacy
+ *   T1 Licence          Government   → Doctor / Lab / Pharmacy / Manufacturer DID → anyone
+ *   T2 Doctor order     Doctor DID   → Patient → Pharmacy (medicine) or Lab (test)
+ *   T3 Result & receipt Lab/Pharmacy → Patient → Doctor, insurer, employer
+ *   T4 Medicine batch   Manufacturer → Pharmacy (plus a Sethu asset per batch)
+ *
+ * Sethu allows whole numbers up to 2^53 − 1 in claims, so counts are numbers; money stays a
+ * string ("62.00").
  */
 
 export const SCHEMA_IDS = {
-  practitionerLicence: 'mt-practitioner-licence-v1',
-  pharmacyLicence: 'mt-pharmacy-licence-v1',
-  prescription: 'mt-rx-v1',
-  batch: 'mt-batch-v1',
+  licence: 'sudophish-licence-v1',
+  order: 'sudophish-order-v1',
+  record: 'sudophish-record-v1',
+  batch: 'sudophish-batch-v1',
 } as const;
 
 export type SchemaId = (typeof SCHEMA_IDS)[keyof typeof SCHEMA_IDS];
 
+export type LicenceType = 'doctor' | 'lab' | 'pharmacy' | 'manufacturer';
+export type OrderType = 'medicine' | 'test';
+export type RecordType = 'test_report' | 'receipt';
 export type DrugForm =
   | 'tablet' | 'capsule' | 'syrup' | 'injection' | 'drops' | 'ointment' | 'inhaler' | 'other';
 export type DrugSchedule = 'OTC' | 'H' | 'H1' | 'X';
@@ -26,102 +31,116 @@ export type AgeBand = '0-5' | '6-12' | '13-17' | '18-59' | '60+';
 /** Shown on every demo licence: the issuer is our seeded mock regulator, not a real council. */
 export const DEMO_REGISTER_SOURCE = 'DEMO-SEED';
 
-/** T1 · mt-practitioner-licence-v1 · PractitionerLicence — Government → doctor's own DID. */
-export interface PractitionerLicenceClaims {
-  full_name: string;
-  reg_no: string;
-  council: string;
-  registration_date: string; // YYYY-MM-DD
-  qualification: string;
+/** T1 · sudophish-licence-v1 · LicenceCredential — Government → licensee's own DID. */
+export interface LicenceClaims {
+  licence_type: LicenceType;
+  holder_name: string;
+  licence_no: string;
+  authority: string;
+  qualification?: string;
   specialty?: string;
+  address?: string;
+  gstin?: string;
   photo_cid?: string;
   register_source: string; // 'DEMO-SEED' in the hackathon
 }
 
-/** T2 · mt-pharmacy-licence-v1 · PharmacyLicence — Government → pharmacy DID. */
-export interface PharmacyLicenceClaims {
-  pharmacy_name: string;
-  drug_licence_no: string;
-  gstin: string;
-  address?: string;
-}
-
-/** T3 · mt-rx-v1 · Prescription — Hospital → patient. The doctor approves it with a passkey first. */
-export interface PrescriptionClaims {
-  rx_id: string;
-  hospital_name: string;
+/** T2 · sudophish-order-v1 · DoctorOrderCredential — the doctor's own DID → patient. */
+export interface OrderClaims {
+  order_id: string;
+  order_type: OrderType;
   prescriber_name: string;
   prescriber_reg_no: string;
-  /** DID of the doctor who approved this prescription (always disclosed). */
-  prescriber_did: string;
-  drug_generic: string;
-  strength: string;
-  form: DrugForm;
-  dosage: string;
-  quantity_total: string; // decimal string
-  max_per_fill: string; // decimal string
-  schedule: DrugSchedule;
+  issued_at: string; // ISO 8601 UTC of the passkey approval
   patient_name: string;
   age_band: AgeBand;
-  weight_kg?: string; // decimal string
+  weight_kg?: number;
   diagnosis?: string;
-  pdf_cid?: string;
-  /** ISO 8601 UTC time of the doctor's passkey approval. */
-  issued_at: string;
-  /** sha256 hex of the canonical content (rx-hash.ts); the doctor's passkey signed this value. */
+  // medicine orders
+  drug_generic?: string;
+  strength?: string;
+  form?: DrugForm;
+  dosage?: string;
+  quantity_total?: number;
+  max_per_fill?: number;
+  schedule?: DrugSchedule;
+  // test orders
+  tests?: string[];
+  test_notes?: string;
+  // passkey binding (order-hash.ts)
   content_hash: string;
-  /** 32-byte hex salt inside content_hash; never disclosed to pharmacies. */
   content_salt: string;
-  /** Id of the stored doctor authorisation record. */
   doctor_authz_id: string;
 }
 
-/** T4 · mt-batch-v1 · MedicineBatch — Manufacturer → batch twin DID. */
-export interface MedicineBatchClaims {
-  batch_did: string;
+/** T3 · sudophish-record-v1 · HealthRecordCredential — lab or pharmacy → patient. */
+export interface RecordClaims {
+  record_id: string;
+  record_type: RecordType;
+  issuer_name: string;
+  order_id?: string;
+  issued_at: string;
+  patient_name: string;
+  tests?: string[];
+  result_summary?: string;
+  report_cid?: string;
+  items?: string[];
+  batch_nos?: string[];
+  total_amount?: string;
+  gst_amount?: string;
+  gstin?: string;
+}
+
+/** T4 · sudophish-batch-v1 · MedicineBatchCredential — manufacturer → receiving pharmacy. */
+export interface BatchClaims {
+  batch_no: string;
+  asset_id: string;
+  dispatch_id: string;
   manufacturer_name: string;
+  mfg_licence_no: string;
   brand: string;
   generic: string;
   strength?: string;
   formulation_version: string;
-  batch_no: string;
   mfg_date: string; // YYYY-MM-DD
   expiry_date: string; // YYYY-MM-DD
-  mfg_licence_no: string;
   serial_merkle_root: string; // 64 hex chars
-  pack_count: string; // decimal string
-  manifest_cid?: string;
+  pack_count: number;
+  dispatched_quantity: number;
 }
 
 export interface ClaimsBySchema {
-  'mt-practitioner-licence-v1': PractitionerLicenceClaims;
-  'mt-pharmacy-licence-v1': PharmacyLicenceClaims;
-  'mt-rx-v1': PrescriptionClaims;
-  'mt-batch-v1': MedicineBatchClaims;
+  'sudophish-licence-v1': LicenceClaims;
+  'sudophish-order-v1': OrderClaims;
+  'sudophish-record-v1': RecordClaims;
+  'sudophish-batch-v1': BatchClaims;
 }
 
-/* ---------- revocation reasons (docs/11): only the issuer revokes ---------- */
+/* ---------- lifecycle reasons (schemas/registry.json): only the issuer acts ---------- */
 
+/** Permanent. Sethu: POST /v1/credentials/{id}/revoke */
 export const REVOCATION_REASONS = {
-  'mt-practitioner-licence-v1': ['licence_suspended', 'removed_from_register', 'not_renewed', 'issued_in_error'],
-  'mt-pharmacy-licence-v1': ['licence_suspended', 'licence_cancelled'],
-  'mt-rx-v1': ['used_up', 'cancelled_by_doctor', 'issued_in_error'],
-  'mt-batch-v1': ['quality_recall', 'formulation_discontinued'],
+  'sudophish-licence-v1': ['removed_from_register', 'licence_cancelled', 'issued_in_error'],
+  'sudophish-order-v1': ['used_up', 'cancelled_by_doctor', 'issued_in_error'],
+  'sudophish-record-v1': ['wrong_result_withdrawn', 'refunded', 'issued_in_error'],
+  'sudophish-batch-v1': ['quality_recall', 'formulation_discontinued'],
+} as const satisfies Record<SchemaId, readonly string[]>;
+
+/** Reversible. Sethu: POST /v1/credentials/{id}/suspend, then /reinstate */
+export const SUSPENSION_REASONS = {
+  'sudophish-licence-v1': ['under_inquiry', 'renewal_pending'],
+  'sudophish-order-v1': [],
+  'sudophish-record-v1': ['under_review'],
+  'sudophish-batch-v1': ['quality_hold'],
 } as const satisfies Record<SchemaId, readonly string[]>;
 
 export type RevocationReason = (typeof REVOCATION_REASONS)[SchemaId][number];
+export type SuspensionReason = (typeof SUSPENSION_REASONS)[SchemaId][number];
 
-/** Public reasons are shown to everyone (patients need them); restricted ones only to the regulator and the affected party. */
-export const PUBLIC_REVOCATION_SCHEMAS: readonly SchemaId[] = ['mt-batch-v1'];
+/** Public reasons are shown to everyone (patients need them); others only to the regulator and the affected party. */
+export const PUBLIC_REVOCATION_SCHEMAS: readonly SchemaId[] = ['sudophish-batch-v1'];
 
-/** Licence status shown on the Doctor Identity page and at the counter. */
-export type PractitionerLicenceStatus = 'active' | 'suspended' | 'revoked' | 'expired' | 'unknown';
-
-/* ---------- encoding helpers (decision 006) ---------- */
-
-export const encodeList = (values: string[]): string => values.join(',');
-export const decodeList = (value: string | undefined): string[] =>
-  value ? value.split(',').map((v) => v.trim()).filter(Boolean) : [];
+/** Live status of any credential, from Sethu GET /v1/credentials/{id}/status. */
+export type CredentialStatusValue = 'active' | 'suspended' | 'revoked' | 'expired';
 
 export const toMoney = (rupees: number): string => rupees.toFixed(2);
-export const toDecimalString = (n: number): string => String(n);

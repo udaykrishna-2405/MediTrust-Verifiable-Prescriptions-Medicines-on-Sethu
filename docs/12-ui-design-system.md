@@ -1,7 +1,7 @@
 # 12 · UI design system
 
-**Five apps, one product.** Every screen is built from `@meditrust/ui` (`packages/ui`), so the
-doctor app, the patient vault, the pharmacy app, the public verify pages and the regulator view
+**Six apps, one product.** Every screen is built from `@meditrust/ui` (`packages/ui`), so the
+doctor app, the lab app, the patient vault, the pharmacy app, the public verify pages and the regulator view
 share one look, one set of words for each status and one way of showing results. The apps already
 compile to the **same stylesheet**.
 
@@ -46,8 +46,8 @@ every app changes at once.
 | `TextField`, `SelectField`, `TextAreaField` | Every form input, with label, hint and error | Inputs without labels |
 | `StatusBadge` | A status in a list or header (`active`, `suspended`, `recalled`, …) | Choose badge colours yourself |
 | `ResultBanner` | The big answer on verify screens: Genuine, Verified now, Used up, Recalled | Show results as plain text |
-| `CheckList` | The checks from `VerificationResult` / `RxVerifyResult` | Rename checks per app |
-| `KeyValue` | Licence details, prescription summary, batch info | Ad-hoc tables for two columns |
+| `CheckList` | The checks from `VerificationResult` / `OrderVerifyResult` | Rename checks per app |
+| `KeyValue` | Licence details, order summary, batch info | Ad-hoc tables for two columns |
 | `QrCode` | Every QR (Doctor Identity, Prescription, request, My ID) | Other QR libraries |
 | `DataTable` | Lists for staff (licences, history, alerts) | Raw `<table>` styling |
 | `EmptyState`, `Spinner`, `ErrorNotice` | Empty lists, loading, every API error | `alert()`, raw JSON, console-only errors |
@@ -84,7 +84,7 @@ caption saying who should scan it → status below.
 
 ## 6. Writing
 
-- Sentence case everywhere ("New prescription", not "New Prescription").
+- Sentence case everywhere ("New order", not "New Order").
 - Plain words for patients: "Used up", "Recalled — stop using this medicine", "This pharmacy is
   not licensed". Technical words (DID, nonce, Merkle) only in staff "Details" sections.
 - Always say what is hidden: "Hidden from the pharmacy: diagnosis".

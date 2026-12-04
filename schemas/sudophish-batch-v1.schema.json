@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meditrust.local/schemas/sudophish-batch-v1.json",
+  "title": "MediTrust Medicine batch (T4)",
+  "description": "Issued by the manufacturer to the receiving pharmacy's DID when stock is dispatched. The batch is also a Sethu asset whose transfer to that pharmacy is recorded on chain.",
+  "type": "object",
+  "properties": {
+    "batch_no": {
+      "type": "string",
+      "description": "Batch number"
+    },
+    "asset_id": {
+      "type": "string",
+      "description": "Sethu asset id of the batch, e.g. sudophish-batch-PX22"
+    },
+    "dispatch_id": {
+      "type": "string",
+      "description": "Dispatch reference (one credential per batch per pharmacy)"
+    },
+    "manufacturer_name": {
+      "type": "string",
+      "description": "Manufacturer"
+    },
+    "mfg_licence_no": {
+      "type": "string",
+      "description": "Manufacturing licence number"
+    },
+    "brand": {
+      "type": "string",
+      "description": "Brand name"
+    },
+    "generic": {
+      "type": "string",
+      "description": "Generic name"
+    },
+    "strength": {
+      "type": "string",
+      "description": "Strength"
+    },
+    "formulation_version": {
+      "type": "string",
+      "description": "Formulation version, e.g. v2-2026"
+    },
+    "mfg_date": {
+      "type": "string",
+      "description": "YYYY-MM-DD"
+    },
+    "expiry_date": {
+      "type": "string",
+      "description": "YYYY-MM-DD"
+    },
+    "serial_merkle_root": {
+      "type": "string",
+      "description": "Merkle root of all pack serials",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "pack_count": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Packs in the whole batch"
+    },
+    "dispatched_quantity": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Packs sent to this pharmacy"
+    }
+  },
+  "required": [
+    "batch_no",
+    "asset_id",
+    "dispatch_id",
+    "manufacturer_name",
+    "mfg_licence_no",
+    "brand",
+    "generic",
+    "formulation_version",
+    "mfg_date",
+    "expiry_date",
+    "serial_merkle_root",
+    "pack_count",
+    "dispatched_quantity"
+  ],
+  "additionalProperties": false
+}

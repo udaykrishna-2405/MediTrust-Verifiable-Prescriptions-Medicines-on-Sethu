@@ -1,55 +1,51 @@
 # 07 · Demo script (4 minutes)
 
-**One patient, clinic to recall, with every attack failing live. Every step maps to one of the four
-triangles.** Fixtures: [`demo/fixtures.json`](../demo/fixtures.json).
+**One patient, from the clinic to a recall, with every attack failing live. Each step lights up one
+of the four triangles.** Fixtures: [`demo/fixtures.json`](../demo/fixtures.json).
 
 ## Worked example: Asha's journey
 
 ![Asha's medicine journey on Sethu](assets/asha-journey-example.png)
 
-The picture was drawn for an earlier, larger design. Read it with the four-triangle model
-([decision 009](decisions/009-four-triangles.md)):
-- Dr. A holds a government `PractitionerLicence` (T1) on her own DID and approves the prescription
-  with her passkey; City Hospital issues it (T3).
-- There is no stockist credential, bill or GST claim any more; the pharmacy shows its government
-  licence (T2) and Asha gets a dispense record, not a receipt credential.
-- A manufacturer revokes only its own batch (T4); only the government revokes licences. Reasons
-  live in MediTrust's revocation log; Sethu holds only the bit.
+The picture was drawn for an earlier design. Read it with the light four-triangle model
+([decision 010](decisions/010-light-four-triangles.md)): Dr. A's own DID issues the order (no
+hospital in between); the lab and pharmacy give Asha signed records (T3); PharmaCo ships batches only
+to licensed pharmacies (T4), and recalls reach Asha through the batch number on her receipt.
 
 ## Setup
 
 | Device | Runs | Signed in as |
 | --- | --- | --- |
-| Laptop A (projector) | Regulator + manufacturer view and pharmacy app (split screen) | Regulator, PharmaCo, Pharmacist (Pharmacy X) |
+| Laptop (projector) | Regulator + manufacturer tabs, pharmacy app, lab app (tabs) | Regulator, PharmaCo, Pharmacy X, Apex Diagnostics |
 | Phone 1 | Patient vault | Asha |
-| Phone 2 | Doctor app | Dr. A (City Hospital) |
+| Phone 2 | Doctor app | Dr. A |
 | Phone 3 (spare) | verify-web via camera | — |
 
-Printed props: two strips with genuine PX22 pack QRs, one strip with a **copied** PX22 QR, a paper
-prescription printout (Prescription QR + paper-fallback QR), Dr. A's Doctor Identity QR on a
-clinic-door card.
+Pre-done before the demo (saves quota and time): 5 licences issued; batch PX22 created and dispatched to Pharmacy X.
 
-Say once at the start: "The government regulator here is a demo DID we seeded; in production it is
-the regulator's own DID. Four triangles: the government licenses doctors and pharmacies, the
-hospital issues prescriptions, the manufacturer issues batches."
+Props: genuine PX22 pack strips, one strip with a **copied** PX22 QR, a printed order slip, Dr. A's
+Doctor Identity QR card.
+
+Say once: "The government regulator is a demo DID we seeded. Four triangles: the government
+licenses, the doctor orders, the lab and pharmacy deliver, the manufacturer ships. Everyone verifies
+on Sethu, nobody calls anybody."
 
 ## Script
 
 | # | Time | Triangle | Action | What the audience sees | Attack shown |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 0:00 | — | Asha signs up with phone + OTP | Vault creates her Sethu DID | — |
-| 2 | 0:15 | T1 | Asha scans Dr. A's **Doctor Identity QR**, taps **Confirm in person**; Dr. A approves with fingerprint | Amber "Licence valid — compare the photo", then both screens show 4821 → green "Verified now", "Demo regulator" label | Impostor with a copied QR |
-| 3 | 0:45 | T3 | Dr. A prescribes paracetamol syrup for Asha's child (14.5 kg), sees "Signing prescription 3f9a…", approves with fingerprint | City Hospital issues it; it lands in Asha's vault with its **Prescription QR** | No wet signature |
-| 4 | 1:15 | T2 + T3 | Pharmacist scans Asha's Prescription QR; Asha's phone shows "Pharmacy X (licensed ✓) will see… Hidden: diagnosis"; she approves | All checks green incl. "Doctor passkey ✓ · Licence active"; no diagnosis | Ghost pharmacy, over-sharing |
-| 5 | 1:45 | T4 | Pharmacist scans the pack, dispenses | Dispense record with batch PX22 in Asha's vault | — |
-| 6 | 2:05 | T3 + T4 | Someone reuses the paper photocopy; replays the old presentation; an insider edits the dose of a signed draft; a counterfeit strip with a copied QR is scanned | "Used up"; "Wrong nonce"; "Passkey signature does not match"; "Already dispensed elsewhere" + pin on map | Reuse, replay, tampering, counterfeit |
-| 7 | 2:45 | T1 | Demo regulator suspends Dr. B's licence; Dr. B tries to prescribe; a patient scans his QR | "Your licence is suspended"; his page turns red; City Hospital gets an alert | Suspended doctor |
-| 8 | 3:15 | T4 | PharmaCo recalls PX22 (`quality_recall`) | Counter blocks PX22; Asha's phone: full-screen recall alert with the reason | Slow recalls |
-| 9 | 3:45 | — | Close on the four-triangle slide | "Government licenses, hospital issues, manufacturer signs, patient holds, everyone verifies on Sethu" | — |
+| 1 | 0:00 | T1 | Asha scans Dr. A's **Doctor Identity QR**, taps **Confirm in person**; Dr. A approves with fingerprint | Amber "Licence valid — compare the photo" → both screens show 4821 → green | Impostor with a copied QR |
+| 2 | 0:30 | T2 | Dr. A orders paracetamol for Meera (14.5 kg), **10 tablets, max 5 per visit**, and a CBC test; sees "Signing order 3f9a…", approves | Two orders from **Dr. A's DID** land in Asha's vault | Insider edits the dose after approval → `AUTHORISATION_MISMATCH` |
+| 3 | 1:00 | T2 → T3 | Pharmacy X scans the Order QR; Asha sees "Pharmacy X (licensed ✓) will see… Hidden: diagnosis"; approves; 5 tablets given | Checklist all green (Sethu checks + passkey + licence + fills); counter **5 of 10 left**; receipt with batch PX22 in the vault | Pharmacy Y (unlicensed) → refused; photocopy after the second visit → "Used up" |
+| 4 | 1:45 | T2 → T3 | Apex Diagnostics scans the CBC order (sees tests only), issues a report; Asha shares it with Dr. A | Signed test report; doctor sees the result, an employer view shows only the amount | Edited PDF → not a credential, fails |
+| 5 | 2:20 | T4 | Copied pack QR scanned at the counter | "Already sold elsewhere" + clone alert | Counterfeit |
+| 6 | 2:40 | T1 | Regulator **suspends** Dr. B (`under_inquiry`); Dr. B tries to order; then **reinstate** | "Your licence is suspended"; his QR turns amber; reinstated → works again | Suspended doctor |
+| 7 | 3:10 | T4 → T3 | PharmaCo **recalls** PX22 (`quality_recall`) | Counter blocks PX22; Asha's phone: full-screen recall alert "PX22 is on your receipt from Pharmacy X" | Slow recalls |
+| 8 | 3:40 | — | Close on the four-triangle slide | "Licensed by the government, ordered by the doctor, held by the patient, verified by everyone on Sethu" | — |
 
 ## Fallbacks
 
-- Sandbox down → switch backend to `SETHU_MOCK=true` (one env var, restart) and say so.
-- Phone camera fails → paste the QR string (every scanner screen has a "Paste code" button).
-- Passkey prompt fails on the projector laptop → do steps 2 and 3 on Phone 2 only (WebAuthn needs HTTPS through the tunnel).
-- Network down → pre-recorded backup video (M5).
+- Sandbox down or `RATE_LIMITED` → backend `SETHU_MOCK=true` (one env var, restart) and say so.
+- Camera fails → paste the QR string ("Paste code" on every scanner screen).
+- Passkey prompt fails on the laptop → do steps 1–2 on Phone 2 only (WebAuthn needs HTTPS through the tunnel).
+- Network down → pre-recorded backup video (P5).

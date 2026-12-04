@@ -1,6 +1,6 @@
 {
   "name": "@meditrust/pharmacy",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@meditrust/shared": "0.1.0",
-    "@meditrust/ui": "0.4.0",
+    "@meditrust/ui": "0.5.0",
     "html5-qrcode": "^2.3.8",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
@@ -26,7 +26,7 @@
   },
   "meditrust": {
     "module": "M3",
-    "owner": "P4 (pharmacy + medicine)",
+    "owner": "P4 (pharmacy + batches)",
     "port": 5103,
     "addWhenNeeded": []
   }

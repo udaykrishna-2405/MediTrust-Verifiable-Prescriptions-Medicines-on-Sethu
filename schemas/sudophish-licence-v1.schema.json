@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meditrust.local/schemas/sudophish-licence-v1.json",
+  "title": "MediTrust Licence (T1)",
+  "description": "Government licence for a doctor, lab, pharmacy or manufacturer, issued to the licensee's own DID. Demo issuer: seeded mock regulator (register_source = DEMO-SEED).",
+  "type": "object",
+  "properties": {
+    "licence_type": {
+      "type": "string",
+      "description": "Who is licensed",
+      "enum": [
+        "doctor",
+        "lab",
+        "pharmacy",
+        "manufacturer"
+      ]
+    },
+    "holder_name": {
+      "type": "string",
+      "description": "Licensed person or organisation"
+    },
+    "licence_no": {
+      "type": "string",
+      "description": "Registration or licence number (council reg no., drug licence no., lab accreditation no.)"
+    },
+    "authority": {
+      "type": "string",
+      "description": "Issuing body, e.g. Tamil Nadu Medical Council, State Drug Controller"
+    },
+    "qualification": {
+      "type": "string",
+      "description": "Doctors: registered qualification, e.g. MBBS, MD (Paediatrics)"
+    },
+    "specialty": {
+      "type": "string",
+      "description": "Doctors: specialty; labs: pathology / imaging"
+    },
+    "address": {
+      "type": "string",
+      "description": "Labs, pharmacies, manufacturers: premises address"
+    },
+    "gstin": {
+      "type": "string",
+      "description": "Pharmacies, labs, manufacturers: GSTIN"
+    },
+    "photo_cid": {
+      "type": "string",
+      "description": "Doctors: IPFS CID of the encrypted register photo"
+    },
+    "register_source": {
+      "type": "string",
+      "description": "Where the registration was checked. Demo: DEMO-SEED (not an official register)"
+    }
+  },
+  "required": [
+    "licence_type",
+    "holder_name",
+    "licence_no",
+    "authority",
+    "register_source"
+  ],
+  "additionalProperties": false
+}

@@ -1,6 +1,6 @@
 {
   "name": "meditrust",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "MediTrust \u2014 verifiable doctors, prescriptions and medicines on Sethu",
   "workspaces": [
@@ -16,7 +16,9 @@
     "gen:client": "node scripts/gen-client.mjs",
     "check:client": "node scripts/gen-client.mjs --check",
     "build:apps": "npm run build --workspace=apps --if-present",
-    "dev:all": "npm run dev --workspaces --if-present"
+    "dev:all": "npm run dev --workspaces --if-present",
+    "build:contract": "python3 scripts/build-contract.py && npm run gen:client",
+    "check:contract": "python3 scripts/build-contract.py && npm run gen:client && git diff --exit-code -- contracts/openapi.yaml packages/shared/src/api.ts packages/shared/src/client.gen.ts"
   },
   "devDependencies": {
     "@redocly/cli": "^1.25.0",

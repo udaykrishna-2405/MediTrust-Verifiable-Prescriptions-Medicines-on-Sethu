@@ -1,6 +1,6 @@
 {
   "name": "@meditrust/doctor",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@meditrust/shared": "0.1.0",
-    "@meditrust/ui": "0.4.0",
+    "@meditrust/ui": "0.5.0",
     "@simplewebauthn/browser": "^14.0.0",
     "html5-qrcode": "^2.3.8",
     "react": "^19.2.0",
@@ -27,7 +27,7 @@
   },
   "meditrust": {
     "module": "M1",
-    "owner": "P2 (issuer apps)",
+    "owner": "P2 (doctor + lab + regulator apps)",
     "port": 5101,
     "addWhenNeeded": [
       "react-i18next"

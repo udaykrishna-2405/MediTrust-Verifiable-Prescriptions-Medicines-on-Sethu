@@ -52,24 +52,24 @@ against the real backend.
 | Auth | `Authorization: Bearer <token>` from `/api/auth/otp/verify` or `/api/auth/staff/login`, stored in `sessionStorage` key `meditrust.token` | `apps/*/src/api.ts` |
 | Errors | `{ error: { code, message } }`, codes in `errors.ts`, surfaced as `MediTrustApiError` | `packages/shared` |
 | Polling | Every 1 s, at most 120 s, for presentation requests and doctor checks | `contracts/openapi.yaml` header |
-| QR payloads | `mt:<kind>:<base64url JSON>`; URLs `/d/`, `/r/`, `/p/` on verify-web | `packages/shared/src/qr.ts` |
-| Ports | Backend 4000, doctor 5101, vault 5102, pharmacy 5103, regulator 5104, verify-web 5105 | `docs/09` |
+| QR payloads | `mt:<kind>:<base64url JSON>`; URLs `/d/`, `/o/`, `/p/` on verify-web | `packages/shared/src/qr.ts` |
+| Ports | Backend 4000, doctor 5101, vault 5102, pharmacy 5103, regulator 5104, verify-web 5105, lab 5106 | `docs/09` |
 | Dates | ISO 8601 UTC strings | `packages/shared/src/api.ts` |
-| Claim values | Strings only | decision 006 |
+| Claim values | Whole numbers for counts, strings for money and dates | decision 010 |
 
 ## 6. Automatic checks (CI, on every pull request)
 
 | Check | Command | Catches |
 | --- | --- | --- |
 | Contract valid | `npm run lint:contract` | Broken OpenAPI |
-| Client up to date | `npm run check:client` | Contract changed but client not regenerated |
+| Contract generated | `npm run check:contract` | Contract, zod mirror or client edited by hand or not regenerated |
 | Types | `npm run typecheck` | An app calling an endpoint wrongly, a missing field, a wrong component prop |
 | Tests | `npm test` | Shared logic (QR, Merkle, hashes, client error handling) |
 | Builds | `npm run build:apps` | An app that would not start on demo day |
 
 ## 7. Integration day checklist
 
-- [ ] Backend runs with `SETHU_MOCK=true`; `GET /api/health` returns `ok` (each app's header shows "API v0.4.0").
+- [ ] Backend runs with `SETHU_MOCK=true`; `GET /api/health` returns `ok` (each app's header shows "API v0.5.0").
 - [ ] Every app's screens pass on the mock, then on the real backend, then on live Sethu.
 - [ ] Run the demo script (`docs/07`) end to end on two phones and the laptop.
 - [ ] No `CONTRACT_MISMATCH` errors in any browser console.

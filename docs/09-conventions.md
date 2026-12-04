@@ -28,8 +28,9 @@
 | Doctor app | 5101 |
 | Patient vault | 5102 |
 | Pharmacy app | 5103 |
-| Regulator view | 5104 |
+| Regulator + manufacturer | 5104 |
 | verify-web | 5105 |
+| Lab app | 5106 |
 | Postgres | 5432 |
 | Redis | 6379 |
 | IPFS API / gateway | 5001 / 8080 |
@@ -56,7 +57,7 @@ See [`.env.example`](../.env.example). Apps read only `VITE_API_BASE_URL` and
 - [ ] No PII in logs, URLs, localStorage or Postgres.
 - [ ] Works on a 360 px wide phone screen.
 - [ ] Uses `@meditrust/ui` components and the generated `api` client only.
-- [ ] `npm run check:client`, `typecheck`, `test` and `build:apps` pass locally.
+- [ ] `npm run check:contract`, `lint:contract`, `typecheck`, `test` and `build:apps` pass locally.
 - [ ] Runs against the mock (Prism or `SETHU_MOCK=true`).
 - [ ] README of the module updated if setup changed.
 

@@ -1,4 +1,4 @@
-// Screens of the Doctor app (M1, owner P2 (issuer apps)).
+// Screens of the Doctor app (M1, owner P2 (doctor + lab + regulator apps)).
 // Each entry is replaced by a real screen component; keep the paths stable (docs/08, docs/13).
 export interface ScreenSpec { path: string; label: string; description: string; calls: string[] }
 
@@ -6,28 +6,37 @@ export const SCREENS: ScreenSpec[] = [
   {
     "path": "/",
     "label": "Home",
-    "description": "Signed-in doctor: DID, licence status (Demo regulator), quick actions.",
+    "description": "Signed-in doctor: own DID, licence status from Sethu (Demo regulator), quick actions. Licence suspended → banner, ordering disabled.",
     "calls": [
       "getMe",
-      "getDoctorProfile"
+      "getMyLicence"
     ]
   },
   {
-    "path": "/prescribe",
-    "label": "New prescription",
-    "description": "Scan patient mt:pat QR \u2192 drug template \u2192 Review (content hash) \u2192 Approve with passkey \u2192 Prescription QR + print sheet.",
+    "path": "/order",
+    "label": "New order",
+    "description": "Scan patient mt:pat QR → Medicine or Test → Review (summary + 8-char content hash) → Approve with passkey → Order QR + print slip.",
     "calls": [
-      "createPrescriptionDraft",
-      "authorisePrescription"
+      "createOrderDraft",
+      "issueOrder"
     ]
   },
   {
     "path": "/history",
     "label": "History",
-    "description": "My prescriptions with status; cancel with reason.",
+    "description": "My orders with fill status (e.g. 5 of 10 given); cancel with reason (revokes on Sethu).",
     "calls": [
-      "listMyPrescriptions",
-      "cancelPrescription"
+      "listMyOrders",
+      "cancelOrder"
+    ]
+  },
+  {
+    "path": "/reports",
+    "label": "Patient reports",
+    "description": "Ask a patient to share a lab report or receipt (purpose report-to-doctor) and see it verified.",
+    "calls": [
+      "createPresentationRequest",
+      "getPresentationRequest"
     ]
   },
   {
@@ -38,17 +47,6 @@ export const SCREENS: ScreenSpec[] = [
       "getDoctorProfile",
       "listPendingDoctorChecks",
       "respondDoctorCheck"
-    ]
-  },
-  {
-    "path": "/prescribers",
-    "label": "Prescribers (admin)",
-    "description": "hospital_admin: add/remove doctor DIDs; backend checks the T1 licence first; licence alerts.",
-    "calls": [
-      "listPrescribers",
-      "addPrescriber",
-      "removePrescriber",
-      "listAlerts"
     ]
   }
 ];

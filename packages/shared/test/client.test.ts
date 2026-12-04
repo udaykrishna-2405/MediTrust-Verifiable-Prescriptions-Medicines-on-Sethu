@@ -24,8 +24,8 @@ test('client sends the token on protected endpoints and parses a valid response'
 });
 
 test('client turns a backend error into MediTrustApiError with the contract code', async () => {
-  const api = createApiClient({ baseUrl: 'http://x', fetchImpl: fakeFetch(409, { error: { code: 'RX_USED_UP', message: 'used up' } }) });
-  await assert.rejects(api.getHealth(), (e: unknown) => e instanceof MediTrustApiError && e.code === 'RX_USED_UP' && e.status === 409);
+  const api = createApiClient({ baseUrl: 'http://x', fetchImpl: fakeFetch(409, { error: { code: 'ORDER_USED_UP', message: 'used up' } }) });
+  await assert.rejects(api.getHealth(), (e: unknown) => e instanceof MediTrustApiError && e.code === 'ORDER_USED_UP' && e.status === 409);
 });
 
 test('client rejects a response that drifted from the contract', async () => {

@@ -1,49 +1,55 @@
-// Screens of the My Health Vault app (M2, owner P3 (patient side)).
+// Screens of the Vault app (M2, owner P3 (vault + verify-web)).
 // Each entry is replaced by a real screen component; keep the paths stable (docs/08, docs/13).
 export interface ScreenSpec { path: string; label: string; description: string; calls: string[] }
 
 export const SCREENS: ScreenSpec[] = [
   {
     "path": "/",
-    "label": "My prescriptions",
-    "description": "Prescription cards with their Prescription QR, quantity left, expiry, 'Approved by Dr. A \u00b7 issued by City Hospital'.",
+    "label": "Wallet",
+    "description": "Credentials grouped: Doctor orders, Lab reports, Receipts; live status (active / suspended / revoked). Patient mt:pat QR.",
     "calls": [
       "getVaultCredentials",
-      "getVaultDispenses",
-      "ackVaultCredentials"
+      "ackVaultCredentials",
+      "getMe"
     ]
   },
   {
-    "path": "/share",
-    "label": "Share with pharmacy",
-    "description": "Inbox request (pharmacist scanned my Prescription QR) or scan mt:req \u2192 pharmacy licence check \u2192 consent (diagnosis hidden) \u2192 respond.",
+    "path": "/scan",
+    "label": "Scan",
+    "description": "Scan a verifier's mt:req QR.",
     "calls": [
-      "getVaultRequests",
+      "getPresentationRequest"
+    ]
+  },
+  {
+    "path": "/inbox",
+    "label": "Requests",
+    "description": "Requests sent after a pharmacy, lab or doctor scanned my Order QR.",
+    "calls": [
+      "getVaultRequests"
+    ]
+  },
+  {
+    "path": "/share/:requestId",
+    "label": "Share",
+    "description": "Consent screen: who is asking (licence status), purpose, exactly which fields leave the phone (diagnosis never). Approve.",
+    "calls": [
       "getPresentationRequest",
       "respondPresentationRequest"
     ]
   },
   {
-    "path": "/medicines",
-    "label": "My medicines",
-    "description": "Dispense records with pharmacy, batch and date; recall alerts with reason.",
+    "path": "/alerts",
+    "label": "Alerts",
+    "description": "Recall alerts: a batch on one of my receipts was recalled or held — what to do.",
     "calls": [
-      "getVaultDispenses",
-      "listRecalls"
-    ]
-  },
-  {
-    "path": "/id",
-    "label": "My ID",
-    "description": "mt:pat QR for the doctor; profile kept on this phone only.",
-    "calls": [
-      "getMe"
+      "getVaultAlerts"
     ]
   },
   {
     "path": "/login",
     "label": "Sign in",
-    "description": "Phone number \u2192 OTP (demo 123456) \u2192 DID created on first login.",
+    "description": "Phone OTP; first login creates my Sethu DID.",
     "calls": [
       "requestOtp",
       "verifyOtp"

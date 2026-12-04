@@ -2,29 +2,42 @@
 
 ## Registration form (description limit 500 characters)
 
-**Project title:** MediTrust: Verifiable Doctors, Prescriptions and Medicines on Sethu
+**Project title:** MediTrust: Verifiable Doctors, Prescriptions, Lab Reports and Medicines on Sethu
 
-**Project description (497 characters):**
+**Project description (≤ 500 characters):**
 
-MediTrust uses Sethu DIDs and verifiable credentials to make prescriptions and medicines tamper-proof. The government licenses doctors and pharmacies; hospitals issue prescriptions that the doctor approves with a passkey; manufacturers sign every batch. Patients keep prescriptions in a phone vault and share them only with licensed pharmacies, never the diagnosis. Recalls flip a revocation bit, so counters block sales and patients are warned. Only issuers revoke. No personal data goes on-chain.
+MediTrust uses Sethu DIDs and verifiable credentials to stop fake doctors, reused prescriptions, edited lab reports and recalled medicine. The government licenses doctors, labs, pharmacies and makers; doctors sign orders with a passkey; patients hold them in a phone vault and share only what each verifier needs, never the diagnosis. Orders get used up, batches are tracked to the pharmacy, and recalls reach patients via their receipts. No personal data on-chain.
 
 ## Long version (about 380 words)
 
-**Project title:** MediTrust: Verifiable doctors, prescriptions and medicines on Sethu
+**Problem.** India's medicine trust chain runs on paper and PDFs nobody can check at the moment of
+use. Codeine syrup is "sold" on forged records, fake doctors work with stamps bearing real doctors'
+names, one prescription is photocopied for many pharmacies, lab reports are editable files, and a
+recall reaches distributors, not the family that bought the bottle.
 
-**Description:**
+**Gap.** Each fact exists in one silo — the council, the doctor, the lab, the manufacturer — but the
+next person in the chain cannot check it instantly, privately, or know that it has been used up or withdrawn.
 
-India's medicine trust chain still runs on paper. A pharmacist cannot tell whether a doctor or a prescription is genuine, one photocopy can be used at many pharmacies, controlled drugs such as codeine syrup are "sold" on forged records, fake doctors work with stamps bearing real doctors' names, and recalled or old-formulation stock stays on shelves.
+**Solution.** MediTrust connects them on Sethu with four trust triangles and one rule: whoever can
+vouch for a fact issues it.
 
-MediTrust connects the government, hospitals, doctors, manufacturers, pharmacies and patients on Sethu with four trust triangles and one rule: whoever can vouch for a fact issues it.
+1. **Licences.** The government (a seeded demo regulator) licenses doctors, labs, pharmacies and
+   manufacturers on their own DIDs, and can suspend, reinstate or revoke them. A permanent Doctor
+   Identity QR shows the live licence; "Confirm in person" needs the doctor's passkey.
+2. **Doctor orders.** The doctor issues each prescription or test order from their own DID after
+   approving its exact content with a passkey. The patient presents it, bound to one licensed
+   verifier and a fresh nonce: the pharmacy sees the drug, the lab sees the tests, nobody sees the
+   diagnosis. A fill counter ("10 tablets, max 5 per visit") ends in revocation, so copies fail everywhere.
+3. **Results and receipts.** Labs issue signed reports; pharmacies issue receipts listing batch
+   numbers. The patient shares a report with the doctor, the bill with an insurer, only the amount
+   with an employer.
+4. **Medicine batches.** Each batch is a Sethu asset with a Merkle root over every pack serial; the
+   manufacturer transfers it to a licensed pharmacy with a batch credential. Copied pack QRs are
+   detected. A recall revokes the batch: counters block the sale, and each patient's vault finds the
+   batch on its own receipts and raises an alert — no patient list in the supply chain.
 
-1. **Doctor licence.** The government (a seeded demo regulator in the hackathon) issues a licence credential to each doctor's own DID. A patient scans the doctor's permanent identity QR to see the live licence, and can confirm in person with the doctor's passkey.
-2. **Pharmacy licence.** The government licenses each pharmacy. A patient's vault shares nothing with an unlicensed shop.
-3. **Prescription.** The doctor approves the exact prescription content with a passkey, replacing the wet signature and rubber stamp; the hospital issues it only for licensed doctors on its prescriber list. The patient keeps it in a phone vault anchored to a verified phone number and presents it bound to one pharmacy and a fresh nonce, revealing drug, dose and quantity but never the diagnosis. A refill counter and the revocation bit make a copied prescription fail everywhere.
-4. **Medicine batch.** Each batch has a digital-twin DID and a signed batch credential; every pack carries a serial with a Merkle proof, so copied QR codes are detected. When a batch is recalled or an old formulation is discontinued, the manufacturer revokes it with a public reason: counters block the sale and each patient's vault matches its own dispense records and raises an alert.
+**Innovation.** Use-able-up prescriptions, passkey-bound content hashes, purpose-based selective
+disclosure, reversible suspension, and patient-side recall matching, all on one identity layer.
 
-The government is the root of trust: it licenses doctors and pharmacies and approves which DIDs may issue which credentials. Only the issuer revokes: the government revokes licences, the hospital revokes prescriptions, the manufacturer revokes batches. Verifiers check everything on Sethu without calling the issuer.
-
-Following Sethu's design, no personal data goes on-chain. The ledger holds DIDs, schemas, issuer approvals, hashes and revocation bits; encrypted PDFs sit on IPFS; raw data stays in the patient's vault.
-
-MediTrust shows that one Sethu identity layer can make doctors, prescriptions and medicines verifiable, private and revocable.
+Only issuers revoke. No personal data goes on-chain: Sethu holds DIDs, schemas, approvals, status
+and asset hashes; encrypted files sit off-chain; raw data stays in the patient's vault.

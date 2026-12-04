@@ -1,28 +1,33 @@
 # Open questions
 
-**Ask the organisers before building the parts these affect.** Owner: M5. Update this file with the answer and date.
+**Ask the organisers before building the parts these affect.** Owner: P2 (Sethu bootstrap). Update
+this file with the answer and date. Answers marked *Team Guide* come from the Sethu Hackathon Team
+Guide (private — do not copy its URLs or keys into this repo).
 
 | # | Question | Affects | Fallback if the answer is "no" | Answer |
 | --- | --- | --- | --- | --- |
-| 1 | What is the endpoint (or console action) to flip a credential's revocation bit? | Used-up Rx, licence suspension, recalls (M4) | Keep status in our DB and fail verification in our rules layer; explain in pitch | _open_ |
-| 2 | Exact request/response bodies and base URL of the sandbox REST API | Sethu client (M4) | Mirror what the console does; adjust client | _open_ |
-| 3 | Does the sandbox provide IPFS, or do teams bring their own? | Tier 2 (M4) | Local Kubo node / Pinata free tier | _open_ |
-| 4 | Supported claim types beyond Text and enum (number, date, array)? | Schemas (M5) | Keep string encoding from `docs/06` | _open_ |
+| 3 | Does the sandbox provide IPFS, or do teams bring their own? | Encrypted lab report PDFs, doctor photos | Local Kubo node / Pinata free tier | _open_ |
 | 5 | Do predicate proofs (e.g. "age ≥ 18") work? | Paediatric dosing, age bands | Issuer-computed `age_band` | _open_ |
-| 6 | Can `/presentations/create` be called for a platform-held holder by our backend on the holder's behalf? | Presentation broker (M4) | Patient uses console-style flow via backend proxy | _open_ |
-| 7 | Will `/presentations/verify` accept an SD-JWT + KB-JWT built off-platform for a `did:key` holder? | v2 self-custody (M2) | Stay on v1 | _open_ |
-| 8 | Hackathon duration, judging criteria, deliverables, submission deadline | Scope of P3/P4 | Plan for 24 h build | _open_ |
-| 10 | Can we read a credential's revocation bit without a presentation (a status endpoint)? | Live status on the Doctor Identity QR page (M4, M3) | Status from our revocation log, labelled `statusSource: revocation_log`; "Confirm in person" gives a ledger-verified answer | _open_ |
-| 11 | Can a `did:sethu` DID document take an extra verification method (the doctor's passkey key), or can a doctor hold a `did:key`? | v2 doctor key custody and DID proof (M4, M1) | v1: passkey bound in our DB; no DID proof | _open_ |
-| 12 | Can we run a mock Health Regulator DID that issues `PractitionerLicence` and `PharmacyLicence`, or does a regulator persona exist in the sandbox? | T1 and T2 (M5) | Our own seeded `Health_Regulator_TN`, labelled "Demo regulator" / `DEMO-SEED` | _open_ |
-| 13 | Policy: when a doctor's licence is suspended, are their earlier prescriptions still valid? | Dispense rules (M4, M3) | Our default: H1/X blocked, other drugs need a logged pharmacist review; confirm with a mentor or pharmacist | _open_ |
+| 6 | Can our backend call `POST /v1/presentations` for a platform-held patient DID on the patient's behalf after the patient approves in our vault? | Presentation broker (P1) | Patient approves in the Sethu Console flow; backend proxies | _open_ |
+| 7 | Will `/v1/verify` accept an SD-JWT + KB-JWT built off-platform for a `did:key` holder? | v2 self-custody (P3) | Stay on platform-held keys | _open_ |
+| 8 | Hackathon duration, deliverables, submission deadline | Scope | Plan for a 24 h build | _partly answered: judges look for innovation and a clear problem and solution_ |
+| 11 | Can a `did:sethu` DID document take an extra verification method (the doctor's passkey key)? | v2 doctor key custody | v1: passkey bound to the doctor DID in our DB | _open_ |
+| 12 | May we run our own mock regulator DID that issues licences, or is there a regulator persona? | T1 | Our seeded `Health_Regulator_TN`, labelled "Demo regulator" / `DEMO-SEED` | _open_ |
+| 13 | Policy: when a doctor's licence is suspended, are earlier orders still valid? | Dispense rules | Our default: H1/X blocked, others need a logged pharmacist review | _open_ |
+| 14 | Can an asset be transferred to a DID we did not create (another team's pharmacy) — and does `/proof-bundle` include the full transfer chain? | T4 dispatch | Transfer only between our own DIDs in the demo | _open_ |
+| 15 | Is a schema's `disclosable` list editable after approval, or does a change need a new `-v2` id? | Schema changes after bootstrap | Treat schemas as frozen after approval | _open_ |
 
 ## Settled
 
 | Question | Answer | Source |
 | --- | --- | --- |
-| Does Sethu support per-credential revocation? | Yes, as an on-chain bit that verification checks | Lecture notes §3.5 |
-| Where should PII live? | Never on-chain; Tier 2 encrypted IPFS, Tier 3 vault | Lecture notes §3 |
-| Main REST endpoints | `/teams/register`, `/auth/login`, `/dids/create`, `/schemas/post`, `/credentials/issue`, `/presentations/create`, `/presentations/verify` | Lecture notes §5 |
-| Holder DID can be `did:key` | Yes (issue form) | Sethu Console |
+| 1 · How is a credential revoked? | `POST /v1/credentials/{id}/revoke` (issuer only); also `/suspend` and `/reinstate` | Team Guide (2026-12-04) |
+| 2 · Base URL and body format | REST under `/v1`, JSON bodies, `Authorization: Bearer sk_sethu_…`; errors `{ error: { code, message, detail } }`. Base URL lives only in `.env` | Team Guide (2026-12-04) |
+| 4 · Claim types | Strings, booleans, whole numbers up to 2^53 − 1, arrays; `disclosable` only for top-level claims | Team Guide (2026-12-04) |
+| 10 · Status without a presentation | `GET /v1/credentials/{id}/status` | Team Guide (2026-12-04) |
+| Schema ids | Unique across the whole chain → prefix with `sudophish-`; approved by an organiser; other teams' approved schemas can be reused | Team Guide |
+| Rate limit | ~60 requests/min per team; `RATE_LIMITED` with `Retry-After` | Team Guide |
+| Assets | `POST /v1/assets`, `/transfer` (with `expected_owner_did`), `/history`, `/proof-bundle`; `metadata_hash` = `0x` + 64 hex | Team Guide |
+| Verify checks | format, signature, issuer DID active, issuer approved, schema match, validity period, revocation, suspension, holder binding | Team Guide |
+| Where PII lives | Never on-chain; test data only in the sandbox | Lecture notes, Team Guide |
 | Quotas | 50 DIDs created, 20 active, 5 issuers, 10 schemas, 500 credentials | Sethu Console |

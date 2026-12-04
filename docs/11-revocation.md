@@ -1,90 +1,67 @@
-# 11 · Revocation: who can revoke what, and why
+# 11 · Revoke, suspend, reinstate: who, when and why
 
-**Only the issuer of a credential can revoke it (Sethu: the issuer flips its own credential's
-revocation bit, 0 → 1). The government revokes doctor and pharmacy licences, the hospital revokes
-prescriptions, the manufacturer revokes batches.** Everyone else files a report.
+**Only the issuer of a credential can change its status on Sethu.** Revocation is permanent
+(`POST /v1/credentials/{id}/revoke`); suspension is reversible (`/suspend`, then `/reinstate`).
+Everyone else files a report.
 
-## 1. Revocation matrix
+## 1. Matrix
 
-| Issuer | Credential it issues | It revokes when… (reason code) | Effect once revoked |
-| --- | --- | --- | --- |
-| **Government** (demo regulator) | `PractitionerLicence` (T1) | `licence_suspended`, `removed_from_register`, `not_renewed`, `issued_in_error` | Doctor cannot get any prescription issued; Doctor Identity QR turns red; hospitals that list the doctor are alerted; that doctor's earlier H1/X prescriptions are blocked at the counter, others need a logged pharmacist review |
-| **Government** (demo regulator) | `PharmacyLicence` (T2) | `licence_suspended`, `licence_cancelled` | Vaults refuse to present to that pharmacy, so it cannot dispense through MediTrust |
-| **Hospital** | `Prescription` (T3) | `used_up` (refill counter hit zero), `cancelled_by_doctor`, `issued_in_error` | Every pharmacy's verification fails; the Prescription QR page shows "used up" or "cancelled" |
-| Hospital | `Prescription` "valid until" | — expires automatically, no revocation needed | Verification fails after that day (UTC) |
-| **Manufacturer** | `MedicineBatch` (T4) | `quality_recall`, `formulation_discontinued` | Pack scans fail everywhere; vaults holding that batch alert; pharmacies cannot sell it |
+| Issuer | Credential | Revoke when… | Suspend when… | Effect |
+| --- | --- | --- | --- | --- |
+| **Government** (demo regulator) | Licence (T1) | `removed_from_register`, `licence_cancelled`, `issued_in_error` | `under_inquiry`, `renewal_pending` | Doctor: cannot issue orders; Doctor QR turns amber/red; earlier H1/X orders blocked, others need pharmacist review. Lab / pharmacy: vaults refuse to share, manufacturer cannot dispatch. Manufacturer: cannot create or dispatch batches |
+| **Doctor** (own DID) | Order (T2) | `cancelled_by_doctor`, `issued_in_error`; `used_up` (backend, when the fill counter reaches 0) | — | Every pharmacy and lab fails it; the Order QR page shows "used up" / "cancelled" |
+| — | Order "valid until" | expires automatically | — | Fails after that day (Sethu `validity_period`) |
+| **Lab / pharmacy** | Record (T3) | `wrong_result_withdrawn`, `refunded`, `issued_in_error` | `under_review` | Doctor, insurer, employer see it as revoked / suspended |
+| **Manufacturer** | Batch (T4) | `quality_recall`, `formulation_discontinued` | `quality_hold` | Pack scans fail; pharmacy return list; vault alert for receipts listing the batch |
 
-Not credentials, so not revoked on Sethu:
-- **Hospital prescriber list** — the hospital removes a doctor who leaves; new prescriptions stop at once.
-- **Passkey binding** — the hospital or the doctor removes a lost phone's passkey.
+Not credentials, so not on Sethu: the doctor's passkey binding (removed if a phone is lost) and
+the fill counter itself.
 
-What an issuer **cannot** do: a manufacturer cannot revoke a pharmacy's licence, a hospital cannot
-revoke a doctor's licence or recall a batch, and the government cannot revoke a prescription or a
-batch. They file a **report** instead (§4), and the issuer of that credential decides.
+What an issuer **cannot** do: a manufacturer cannot touch a pharmacy licence, a doctor cannot recall
+a batch, the government cannot cancel an order. They file a **report** (§4) and the issuer decides.
 
-## 2. Why the government does not issue (or revoke) everything
+## 2. Why not let the government do everything
 
-If the government issued prescriptions and batches, only the government could revoke them. A
-recall or a cancelled prescription would then wait for a government action, and the government
-would vouch for facts it never saw. Keeping each issuer responsible for its own fact keeps
-revocation fast: the manufacturer recalls in minutes, the hospital cancels in one tap
-([decision 009](decisions/009-four-triangles.md)).
+Only the issuer can change a credential's status. If the government issued orders and batches, a
+recall or a cancelled order would wait for a government action, and the government would vouch for
+facts it never saw. Each issuer owning its own fact keeps status changes fast
+([decision 010](decisions/010-light-four-triangles.md)).
 
 ## 3. Reasons live off-chain
 
-A Sethu revocation is a single bit and carries no reason. MediTrust stores each reason in its
-revocation log (`revocations` table), hash-chained in the audit log:
+Sethu stores the status, not the reason. Our `status_changes` table (hash-chained in the audit log)
+stores each action: credential id, schema id, issuer DID, `revoked | suspended | reinstated`, reason
+code, reason text, visibility, time.
 
-| Field | Example |
-| --- | --- |
-| `credential_id` | `urn:uuid:…` |
-| `schema_id` | `mt-batch-v1` |
-| `issuer_did` | PharmaCo's DID |
-| `reason_code` | `formulation_discontinued` |
-| `reason_text` | "Old composition replaced by v2-2026; return stock to distributor" |
-| `visibility` | `public` (batches) or `restricted` (licences, prescriptions) |
-| `revoked_at` | ledger time of the revocation |
+- **Public:** batch recalls, holds and discontinuations — patients need the reason in their alert.
+  A licence's *status* is public on the Doctor QR page; its reason text is not.
+- **Restricted:** licence reasons, order cancellations, record withdrawals — regulator and the affected party only.
 
-- **Public:** batch recalls and discontinuations — patients need the reason in their alert. A
-  licence's *status* (active / suspended) is public on the Doctor Identity page; its reason text is not.
-- **Restricted:** licence reasons and prescription cancellations — shown only to the regulator and
-  the affected party.
+## 4. Reports
 
-## 4. Reports (when you are not the issuer)
+| Who reports | About | Who can act |
+| --- | --- | --- |
+| Patient / public | A fake doctor | Regulator → licence |
+| Patient | A pharmacy that sold a recalled batch (evidence pack) | Regulator → licence |
+| Patient | A lab report that looks wrong | The lab → record; regulator → lab licence |
+| Anyone | A suspicious pack | Manufacturer → batch; regulator alert |
+| Manufacturer | A pharmacy diverting stock | Regulator → licence |
 
-| Who reports | About | Goes to | Who can act |
-| --- | --- | --- | --- |
-| Patient / public | A fake doctor | Regulator alerts | Regulator → `PractitionerLicence` |
-| Patient | A pharmacy that sold a revoked batch (with evidence pack) | Regulator alerts | Regulator → `PharmacyLicence` |
-| Patient / public / pharmacy | A suspicious pack or batch | Regulator alerts + manufacturer | Manufacturer → `MedicineBatch` |
-| Manufacturer | A pharmacy selling fakes or diverting stock | Regulator alerts | Regulator → `PharmacyLicence` |
+## 5. Recall flow
 
-## 5. Old-formulation and recalled stock
-
-1. Manufacturer revokes the batch credential with `formulation_discontinued` (or `quality_recall`)
-   and deactivates the batch DID.
-2. The pharmacy counter blocks the sale (`PACK_RECALLED`); the "Return to manufacturer" list shows the stock.
-3. Vaults holding dispense records with that batch alert the patient with the public reason.
-4. Liability starts at the ledger's revocation time, not before: stock bought before a recall is
-   not the pharmacy's fault.
+1. PharmaCo recalls PX22 → the backend revokes every PX22 dispatch credential (hold = suspend).
+2. Counters block the sale (`PACK_RECALLED` / `PACK_ON_HOLD`); the return list shows the stock.
+3. Each vault matches `batch_nos` on its receipts → alert with the public reason.
+4. Liability starts at the Sethu status-change time: stock sold before the recall is not the pharmacy's fault.
 
 ## 6. Evidence pack (patient)
 
-If a pharmacy sells a revoked batch through MediTrust, the patient's vault exports an evidence pack:
-
-| Part | Proves |
-| --- | --- |
-| Dispense record (pharmacy, batch numbers, `dispensedAt`, `recordHash`) | The sale and its time; `recordHash` is in the backend's hash-chained audit log |
-| Batch credential status + revocation time from the ledger | The batch was revoked before the sale |
-| Revocation reason (public) | Why it was revoked |
-| Pack verification result | The pack is part of that batch |
-
-The pack is a JSON file anyone can re-check, attached to a "Report pharmacy" and usable in a
-complaint to the drug controller or a consumer forum. MediTrust provides evidence; it does not
-decide legal liability. A signed receipt credential from the pharmacy would make this stronger; it
-was dropped to keep the build light and can return as a stretch goal.
+If a pharmacy sells a recalled batch, the vault exports: the **receipt credential** (signed by the
+pharmacy, with batch numbers and time), the batch's status-change time and public reason, and the
+pack verification result. Anyone can re-verify it; it is attached to "Report pharmacy". MediTrust
+provides evidence; it does not decide legal liability.
 
 ## 7. Reinstatement
 
-A revoked credential stays revoked. To restore trust (licence reinstated), the issuer issues a
-**new** credential. The old one remains revoked as history.
+Suspended credentials can be reinstated by their issuer (`POST …/reinstate`, logged with a note).
+A revoked credential stays revoked; restoring trust then means issuing a **new** credential.

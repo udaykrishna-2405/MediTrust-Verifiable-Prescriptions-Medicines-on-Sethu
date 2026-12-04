@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meditrust.local/schemas/sudophish-record-v1.json",
+  "title": "MediTrust Result & receipt (T3)",
+  "description": "A lab's test report (record_type = test_report) or a pharmacy's receipt (record_type = receipt), issued to the patient. Receipts carry batch numbers so recalls reach the patient.",
+  "type": "object",
+  "properties": {
+    "record_id": {
+      "type": "string",
+      "description": "Random record id (UUID v4)"
+    },
+    "record_type": {
+      "type": "string",
+      "description": "Test report from a lab, or receipt from a pharmacy",
+      "enum": [
+        "test_report",
+        "receipt"
+      ]
+    },
+    "issuer_name": {
+      "type": "string",
+      "description": "Lab or pharmacy name"
+    },
+    "order_id": {
+      "type": "string",
+      "description": "The doctor order this record fulfils"
+    },
+    "issued_at": {
+      "type": "string",
+      "description": "ISO 8601 UTC time"
+    },
+    "patient_name": {
+      "type": "string",
+      "description": "Patient's name"
+    },
+    "tests": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Test reports: tests run"
+    },
+    "result_summary": {
+      "type": "string",
+      "description": "Test reports: short result text"
+    },
+    "report_cid": {
+      "type": "string",
+      "description": "Test reports: IPFS CID of the AES-GCM encrypted full report"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Receipts: lines, e.g. 'Paracetamol 250 mg/5 ml syrup × 1'"
+    },
+    "batch_nos": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Receipts: batch numbers sold (recall matching)"
+    },
+    "total_amount": {
+      "type": "string",
+      "description": "Receipts and lab bills: total in rupees, e.g. 62.00",
+      "pattern": "^\\d+\\.\\d{2}$"
+    },
+    "gst_amount": {
+      "type": "string",
+      "description": "GST in rupees",
+      "pattern": "^\\d+\\.\\d{2}$"
+    },
+    "gstin": {
+      "type": "string",
+      "description": "Issuer GSTIN"
+    }
+  },
+  "required": [
+    "record_id",
+    "record_type",
+    "issuer_name",
+    "issued_at",
+    "patient_name"
+  ],
+  "additionalProperties": false
+}

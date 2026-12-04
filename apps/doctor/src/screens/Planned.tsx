@@ -10,7 +10,7 @@ export function Planned({ spec }: { spec: ScreenSpec }) {
           items={[
             { label: 'Route', value: <code>{spec.path}</code> },
             { label: 'API calls', value: spec.calls.length ? spec.calls.map((c) => <code key={c} style={{ marginRight: 8 }}>api.{c}()</code>) : '—' },
-            { label: 'Owner', value: 'P2 (issuer apps)' },
+            { label: 'Owner', value: 'P2 (doctor + lab + regulator apps)' },
           ]}
         />
       </Card>

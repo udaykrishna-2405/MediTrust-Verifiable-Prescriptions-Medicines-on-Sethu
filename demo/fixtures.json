@@ -1,91 +1,113 @@
 {
-  "version": "0.4.0",
-  "note": "Demo data used by the seed script and the demo script (four triangles, decision 009). Fictional people and brands.",
+  "version": "0.5.0",
+  "note": "Demo data for the seed script and demo script (light four triangles, decision 010). Fictional people, firms and brands only — never real data in the Sethu sandbox.",
   "staff": [
     {
       "role": "regulator",
       "email": "regulator@demo.meditrust",
-      "displayName": "TN Health Regulator",
-      "orgDidEnv": "DID_REGULATOR"
+      "displayName": "TN Health Regulator (demo)",
+      "didEnv": "DID_REGULATOR"
     },
     {
       "role": "doctor",
-      "email": "dr.a@cityhospital.demo",
+      "email": "dr.a@demo.meditrust",
       "displayName": "Dr. Anitha Rao",
       "didEnv": "DID_DR_A",
-      "orgDidEnv": "DID_CITY_HOSPITAL",
-      "orgName": "City Hospital",
-      "practitionerLicence": {
-        "issuedBy": "Health_Regulator_TN (seeded mock regulator — DEMO-SEED)",
-        "fullName": "Anitha Rao",
-        "regNo": "TNMC-104582",
-        "council": "Tamil Nadu Medical Council",
-        "registrationDate": "2015-06-12",
+      "licence": {
+        "issuedBy": "Health_Regulator_TN (demo regulator — DEMO-SEED)",
+        "registerSource": "DEMO-SEED",
+        "licenceType": "doctor",
+        "holderName": "Anitha Rao",
+        "licenceNo": "TNMC-104582",
+        "authority": "Tamil Nadu Medical Council",
         "qualification": "MBBS, MD (Paediatrics)",
         "specialty": "Paediatrics",
-        "registerSource": "DEMO-SEED",
         "validUntil": "2030-03-31"
       },
-      "passkey": "enrolled on the doctor's demo phone at first login; bound to didEnv",
-      "prescriberList": {
-        "hospital": "City_Hospital",
-        "department": "Paediatrics",
-        "canPrescribe": true
-      }
+      "passkey": "enrolled on the doctor's demo phone at first login; bound to DID_DR_A",
+      "issuer": "sudophish-order-v1"
     },
     {
       "role": "doctor",
-      "email": "dr.b@cityhospital.demo",
+      "email": "dr.b@demo.meditrust",
       "displayName": "Dr. Bala Krishnan",
       "didEnv": "DID_DR_B",
-      "orgDidEnv": "DID_CITY_HOSPITAL",
-      "orgName": "City Hospital",
-      "practitionerLicence": {
-        "issuedBy": "Health_Regulator_TN (seeded mock regulator — DEMO-SEED)",
-        "fullName": "Bala Krishnan",
-        "regNo": "TNMC-087311",
-        "council": "Tamil Nadu Medical Council",
-        "registrationDate": "2011-02-03",
+      "licence": {
+        "issuedBy": "Health_Regulator_TN (demo regulator — DEMO-SEED)",
+        "registerSource": "DEMO-SEED",
+        "licenceType": "doctor",
+        "holderName": "Bala Krishnan",
+        "licenceNo": "TNMC-087311",
+        "authority": "Tamil Nadu Medical Council",
         "qualification": "MBBS",
         "specialty": "General Medicine",
-        "registerSource": "DEMO-SEED",
         "validUntil": "2030-03-31"
       },
-      "passkey": "enrolled on the doctor's demo phone at first login; bound to didEnv",
-      "prescriberList": {
-        "hospital": "City_Hospital",
-        "department": "General Medicine",
-        "canPrescribe": true
-      }
+      "issuer": null,
+      "note": "Holder only (no issuer slot). Used to show that a suspended doctor cannot order."
     },
     {
-      "role": "hospital_admin",
-      "email": "admin@cityhospital.demo",
-      "displayName": "City Hospital Admin",
-      "orgDidEnv": "DID_CITY_HOSPITAL",
-      "orgName": "City Hospital"
+      "role": "lab",
+      "email": "desk@apexdiag.demo",
+      "displayName": "Apex Diagnostics",
+      "didEnv": "DID_LAB",
+      "licence": {
+        "issuedBy": "Health_Regulator_TN (demo regulator — DEMO-SEED)",
+        "registerSource": "DEMO-SEED",
+        "licenceType": "lab",
+        "holderName": "Apex Diagnostics",
+        "licenceNo": "NABL-MC-4471",
+        "authority": "TN Clinical Establishments Authority",
+        "specialty": "Pathology",
+        "address": "4 Lake View Rd, Chennai",
+        "gstin": "33APXDG1234K1Z2",
+        "validUntil": "2028-12-31"
+      },
+      "issuer": "sudophish-record-v1"
     },
     {
       "role": "pharmacist",
       "email": "counter@pharmacyx.demo",
       "displayName": "Pharmacy X Counter",
       "didEnv": "DID_PHARMACY_X",
-      "orgDidEnv": "DID_PHARMACY_X",
-      "orgName": "Pharmacy X",
       "licence": {
-        "drugLicenceNo": "TN-CHN-20B-55321",
-        "gstin": "33ABCDE1234F1Z5",
+        "issuedBy": "Health_Regulator_TN (demo regulator — DEMO-SEED)",
+        "registerSource": "DEMO-SEED",
+        "licenceType": "pharmacy",
+        "holderName": "Pharmacy X",
+        "licenceNo": "TN-CHN-20B-55321",
+        "authority": "Tamil Nadu Drugs Control",
         "address": "12 Anna Salai, Chennai",
-        "validUntil": "2028-06-30",
-        "issuedBy": "Health_Regulator_TN (demo regulator) — T2 PharmacyLicence"
-      }
+        "gstin": "33ABCDE1234F1Z5",
+        "validUntil": "2028-06-30"
+      },
+      "issuer": "sudophish-record-v1"
+    },
+    {
+      "role": "pharmacist",
+      "email": "counter@pharmacyy.demo",
+      "displayName": "Pharmacy Y Counter",
+      "didEnv": "DID_PHARMACY_Y",
+      "licence": null,
+      "note": "Never licensed: the vault shows 'not licensed' and refuses to share."
     },
     {
       "role": "manufacturer",
       "email": "qa@pharmaco.demo",
       "displayName": "PharmaCo QA",
-      "orgDidEnv": "DID_PHARMACO",
-      "orgName": "PharmaCo Ltd"
+      "didEnv": "DID_PHARMACO",
+      "licence": {
+        "issuedBy": "Health_Regulator_TN (demo regulator — DEMO-SEED)",
+        "registerSource": "DEMO-SEED",
+        "licenceType": "manufacturer",
+        "holderName": "PharmaCo Ltd",
+        "licenceNo": "TN/25/1234",
+        "authority": "Tamil Nadu Drugs Control",
+        "address": "Plot 9, SIPCOT, Hosur",
+        "gstin": "33PHRMC9876L1Z9",
+        "validUntil": "2029-03-31"
+      },
+      "issuer": "sudophish-batch-v1"
     }
   ],
   "defaultPassword": "Demo@12345",
@@ -144,6 +166,27 @@
       "schedule": "H"
     }
   ],
+  "testTemplates": [
+    {
+      "tests": [
+        "CBC"
+      ],
+      "notes": "No fasting needed"
+    },
+    {
+      "tests": [
+        "HbA1c",
+        "Fasting blood sugar"
+      ],
+      "notes": "Fast 8–10 hours before the test"
+    },
+    {
+      "tests": [
+        "Dengue NS1 antigen"
+      ],
+      "notes": ""
+    }
+  ],
   "batches": [
     {
       "brand": "Feverex Kids",
@@ -168,44 +211,76 @@
       "formulationVersion": "v1-2024"
     }
   ],
-  "demoRevocations": [
+  "dispatches": [
     {
-      "step": "7",
-      "issuer": "Health_Regulator_TN (demo regulator)",
-      "credential": "PractitionerLicence of Dr. B (T1)",
-      "reasonCode": "licence_suspended",
-      "reasonText": "Suspended by the council pending a disciplinary inquiry (demo)"
+      "batchNo": "PX22",
+      "to": "Pharmacy X",
+      "quantity": 20
     },
     {
-      "step": "8",
+      "batchNo": "SR13",
+      "to": "Pharmacy X",
+      "quantity": 10
+    }
+  ],
+  "demoStatusChanges": [
+    {
+      "step": "6",
+      "action": "suspend",
+      "issuer": "Health_Regulator_TN (demo regulator)",
+      "credential": "Licence of Dr. B (T1)",
+      "reasonCode": "under_inquiry",
+      "reasonText": "Under council inquiry (demo)",
+      "then": "Dr. B's new order is blocked (LICENCE_INACTIVE); reinstate after the demo"
+    },
+    {
+      "step": "7",
+      "action": "recall",
       "issuer": "PharmaCo",
-      "credential": "MedicineBatch PX22 (T4)",
+      "credential": "Batch PX22 credentials (T4)",
       "reasonCode": "quality_recall",
-      "reasonText": "Failed stability test; stop use immediately"
+      "reasonText": "Failed stability test; stop use immediately",
+      "then": "Counter blocks PX22 packs; Asha's vault alerts her because her receipt lists PX22"
     },
     {
       "step": "extra",
+      "action": "recall",
       "issuer": "PharmaCo",
-      "credential": "MedicineBatch SR13 (T4)",
+      "credential": "Batch SR13 credentials (T4)",
       "reasonCode": "formulation_discontinued",
-      "reasonText": "Old composition v1-2024 replaced by v2-2026; return stock to distributor"
+      "reasonText": "Old composition v1-2024 replaced by v2-2026; return stock"
     }
   ],
   "demoAttacks": [
     {
-      "step": "2",
+      "step": "1",
       "attack": "Impostor shows a copy of Dr. A's Doctor Identity QR",
       "expected": "Amber until Confirm in person; real Dr. A's phone shows the match code and must approve with passkey"
     },
     {
-      "step": "6",
-      "attack": "Insider changes dose 5 ml → 50 ml after Dr. A signed the draft",
+      "step": "2",
+      "attack": "Insider changes the dose after Dr. A approved the draft",
       "expected": "AUTHORISATION_MISMATCH; nothing issued"
     },
     {
-      "step": "6",
+      "step": "3",
+      "attack": "Photocopy of the order slip used at a second pharmacy after all 10 tablets were given",
+      "expected": "Used up — the order was revoked on Sethu when the counter reached 0"
+    },
+    {
+      "step": "3",
+      "attack": "Patient shows the order to unlicensed Pharmacy Y",
+      "expected": "Vault shows 'not licensed' and does not share"
+    },
+    {
+      "step": "4",
+      "attack": "Edited lab report PDF",
+      "expected": "Doctor's verification fails: only the signed test_report credential counts"
+    },
+    {
+      "step": "5",
       "attack": "Copied pack QR scanned after the genuine sale",
-      "expected": "Already dispensed elsewhere + clone alert"
+      "expected": "Already sold elsewhere + clone alert"
     }
   ]
 }

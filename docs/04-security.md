@@ -1,69 +1,57 @@
 # 04 · Security
 
-**Every check is cryptographic, every presentation is single-use, revocation is on-chain, and the
-two attacks no system can stop are made visible instead.**
+**Every check is cryptographic, every presentation is single-use, status lives on Sethu, and the
+attacks no system can stop are made visible instead.**
 
-## 1. Security features (and who implements them)
+## 1. Security features
 
 | # | Feature | How | Owner |
 | --- | --- | --- | --- |
-| 1 | Zero PII on-chain | Only DIDs, keys, schemas, hashes, revocation bits on Sethu | M4, M5 |
-| 2 | Nonce + audience binding | Every presentation bound to one verifier and one fresh 128-bit nonce; requests expire in 120 s | M4 |
-| 3 | Selective disclosure | Purpose → allowed claims map (`packages/shared/src/disclosure.ts`); vault shows consent screen | M2, M4 |
-| 4 | On-chain revocation bits | Licence suspension (T1, T2), used-up or cancelled Rx (T3), recalled batch (T4) | M4 |
-| 5 | Issuer scoping | Each issuer DID approved only for its own schemas: regulator → licences, hospital → prescriptions, manufacturer → batches | M5 |
-| 6 | Licence + prescriber-list gate before issuance | Hospital issues only while the doctor's DID holds an active `PractitionerLicence` (T1) **and** the doctor is on the hospital's prescriber list; checked at draft and again at approval | M4 |
-| 6a | Doctor approval bound to content | Passkey challenge = `content_hash` of the exact prescription; the issued VC carries the same hash. Changing one character breaks the match | M1, M4 |
-| 6d | Salted content hash | 32-byte random salt inside the hash, never shown to pharmacies, so hidden fields (diagnosis) cannot be guessed by hashing candidates | M4 |
-| 6b | Issuer-only revocation | Backend refuses a revoke unless the caller's org DID issued that credential (`NOT_ISSUER`); everyone else files a report | M4 |
-| 7 | Passkey bound to the doctor's DID | WebAuthn assertion per prescription and per live check; user verification `required`; passkey row bound to one doctor DID; signature counter must increase | M1, M4 |
-| 7b | Two doctor QRs with different jobs | Permanent Doctor Identity QR holds only a DID (status page, no secrets); live "Confirm in person" needs the doctor's passkey and shows a matching 4-digit code. The Prescription QR holds a random token stored only as a hash; its page shows no drug, diagnosis or patient | M1, M3, M4 |
-| 8 | Server-side Sethu credentials | Bearer JWT + API key only in backend env | M4 |
-| 9 | Verifier licence check in vault | Vault refuses requests whose audience lacks an active `PharmacyLicence` (T2) | M2, M4 |
-| 10 | Refill counter | `UPDATE ... SET quantity_left = quantity_left - $1 WHERE quantity_left >= $1` (atomic) | M4 |
-| 11 | Medicine proofs | Batch DID, Merkle proof per pack, dispense record links pack to buyer | M4, M3 |
-| 12 | Clone detection | Same serial: > 3 public scans in 24 h, or two scans > 100 km apart within 2 h → flag | M4, M5 |
-| 13 | Encrypted Tier 2 | AES-256-GCM before IPFS; key in vault or QR fragment, never on IPFS | M4, M2 |
-| 14 | Phone-anchored identity | DID only after OTP; store `sha256(phone + PHONE_PEPPER)` | M4, M2 |
-| 15 | Tamper-evident audit log | `hash = sha256(prev_hash + event_json)` chain; verify endpoint | M4 |
-| 16 | Rate limits | Redis: OTP 3/10 min per phone, verify 60/min per IP | M4 |
-| 17 | Consortium resilience | Sethu BFT, 7 sandbox validators | (pitch) |
-| 18 | DPDP compliance | Delete vault + IPFS object → document gone; hash irreversible | (pitch) |
+| 1 | Zero PII on-chain | Only DIDs, schemas, approvals, status and asset hashes on Sethu | P1 |
+| 2 | Nonce + audience binding | Every presentation bound to one verifier DID and a fresh 128-bit nonce; requests expire in 120 s | P1 |
+| 3 | Purpose-based selective disclosure | `disclosure.ts` fixes what each purpose may see; the vault consent screen shows it; the backend rejects anything more | P3, P1 |
+| 4 | Live status | Revoke (permanent) and suspend / reinstate (reversible) on Sethu; `/v1/verify` checks both | P1, P4 |
+| 5 | Issuer scoping | Each issuer DID approved only for its own schema | P2 |
+| 6 | Licence gate before issuing | A doctor order is issued only if the doctor's licence status is `active` on Sethu (draft and again at approval); dispatch only to a pharmacy with an active licence | P1, P4 |
+| 7 | Doctor approval bound to content | Passkey challenge = salted `content_hash` of the exact order; the issued credential carries it. One changed character → `AUTHORISATION_MISMATCH` | P2, P1 |
+| 8 | Passkey bound to the doctor's DID | User verification required; counter must increase; one passkey row per DID binding | P1 |
+| 9 | Issuer-only lifecycle | Backend refuses revoke / suspend unless the caller's DID issued it (`NOT_ISSUER`); others file a report | P1 |
+| 10 | Verifier licence check | Vault refuses to share with a verifier whose T1 licence is not active | P3, P1 |
+| 11 | Fill counter + revoke at zero | Atomic `UPDATE … WHERE quantity_left >= $1`; at 0 the order is revoked on Sethu | P1 |
+| 12 | Pack proofs | Merkle proof per pack; the selling pharmacy must hold the batch credential; batch must be active | P4 |
+| 13 | Clone detection | Same serial: > 3 public scans in 24 h, or two scans > 100 km apart within 2 h → flag | P4 |
+| 14 | Recall without patient lists | Batch numbers live on the patient's own receipt; matching happens in the vault | P4, P3 |
+| 15 | Server-only Sethu key | `sk_sethu_…` only in the backend `.env`; rate-limited queue | P1 |
+| 16 | Encrypted off-chain files | AES-256-GCM before IPFS; key in the vault, never on IPFS | P1, P3 |
+| 17 | Phone-anchored identity | DID only after OTP; store `sha256(phone + pepper)` | P1 |
+| 18 | Tamper-evident audit log | Hash chain + verify endpoint | P1 |
 
 ## 2. Threat model
 
 | Attack | Defence | Residual risk |
 | --- | --- | --- |
-| Forged paper prescription | No valid signature from an approved issuer DID | — |
-| Hospital insider issues a prescription in a doctor's name | Issuance requires that doctor's passkey assertion over the content hash; the pharmacy and the Prescription QR page re-check it | A compromised backend cannot forge the passkey signature; it could only skip the check, which verifiers re-run |
-| Prescription edited after the doctor signed (dose, quantity) | Content hash changes → passkey assertion no longer matches → `AUTHORISATION_MISMATCH` | — |
-| Stolen doctor phone | Passkey needs the doctor's biometric/PIN; hospital removes the doctor from its prescriber list or the passkey binding; regulator can suspend the licence | Unlocked phone with the doctor coerced |
-| Photocopy used at many pharmacies | Refill counter, then revocation bit | — |
-| Screenshot / replayed presentation | Nonce + audience binding, 120 s request expiry | Stolen unlocked phone |
-| Fake doctor with a real clinic or a real hospital job | No `PractitionerLicence` on their DID → hospital cannot add them to its prescriber list, cannot prescribe; Doctor Identity QR shows "unknown" | A real regulator must issue the licence (demo uses a mock) |
-| Doctor suspended by the regulator | Regulator revokes the `PractitionerLicence` → prescribing blocked at once, hospital alerted, Doctor Identity QR turns red | Prescriptions issued before suspension: H1/X blocked at the counter, others need pharmacist review |
-| Doctor leaves the hospital | Hospital removes them from its prescriber list → cannot prescribe for that hospital; licence unaffected | Not visible to outsiders as a credential (decision 009) |
-| Old-formulation or recalled stock sold | Batch revoked → counter blocks sale; dispense record + revocation time = evidence pack | Cash sales outside MediTrust leave no record |
-| Manufacturer tries to act against a pharmacy | A manufacturer can revoke only its own batches, never a government licence; it reports to the regulator instead | — |
-| Copied or printed Doctor Identity QR shown by an impostor | QR proves only that the named doctor is licensed; page shows the register photo and says "compare the photo"; "Confirm in person" needs the real doctor's passkey and a matching code on both screens | Real doctor colluding by approving remotely |
-| Prescription QR shared or photographed | Token reveals only authenticity and dispensing status, no drug/diagnosis/patient; dispensing still needs the patient's consent in the vault | Someone learns that a prescription exists and how often it was filled |
-| Ghost pharmacy | No `PharmacyLicence` → vault refuses to present | — |
-| Counterfeit pack with copied QR | Clone detection; "already dispensed elsewhere" | First scan before the genuine pack sells |
-| IPFS leak | Encrypted; keys not on IPFS | — |
-| Backend database breach | Only hashes, counters, licence status | Metadata (timing, counts) |
-| Pharmacy sells without Rx | Not preventable; detected when purchases exceed verified sales | Needs purchase data |
-| Corrupt licensed doctor | Not preventable; every Rx signed, volume anomalies flagged | Audit, not a block |
-| Licence obtained with forged degree | Outside Sethu: regulator is the issuer | Revoked once discovered |
-| Government signs everything (rejected design) | Not used: each fact is issued by whoever can vouch for it; the government licenses and approves issuers (decision 009) | — |
-| Mock regulator in the demo | Every licence screen shows "Demo regulator"; PractitionerLicences carry `register_source = DEMO-SEED` | Not a real registration check until a regulator runs the issuer DID |
-| Platform-held holder keys (v1) | Disclosed; v2 self-custody | Trust in sandbox operator |
-| Sethu API key leak | Server-only, `.env` never committed, rotate via console | — |
+| Forged paper prescription or test slip | No credential from an approved doctor DID; the Order QR page says "not found" | — |
+| Insider issues an order in a doctor's name | Needs that doctor's passkey assertion over the content hash | A compromised backend could skip the check; verifiers re-run it |
+| Order edited after approval | Hash changes → `AUTHORISATION_MISMATCH` | — |
+| Photocopy used at many pharmacies | Counter, then revocation at zero | — |
+| Replayed presentation | Nonce + audience, 120 s expiry | Stolen unlocked phone |
+| Fake doctor | No licence on their DID → cannot issue; Doctor QR shows "unknown" | Demo regulator is a mock |
+| Suspended doctor | New orders blocked at once; earlier H1/X orders blocked, others need pharmacist review | Policy to confirm (open question 13) |
+| Ghost or unlicensed pharmacy | Vault refuses to share; manufacturer cannot dispatch to it | — |
+| Edited lab report PDF | Only the signed `test_report` credential counts; the PDF hash/key come from it | — |
+| Pharmacy sells a batch it never received | Pack check requires the pharmacy's batch credential (`BATCH_NOT_RECEIVED`) | Cash sales outside MediTrust |
+| Recalled stock sold | Batch credential revoked → counter blocks; receipt with batch + time = evidence | — |
+| Copied pack QR | Clone detection; "already sold elsewhere" | First scan before the genuine sale |
+| Copied Doctor Identity QR | Photo + "Confirm in person" with the real doctor's passkey and a matching code | Real doctor approving remotely |
+| Order QR photographed | Shows only authenticity and fill status | Someone learns an order exists |
+| Database breach | Only hashes, counters, logs | Metadata (timing, counts) |
+| Sethu key leak | Server-only, never committed; pause/rotate via organisers (`KEY_PAUSED`) | — |
+| Platform-held keys (v1) | Disclosed; v2 self-custody | Trust in the sandbox operator |
 
-## 3. Secure coding rules for all modules
+## 3. Secure coding rules
 
-- Never log credentials, presentations, OTPs, phone numbers or diagnoses. Log ids and hashes only.
-- Never put a credential, diagnosis or phone number in a URL query string.
-- All inputs validated with `zod` schemas from `packages/shared`.
+- Never log credentials, presentations, OTPs, phones, names, diagnoses or the Sethu key.
+- Never put a credential, diagnosis or phone in a URL query string.
+- Validate every input with the zod schemas from `@meditrust/shared`.
 - HTTPS everywhere except `localhost` (WebAuthn and camera need it on phones).
-- `.env` files are git-ignored. Secrets go in the team's private channel, not in issues or PRs.
-- Do not call the real Sethu sandbox from tests or loops (quota). Use `SETHU_MOCK=true`.
+- No live Sethu calls from tests or loops; `SETHU_MOCK=true`.

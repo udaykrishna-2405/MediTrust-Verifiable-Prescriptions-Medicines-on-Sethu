@@ -3,7 +3,7 @@ export * from './disclosure';
 export * from './errors';
 export * from './qr';
 export * from './merkle';
-export * from './rx-hash';
+export * from './order-hash';
 export * from './api';
 export * from './http';
 export * from './client.gen';

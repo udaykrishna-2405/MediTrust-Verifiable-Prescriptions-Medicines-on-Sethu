@@ -7,12 +7,13 @@ into the tool's project rules before you start. **Read it fully before generatin
 
 ## 1. What MediTrust is (one paragraph)
 
-Verifiable doctors, prescriptions and medicines on **Sethu**, the private CyStar / IIT Madras DID /
-verifiable-credential registry given only to winter-school participants (not the public "Setu"
-API platform; do not use or reference that product).
-Four trust triangles: **T1** doctor licence (government → doctor DID), **T2** pharmacy licence
-(government → pharmacy), **T3** prescription (hospital issues after the doctor's passkey approval →
-patient → pharmacy), **T4** medicine batch (manufacturer → batch DID → anyone). Details:
+Verifiable doctors, prescriptions, lab reports and medicines on **Sethu**, the private CyStar /
+IIT Madras DID / verifiable-credential registry given only to winter-school participants (not the
+public "Setu" API platform; do not use or reference that product).
+Four trust triangles (decision 010): **T1** licences (government → doctor / lab / pharmacy /
+manufacturer DIDs), **T2** doctor order (the doctor's own DID issues after a passkey approval →
+patient → pharmacy or lab), **T3** result & receipt (lab or pharmacy → patient → doctor / insurer /
+employer), **T4** medicine batch (manufacturer → pharmacy, plus a Sethu asset per batch). Details:
 `docs/01-product-spec.md`, `docs/02-architecture.md`. Do not add credentials, triangles or flows
 that are not in these docs.
 
@@ -20,8 +21,7 @@ that are not in these docs.
 
 | What | File | Who may change it |
 | --- | --- | --- |
-| Every backend endpoint, request and response | `contracts/openapi.yaml` | Contract PR, approved by P1 + affected owners |
-| Types and zod schemas (mirror of the contract) | `packages/shared/src/api.ts` | Same PR as the contract |
+| Every backend endpoint, request and response | `scripts/build-contract.py` → **generates** `contracts/openapi.yaml` and `packages/shared/src/api.ts` | Contract PR, approved by P1 + affected owners; run `npm run build:contract` |
 | Typed API client | `packages/shared/src/client.gen.ts` | **Generated** — `npm run gen:client`, never hand-edited |
 | Credential claims | `schemas/*.schema.json`, `packages/shared/src/credentials.ts` | Contract PR |
 | Error codes and messages | `packages/shared/src/errors.ts` | Contract PR |
@@ -55,15 +55,17 @@ Do not invent an endpoint, field, error code, colour or component locally.
 
 1. Implement `contracts/openapi.yaml` exactly; validate bodies with the zod schemas from
    `@meditrust/shared`; return errors as `{ error: { code, message } }` with codes from `errors.ts`.
-2. Only the backend talks to Sethu and IPFS. API keys live in the backend `.env` only.
+2. Only the backend talks to Sethu and IPFS. The Sethu key (`sk_sethu_…`) and base URL live in the
+   backend `.env` only — never in app code, Git, logs or chat. Respect ~60 requests/min.
 3. No patient health data in Postgres or logs (see `docs/02` §2 rule 2).
-4. `SETHU_MOCK=true` must behave like live Sethu (revocation, nonce, audience).
-5. Never create Sethu DIDs or schemas in loops or tests (quota: 50 DIDs lifetime).
+4. `SETHU_MOCK=true` must behave like live Sethu (status, suspension, nonce, audience, assets).
+5. Never create Sethu DIDs, schemas or credentials in loops or tests (quota: 50 DIDs lifetime,
+   500 credentials). Tests use the mock. Sandbox data is fictional only.
 
 ## 5. Before you open a pull request
 
 ```bash
-npm run check:client     # generated client matches the contract
+npm run check:contract   # contract, zod mirror and client are regenerated with no diff
 npm run lint:contract    # contract is valid
 npm run typecheck        # every package and app compiles
 npm test                 # shared tests pass
@@ -76,10 +78,10 @@ CI runs the same commands; a red CI blocks the merge.
 
 | Person | Owns |
 | --- | --- |
-| P1 · Backend lead | `services/backend` (core), `packages/shared`, `contracts/` |
-| P2 · Issuer apps | `apps/doctor`, `apps/regulator`, Sethu console bootstrap |
+| P1 · Backend lead | `services/backend` (core, Sethu client, orders), `packages/shared`, `contracts/`, `scripts/build-contract.py` |
+| P2 · Issuer apps | `apps/doctor`, `apps/lab`, `apps/regulator` (incl. manufacturer tabs), Sethu bootstrap |
 | P3 · Patient side | `apps/vault`, `apps/verify-web` |
-| P4 · Pharmacy + medicine | `apps/pharmacy`, backend batches / packs / recalls / dispense, PII guard |
+| P4 · Pharmacy + medicine | `apps/pharmacy`, backend batches / assets / dispense / recalls, PII guard |
 | P5 · Presentation + QA | `packages/ui` brand (logo, colours), `docs/`, `demo/`, slides, testing |
 
 Work only inside your own folders. Touching someone else's folder needs their review.

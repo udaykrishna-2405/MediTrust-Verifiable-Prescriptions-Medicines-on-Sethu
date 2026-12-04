@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meditrust.local/schemas/sudophish-order-v1.json",
+  "title": "MediTrust Doctor order (T2)",
+  "description": "A prescription (order_type = medicine) or a test order (order_type = test), issued by the doctor's own DID after the doctor approves the content hash with a passkey.",
+  "type": "object",
+  "properties": {
+    "order_id": {
+      "type": "string",
+      "description": "Random order id (UUID v4); backend stores only sha256(order_id)"
+    },
+    "order_type": {
+      "type": "string",
+      "description": "Medicine for a pharmacy, or tests for a lab",
+      "enum": [
+        "medicine",
+        "test"
+      ]
+    },
+    "prescriber_name": {
+      "type": "string",
+      "description": "Doctor's name (as on the licence)"
+    },
+    "prescriber_reg_no": {
+      "type": "string",
+      "description": "Doctor's registration number (as on the licence)"
+    },
+    "issued_at": {
+      "type": "string",
+      "description": "ISO 8601 UTC time the doctor approved the order"
+    },
+    "patient_name": {
+      "type": "string",
+      "description": "Patient's name"
+    },
+    "age_band": {
+      "type": "string",
+      "description": "Age band",
+      "enum": [
+        "0-5",
+        "6-12",
+        "13-17",
+        "18-59",
+        "60+"
+      ]
+    },
+    "weight_kg": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 300,
+      "description": "Required for children under 13"
+    },
+    "diagnosis": {
+      "type": "string",
+      "description": "Diagnosis; never shown to pharmacies or labs"
+    },
+    "drug_generic": {
+      "type": "string",
+      "description": "Medicine orders: generic name"
+    },
+    "strength": {
+      "type": "string",
+      "description": "Medicine orders: strength, e.g. 250 mg/5 ml"
+    },
+    "form": {
+      "type": "string",
+      "description": "Medicine orders: dosage form",
+      "enum": [
+        "tablet",
+        "capsule",
+        "syrup",
+        "injection",
+        "drops",
+        "ointment",
+        "inhaler",
+        "other"
+      ]
+    },
+    "dosage": {
+      "type": "string",
+      "description": "Medicine orders: how to take it"
+    },
+    "quantity_total": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Medicine orders: total units prescribed"
+    },
+    "max_per_fill": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Medicine orders: most units one pharmacy may give per visit"
+    },
+    "schedule": {
+      "type": "string",
+      "description": "Medicine orders: drug schedule",
+      "enum": [
+        "OTC",
+        "H",
+        "H1",
+        "X"
+      ]
+    },
+    "tests": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "description": "Test orders: tests to run, e.g. CBC, HbA1c"
+    },
+    "test_notes": {
+      "type": "string",
+      "description": "Test orders: instructions for the lab (fasting etc.)"
+    },
+    "content_hash": {
+      "type": "string",
+      "description": "sha256 hex of the canonical order content; the doctor's passkey signed it",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "content_salt": {
+      "type": "string",
+      "description": "32-byte hex salt inside content_hash; never disclosed",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "doctor_authz_id": {
+      "type": "string",
+      "description": "Id of the stored passkey approval"
+    }
+  },
+  "required": [
+    "order_id",
+    "order_type",
+    "prescriber_name",
+    "prescriber_reg_no",
+    "issued_at",
+    "patient_name",
+    "age_band",
+    "content_hash",
+    "content_salt",
+    "doctor_authz_id"
+  ],
+  "additionalProperties": false
+}
