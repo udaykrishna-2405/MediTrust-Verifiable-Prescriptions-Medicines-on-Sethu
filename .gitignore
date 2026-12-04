@@ -5,6 +5,8 @@ coverage/
 .env
 .env.*
 !.env.example
+# env files under other names (e.g. local.env written before renaming to .env)
+*.env
 *.log
 .DS_Store
 .vscode/*
