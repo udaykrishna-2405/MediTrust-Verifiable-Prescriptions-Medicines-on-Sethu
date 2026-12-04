@@ -1,8 +1,21 @@
 # Public verify pages (no app, no login) — `apps/verify-web` (M3)
 
-**Owner:** Person 3 · **Port:** 5105 · **Brief:** [docs/08-team-modules.md](../../docs/08-team-modules.md)
+**Owner:** P3 (patient side) · **Port:** 5105 · **Brief:** [docs/08-team-modules.md](../../docs/08-team-modules.md)
 
 **Goal:** Anyone checks a doctor, a prescription or a medicine with only a phone camera.
+
+## Start
+
+```bash
+npm install                        # once, from the repo root
+npm run mock:api                   # contract mock on :4000 (until the backend is up)
+npm run dev -w @meditrust/verify-web
+```
+
+Already scaffolded: `AppShell`, routes in `src/screens/index.ts`, the API client in `src/api.ts`.
+Replace each `<Planned>` route with a real screen built from `@meditrust/ui`
+([docs/12](../../docs/12-ui-design-system.md)); call the backend only through `api`
+([docs/13](../../docs/13-integration.md)); follow [AGENTS.md](../../AGENTS.md).
 
 ## Build (in this order)
 

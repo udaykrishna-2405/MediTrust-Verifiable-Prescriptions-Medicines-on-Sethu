@@ -4,11 +4,20 @@
 
 ## Git workflow
 
-- `main` is always demo-able. No direct pushes; every change goes through a pull request.
+| Branch | Holds | How changes arrive |
+| --- | --- | --- |
+| `main` | Design, docs, contracts + working code at each milestone | PR from `develop` only (1 approval) |
+| `develop` | All code being integrated | PRs from feature branches (1 approval, green CI) |
+| `m1/…` … `m5/…`, `contract/…`, `ui/…`, `docs/…` | One person's current task | That person pushes |
+
+- Start every task from `develop`: `git checkout develop && git pull && git checkout -b m2/consent-screen`.
+- Work only inside your own folders (`AGENTS.md` §6). Shared folders (`contracts/`, `schemas/`,
+  `packages/shared/`, `packages/ui/`) change only in `contract/…` or `ui/…` branches.
+- `main` is always demo-able. No direct pushes to `main` or `develop`.
 - Branch names: `<module>/<short-topic>`, e.g. `m2/consent-screen`, `m4/refill-counter`, `contract/add-batch-field`.
 - Commits: [Conventional Commits](https://www.conventionalcommits.org/) — `feat(vault): consent screen`, `fix(backend): nonce expiry`.
 - One reviewer from another module approves each PR. Contract changes (`contracts/`, `schemas/`,
-  `packages/shared/`) need M4 plus every affected module owner.
+  `packages/shared/`) need P1 plus every affected module owner; UI kit changes need P5 plus one app owner.
 - Use the PR template; link the issue; tick the definition of done.
 
 ## Ports (dev)
@@ -34,6 +43,8 @@ See [`.env.example`](../.env.example). Apps read only `VITE_API_BASE_URL` and
 
 - TypeScript `strict: true` everywhere. ESLint + Prettier defaults (2 spaces, single quotes, semicolons).
 - Validate every request and response body with `zod` schemas from `@meditrust/shared`.
+- Apps call the backend only through the generated client (`api` in `src/api.ts`); see `docs/13`.
+- Apps build UI only from `@meditrust/ui`; no Tailwind or other UI libraries; see `docs/12`.
 - Names: files `kebab-case.ts`, React components `PascalCase.tsx`, DB columns `snake_case`, JSON `camelCase`,
   credential claims `snake_case` (as in `schemas/`).
 - UI strings go through `t('key')` in vault and verify-web; keys in `src/locales/{en,ta,hi}.json`.
@@ -44,6 +55,8 @@ See [`.env.example`](../.env.example). Apps read only `VITE_API_BASE_URL` and
 - [ ] Uses only contract endpoints and shared types; no invented fields.
 - [ ] No PII in logs, URLs, localStorage or Postgres.
 - [ ] Works on a 360 px wide phone screen.
+- [ ] Uses `@meditrust/ui` components and the generated `api` client only.
+- [ ] `npm run check:client`, `typecheck`, `test` and `build:apps` pass locally.
 - [ ] Runs against the mock (Prism or `SETU_MOCK=true`).
 - [ ] README of the module updated if setup changed.
 

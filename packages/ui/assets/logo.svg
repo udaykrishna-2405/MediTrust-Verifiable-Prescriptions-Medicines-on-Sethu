@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="MediTrust">
+  <title>MediTrust (placeholder logo — replace with the final brand mark)</title>
+  <path d="M32 4 8 13v17c0 15 10 26 24 30 14-4 24-15 24-30V13L32 4z" fill="#0f6e56"/>
+  <path d="M26 20h12v8h8v12h-8v8H26v-8h-8V28h8z" fill="#ffffff"/>
+  <path d="m25 34 5 5 10-11" fill="none" stroke="#0f6e56" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

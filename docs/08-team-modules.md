@@ -4,8 +4,19 @@
 depend on, and how we know it is done.** If your work needs something not listed here, open a
 "Contract change" issue before building it.
 
-Shared rules for every module:
-- Stack: React 18 + Vite + TypeScript + Tailwind for apps; Node 20 + Express + TypeScript for the backend.
+**Who owns what**
+
+| Person | Modules | Folders |
+| --- | --- | --- |
+| P1 · Backend lead | M4 core (auth, Setu client, licences, prescriptions, broker, verification, refill counter, revocation) + contracts | `services/backend`, `packages/shared`, `contracts/` |
+| P2 · Issuer apps | M1 doctor app + M5 regulator / manufacturer view + Setu console bootstrap | `apps/doctor`, `apps/regulator`, `scripts/` |
+| P3 · Patient side | M2 vault + verify-web pages from M3 | `apps/vault`, `apps/verify-web` |
+| P4 · Pharmacy + medicine | M3 pharmacy app + backend for batches, Merkle packs, clone watch, recalls, dispense records, PII guard | `apps/pharmacy`, `services/backend/src/{batches,packs,recalls}` |
+| P5 · Presentation + QA | Brand (logo, colours in `packages/ui`), slides, demo video and props, docs, testing every flow | `packages/ui` (brand), `docs/`, `demo/` |
+
+Shared rules for every module (full list: [`AGENTS.md`](../AGENTS.md)):
+- Stack: React 19 + Vite + TypeScript with `@meditrust/ui` (no Tailwind or other UI libraries) for apps; Node 20 + Express + TypeScript for the backend.
+- Call the backend only through the generated client (`api` in `src/api.ts`), see [docs/13](13-integration.md); build screens from the kit, see [docs/12](12-ui-design-system.md).
 - Import types, QR codecs, disclosure map and error codes only from `@meditrust/shared`.
 - Talk to the backend only through `contracts/openapi.yaml` (use the Prism mock until it is live).
 - Four triangles only (decision 009): T1 doctor licence, T2 pharmacy licence, T3 prescription, T4 medicine batch.
@@ -14,7 +25,7 @@ Shared rules for every module:
 
 ---
 
-## M1 · Doctor and hospital app — `apps/doctor` (Person 1)
+## M1 · Doctor and hospital app — `apps/doctor` (P2)
 
 **Goal:** a doctor approves a prescription with their own passkey in under 30 seconds (the hospital
 issues it, T3), and proves their licence (T1) with a permanent Doctor Identity QR.
@@ -48,7 +59,7 @@ M4 endpoints above; `demo/fixtures.json` drug templates; M5 seeds doctor and hos
 
 ---
 
-## M2 · Patient vault — `apps/vault` (Person 2)
+## M2 · Patient vault — `apps/vault` (P3)
 
 **Goal:** the patient holds prescriptions on their phone, shares them only with licensed pharmacies
 and never the diagnosis, and is warned about recalls.
@@ -82,7 +93,7 @@ M4 endpoints; `@meditrust/shared` (`qr.ts`, `disclosure.ts`, types).
 
 ---
 
-## M3 · Pharmacy app + public verify — `apps/pharmacy`, `apps/verify-web` (Person 3)
+## M3 · Pharmacy app + public verify — `apps/pharmacy` (P4), `apps/verify-web` (P3)
 
 **Goal:** a pharmacist verifies and dispenses in under 10 seconds; anyone can check a doctor, a
 prescription or a medicine with only a phone camera.
@@ -117,7 +128,7 @@ M4 endpoints; `qr.ts`, `merkle.ts` (read-only), `disclosure.ts`.
 
 ---
 
-## M4 · Backend services — `services/backend` (Person 4)
+## M4 · Backend services — `services/backend` (P1; batches, packs, recalls and dispense by P4)
 
 **Goal:** implement `contracts/openapi.yaml` exactly, be the only component that talks to Setu and
 IPFS, and store no patient health data.
@@ -153,7 +164,7 @@ M5 for live Setu DIDs/schema ids in `.env`; nothing else.
 
 ---
 
-## M5 · Setu setup, regulator + manufacturer view, demo — `scripts/`, `apps/regulator`, `demo/`, `docs/` (Person 5)
+## M5 · Setu setup, regulator + manufacturer view, demo — `scripts/`, `apps/regulator` (P2), `demo/`, `docs/` (P5)
 
 **Goal:** the Setu sandbox is configured correctly once, the regulator and the manufacturer can
 drive their own credentials and revocations, and the demo runs without surprises.

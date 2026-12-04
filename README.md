@@ -49,6 +49,9 @@ modules in parallel. To avoid building the wrong thing:
 | [09 Conventions](docs/09-conventions.md) | Git workflow, ports, env vars, code style, definition of done |
 | [10 Submission text](docs/10-submission.md) | Ready-to-paste text for the project submission form |
 | [11 Revocation](docs/11-revocation.md) | Who can revoke what, reason codes, reports, evidence pack |
+| [12 UI design system](docs/12-ui-design-system.md) | One look for all five apps: tokens, components, status colours, screen patterns |
+| [13 Integration](docs/13-integration.md) | How separately built modules fit: contract, generated client, mock, CI checks |
+| [AGENTS.md](AGENTS.md) | Rules for every person and every AI coding tool (Claude Code, Antigravity, Copilot…) |
 | [Open questions](docs/open-questions.md) | What we still need to confirm with the organisers |
 | [Decisions](docs/decisions/) | Architecture decision records (why we chose what we chose) |
 
@@ -109,56 +112,56 @@ flowchart TB
 
 ```
 meditrust/
-├── apps/
-│   ├── doctor/        M1  Doctor and hospital app
-│   ├── vault/         M2  Patient vault (PWA)
-│   ├── pharmacy/      M3  Pharmacy counter app
-│   ├── verify-web/    M3  Public "scan this medicine / doctor / prescription" pages
-│   └── regulator/     M5  Regulator + manufacturer view
+├── AGENTS.md          Rules for every person and AI coding tool (CLAUDE.md points here)
+├── apps/              Five React + Vite apps, all scaffolded from one template
+│   ├── doctor/        M1  Doctor and hospital app            :5101
+│   ├── vault/         M2  Patient vault (PWA)                :5102
+│   ├── pharmacy/      M3  Pharmacy counter app               :5103
+│   ├── regulator/     M5  Regulator + manufacturer view      :5104
+│   └── verify-web/    M3  Public doctor / prescription / pack pages  :5105
 ├── services/
 │   └── backend/       M4  Node.js + Express backend (only thing that talks to Setu)
 ├── packages/
-│   └── shared/        Shared TypeScript types and QR payload codecs (everyone)
+│   ├── shared/        Types, zod schemas, generated API client, QR codecs, Merkle, errors
+│   └── ui/            Design tokens + components used by every app (one look)
 ├── contracts/
 │   └── openapi.yaml   Backend HTTP contract (everyone builds against this)
 ├── schemas/           Setu credential schemas (JSON Schema) + registry
-├── scripts/           Setu bootstrap script plan (M5)
+├── scripts/           Setu bootstrap checklist, API client generator
 ├── demo/              Demo fixtures (people, drugs, batches)
 └── docs/              Everything above
 ```
 
 ## Module ownership
 
-| Module | Folder | Owner |
+| Person | Owns | Folders |
 | --- | --- | --- |
-| M1 Doctor and hospital app | `apps/doctor` | Person 1 (fill in GitHub handle) |
-| M2 Patient vault | `apps/vault` | Person 2 |
-| M3 Pharmacy app + public verify | `apps/pharmacy`, `apps/verify-web` | Person 3 |
-| M4 Backend services | `services/backend` | Person 4 |
-| M5 Setu setup, regulator + manufacturer view, demo | `scripts`, `apps/regulator`, `demo`, `docs` | Person 5 |
+| P1 · Backend lead | Backend core, shared package, contract | `services/backend`, `packages/shared`, `contracts` |
+| P2 · Issuer apps | Doctor app, regulator + manufacturer view, Setu bootstrap | `apps/doctor`, `apps/regulator`, `scripts` |
+| P3 · Patient side | Patient vault, public verify pages | `apps/vault`, `apps/verify-web` |
+| P4 · Pharmacy + medicine | Pharmacy app, backend batches / packs / recalls / dispense | `apps/pharmacy`, parts of `services/backend` |
+| P5 · Presentation + QA | Brand in the UI kit, slides, demo, docs, testing | `packages/ui` (brand), `docs`, `demo` |
 
-Update `.github/CODEOWNERS` with real GitHub handles once everyone has joined the repo.
+Fill in GitHub handles in `.github/CODEOWNERS`.
 
 ## Quick start
 
 Requirements: Node.js 20+, Docker, npm 10+.
 
 ```bash
-git clone <this repo>
-cd meditrust
-cp .env.example .env          # fill in Setu credentials (M4 / M5 only)
-docker compose up -d          # Postgres, Redis, IPFS (Kubo)
-npm install                   # installs workspaces
-
-# Frontend owners: build against a mock backend generated from the contract
-npx @stoplight/prism-cli mock contracts/openapi.yaml --port 4000
+git clone <this repo> && cd <repo>
+cp .env.example .env                 # Setu credentials: P1 / P2 only
+docker compose up -d                 # Postgres, Redis, IPFS (backend only)
+npm install                          # all workspaces
+npm run mock:api                     # contract mock on :4000 (frontend work before the backend exists)
+npm run dev -w @meditrust/doctor     # or vault, pharmacy, regulator, verify-web
 ```
 
-Each app's README says how to start it once it is scaffolded. Ports are fixed in
-[`docs/09-conventions.md`](docs/09-conventions.md).
+Before every pull request: `npm run check:client && npm run typecheck && npm test && npm run build:apps`.
 
 ## Status
 
-Planning complete; contracts v0.4 (four triangles). Next step: each owner scaffolds their module and
-builds against the mock server. See [`docs/open-questions.md`](docs/open-questions.md) before
+Contracts v0.4 (four triangles). All five apps are scaffolded from one template with the shared UI
+kit and the generated API client; each owner now replaces the placeholder screens and builds against
+the mock server. See [`docs/open-questions.md`](docs/open-questions.md) before
 touching revocation or IPFS.

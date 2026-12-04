@@ -1,8 +1,21 @@
 # Doctor and hospital app — `apps/doctor` (M1)
 
-**Owner:** Person 1 · **Port:** 5101 · **Brief:** [docs/08-team-modules.md](../../docs/08-team-modules.md)
+**Owner:** P2 (issuer apps) · **Port:** 5101 · **Brief:** [docs/08-team-modules.md](../../docs/08-team-modules.md)
 
 **Goal:** A doctor approves a prescription with their own passkey in under 30 seconds (City Hospital issues it, T3) and proves their licence (T1) with a permanent Doctor Identity QR.
+
+## Start
+
+```bash
+npm install                        # once, from the repo root
+npm run mock:api                   # contract mock on :4000 (until the backend is up)
+npm run dev -w @meditrust/doctor
+```
+
+Already scaffolded: `AppShell`, routes in `src/screens/index.ts`, the API client in `src/api.ts`.
+Replace each `<Planned>` route with a real screen built from `@meditrust/ui`
+([docs/12](../../docs/12-ui-design-system.md)); call the backend only through `api`
+([docs/13](../../docs/13-integration.md)); follow [AGENTS.md](../../AGENTS.md).
 
 ## Build (in this order)
 

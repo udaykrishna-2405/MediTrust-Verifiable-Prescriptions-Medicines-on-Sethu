@@ -10,6 +10,9 @@
     "forceConsistentCasingInFileNames": true,
     "noUncheckedIndexedAccess": false,
     "baseUrl": ".",
-    "paths": { "@meditrust/shared": ["packages/shared/src/index.ts"] }
+    "paths": {
+      "@meditrust/shared": ["packages/shared/src/index.ts"],
+      "@meditrust/ui": ["packages/ui/src/index.ts"]
+    }
   }
 }

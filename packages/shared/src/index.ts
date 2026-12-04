@@ -5,3 +5,5 @@ export * from './qr';
 export * from './merkle';
 export * from './rx-hash';
 export * from './api';
+export * from './http';
+export * from './client.gen';

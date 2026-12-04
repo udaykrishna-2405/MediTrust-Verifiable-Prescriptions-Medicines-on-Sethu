@@ -2,7 +2,7 @@ name: ci
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, develop]
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -12,7 +12,14 @@ jobs:
         with:
           node-version: 20
           cache: npm
-      - run: npm install
-      - run: npm run lint:contract
-      - run: npm run typecheck -w @meditrust/shared
-      - run: npm test -w @meditrust/shared
+      - run: npm ci
+      - name: Contract is valid
+        run: npm run lint:contract
+      - name: Generated API client matches the contract
+        run: npm run check:client
+      - name: Every package and app type-checks
+        run: npm run typecheck
+      - name: Shared tests
+        run: npm test
+      - name: Every app builds
+        run: npm run build:apps

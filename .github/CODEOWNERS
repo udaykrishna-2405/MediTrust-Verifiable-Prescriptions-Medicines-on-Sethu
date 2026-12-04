@@ -1,16 +1,20 @@
-# Uncomment and replace @person-N with real GitHub handles once everyone has joined.
-# Contract files need the backend owner plus the module owners who use them.
+# Replace @p1 … @p5 with real GitHub handles, then uncomment. Ownership: AGENTS.md §6.
+# Shared folders need the owner plus the people who use them.
 
-# /apps/doctor/        @person-1
-# /apps/vault/         @person-2
-# /apps/pharmacy/      @person-3
-# /apps/verify-web/    @person-3
-# /services/backend/   @person-4
-# /apps/regulator/     @person-5
-# /scripts/            @person-5
-# /demo/               @person-5
-# /docs/               @person-5
-
-# /contracts/          @person-4 @person-5
-# /schemas/            @person-5 @person-4
-# /packages/shared/    @person-4
+# /services/backend/                 @p1
+# /services/backend/src/batches/     @p4 @p1
+# /services/backend/src/packs/       @p4 @p1
+# /services/backend/src/recalls/     @p4 @p1
+# /packages/shared/                  @p1
+# /contracts/                        @p1
+# /schemas/                          @p1 @p2
+# /apps/doctor/                      @p2
+# /apps/regulator/                   @p2
+# /scripts/                          @p2
+# /apps/vault/                       @p3
+# /apps/verify-web/                  @p3
+# /apps/pharmacy/                    @p4
+# /packages/ui/                      @p5 @p1
+# /docs/                             @p5
+# /demo/                             @p5
+# /AGENTS.md                         @p1 @p5

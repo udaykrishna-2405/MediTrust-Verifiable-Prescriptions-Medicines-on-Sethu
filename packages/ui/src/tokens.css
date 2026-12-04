@@ -1,0 +1,62 @@
+/*
+ * MediTrust design tokens — the ONLY place colours, fonts, spacing and radii are defined.
+ * Apps never hard-code a colour: use these variables or the components in this package.
+ * Owner: P5 (brand) with P1 review. Changing a token changes all five apps at once.
+ */
+:root {
+  /* brand */
+  --mt-brand: #0f6e56;          /* Setu teal: primary actions, links, focus */
+  --mt-brand-strong: #085041;
+  --mt-brand-soft: #e1f5ee;
+  --mt-ink: #1f2a2e;            /* main text */
+  --mt-ink-muted: #5a676c;      /* secondary text */
+  --mt-ink-faint: #8a969b;      /* hints, placeholders */
+
+  /* surfaces */
+  --mt-bg: #f5f7f6;             /* page */
+  --mt-surface: #ffffff;        /* cards, header */
+  --mt-surface-sunken: #eef2f1; /* table stripes, code */
+  --mt-border: #dde3e1;
+  --mt-border-strong: #c3ccc9;
+
+  /* trust roles (match the four-triangle diagram) */
+  --mt-issuer: #378add;   --mt-issuer-soft: #e6f1fb;
+  --mt-holder: #d85a30;   --mt-holder-soft: #faece7;
+  --mt-verifier: #888780; --mt-verifier-soft: #f1efe8;
+
+  /* status — meaning is fixed across every app */
+  --mt-ok: #1e7a3c;      --mt-ok-soft: #e6f4ea;      /* verified, genuine, active */
+  --mt-warn: #9a5b00;    --mt-warn-soft: #fdf1dc;    /* needs review, compare photo, partly used */
+  --mt-bad: #b42318;     --mt-bad-soft: #fdecea;     /* failed, revoked, recalled, used up */
+  --mt-info: #185fa5;    --mt-info-soft: #e6f1fb;    /* neutral information, pending */
+
+  /* type */
+  --mt-font: "Noto Sans", "Noto Sans Tamil", "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mt-font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --mt-text-xs: 12px;
+  --mt-text-sm: 14px;
+  --mt-text-md: 16px;   /* body, minimum for patient-facing screens */
+  --mt-text-lg: 20px;
+  --mt-text-xl: 26px;
+  --mt-text-2xl: 32px;  /* big result words: "Genuine", "Recalled" */
+  --mt-weight-regular: 400;
+  --mt-weight-medium: 500;
+  --mt-weight-bold: 600;
+
+  /* spacing (4px grid) */
+  --mt-space-1: 4px;  --mt-space-2: 8px;  --mt-space-3: 12px; --mt-space-4: 16px;
+  --mt-space-5: 20px; --mt-space-6: 24px; --mt-space-8: 32px; --mt-space-10: 40px;
+
+  /* shape and depth */
+  --mt-radius-sm: 6px;
+  --mt-radius: 10px;
+  --mt-radius-lg: 16px;
+  --mt-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
+  --mt-focus: 0 0 0 3px rgba(15, 110, 86, 0.35);
+
+  /* layout */
+  --mt-header-h: 60px;
+  --mt-content-max: 1080px;  /* staff apps */
+  --mt-content-narrow: 520px; /* patient vault, verify pages, mobile-first */
+  --mt-tap: 48px;             /* minimum touch target */
+}

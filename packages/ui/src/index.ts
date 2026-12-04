@@ -1,0 +1,13 @@
+/**
+ * @meditrust/ui — import every visual building block from here.
+ * In each app's main.tsx: import '@meditrust/ui/styles.css';
+ */
+export * from './components/AppShell';
+export * from './components/Page';
+export * from './components/Card';
+export * from './components/Button';
+export * from './components/Field';
+export * from './components/Status';
+export * from './components/Data';
+export * from './components/ErrorNotice';
+export * from './status';

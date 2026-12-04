@@ -1,8 +1,21 @@
 # Regulator view — `apps/regulator` (M5)
 
-**Owner:** Person 5 · **Port:** 5104 · **Brief:** [docs/08-team-modules.md](../../docs/08-team-modules.md)
+**Owner:** P2 (issuer apps) · **Port:** 5104 · **Brief:** [docs/08-team-modules.md](../../docs/08-team-modules.md)
 
 **Goal:** The regulator (government; a seeded mock in the demo) issues and revokes doctor (T1) and pharmacy (T2) licences; the manufacturer creates and recalls its own batches (T4). Each revokes only what it issued (docs/11).
+
+## Start
+
+```bash
+npm install                        # once, from the repo root
+npm run mock:api                   # contract mock on :4000 (until the backend is up)
+npm run dev -w @meditrust/regulator
+```
+
+Already scaffolded: `AppShell`, routes in `src/screens/index.ts`, the API client in `src/api.ts`.
+Replace each `<Planned>` route with a real screen built from `@meditrust/ui`
+([docs/12](../../docs/12-ui-design-system.md)); call the backend only through `api`
+([docs/13](../../docs/13-integration.md)); follow [AGENTS.md](../../AGENTS.md).
 
 ## Build (in this order)
 
