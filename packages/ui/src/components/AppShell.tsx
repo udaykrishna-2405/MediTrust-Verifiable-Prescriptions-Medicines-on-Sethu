@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from 'react';
-import logoUrl from '../../assets/logo.svg';
+import logoUrl from '../../assets/meditrust-logo.png';
 
 export type AppId = 'doctor' | 'lab' | 'vault' | 'pharmacy' | 'verify' | 'regulator';
 
@@ -31,12 +31,14 @@ export interface AppShellProps {
   nav?: NavItem[];
   /** Shows "Demo — the regulator is a seeded test DID" across the top. */
   demoBanner?: boolean;
+  /** Full-width strip under the navigation (e.g. the landing page's sign-in links). */
+  subheader?: ReactNode;
   /** Router link component; defaults to a plain <a>. */
   linkComponent?: ShellLink;
   children: ReactNode;
 }
 
-export function AppShell({ app, width, user, actions, nav, demoBanner = true, linkComponent: L = PlainLink, children }: AppShellProps) {
+export function AppShell({ app, width, user, actions, nav, demoBanner = true, subheader, linkComponent: L = PlainLink, children }: AppShellProps) {
   const w = width ?? (app === 'vault' || app === 'verify' ? 'narrow' : 'wide');
   const widthClass = w === 'narrow' ? 'mt-width-narrow' : 'mt-width-wide';
   return (
@@ -49,8 +51,7 @@ export function AppShell({ app, width, user, actions, nav, demoBanner = true, li
       <header className="mt-header">
         <div className={`mt-header-inner ${widthClass}`}>
           <L href="/" className="mt-brand">
-            <img src={logoUrl} alt="" />
-            <span>MediTrust</span>
+            <img src={logoUrl} alt="MediTrust" />
           </L>
           <span className="mt-app-chip">{APP_NAMES[app]}</span>
           <span className="mt-header-spacer" />
@@ -69,6 +70,7 @@ export function AppShell({ app, width, user, actions, nav, demoBanner = true, li
           </div>
         </nav>
       )}
+      {subheader}
       <main className={`mt-main ${widthClass}`}>{children}</main>
       <footer className="mt-footer">
         <div className={`mt-footer-inner ${widthClass}`}>

@@ -1,13 +1,13 @@
 /*
  * MediTrust design tokens — the ONLY place colours, fonts, spacing and radii are defined.
  * Apps never hard-code a colour: use these variables or the components in this package.
- * Owner: P5 (brand) with P1 review. Changing a token changes all five apps at once.
+ * Brand colours come from the MediTrust logo (assets/meditrust-logo.png). Changing a token changes all six apps at once.
  */
 :root {
   /* brand */
-  --mt-brand: #0f6e56;          /* Sethu teal: primary actions, links, focus */
-  --mt-brand-strong: #085041;
-  --mt-brand-soft: #e1f5ee;
+  --mt-brand: #037e8e;          /* MediTrust logo teal: primary actions, links, focus */
+  --mt-brand-strong: #011945;   /* logo navy */
+  --mt-brand-soft: #e2f3f5;
   --mt-ink: #1f2a2e;            /* main text */
   --mt-ink-muted: #5a676c;      /* secondary text */
   --mt-ink-faint: #8a969b;      /* hints, placeholders */

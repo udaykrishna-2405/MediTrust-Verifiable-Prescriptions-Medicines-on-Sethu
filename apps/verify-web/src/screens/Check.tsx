@@ -4,7 +4,7 @@ import { decodeQr } from '@meditrust/shared';
 import { Card, ErrorNotice, Page, Scanner } from '@meditrust/ui';
 
 /** Scan any MediTrust QR and jump to the right check. */
-export function Home() {
+export function Check() {
   const nav = useNavigate();
   const [err, setErr] = useState<unknown>(null);
   const onScan = (t: string) => {
