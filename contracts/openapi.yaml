@@ -1452,6 +1452,14 @@ components:
             patientDid: { type: "string", minLength: 8 }
             healthId: { type: "string" }
             holderName: { type: "string" }
+        report:
+          type: "object"
+          description: "report-to-doctor: the lab report PDF the patient shared, for the doctor to open"
+          required: ["ref", "sha256", "key"]
+          properties:
+            ref: { type: "string" }
+            sha256: { $ref: "#/components/schemas/Hex64" }
+            key: { type: "string", description: "base64url AES-256-GCM key" }
         errorCode: { type: "string" }
     PresentationRequest:
       type: "object"

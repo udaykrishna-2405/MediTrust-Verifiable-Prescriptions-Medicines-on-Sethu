@@ -286,6 +286,16 @@ test('full MediTrust journey with attacks', async (t) => {
     assert.equal(toDoc.status, 'verified');
     assert.equal(toDoc.result?.disclosed.result_summary, 'Hb 12.8 g/dL — normal');
     assert.equal(toDoc.result?.disclosed.total_amount, undefined);
+    assert.equal(toDoc.result?.report, undefined); // patient did not share the file
+    assert.equal(await code(drA.api.getFile({ ref: again.report!.ref })), 'FILE_NOT_FOUND');
+    const withPdf = await share(drA, asha, { purpose: 'report-to-doctor', patientDid: asha.did }, ['result_summary', 'tests', 'patient_name', 'report_ref', 'report_sha256'], rep.credentialId);
+    const k = withPdf.result!.report!;
+    const df = await drA.api.getFile({ ref: k.ref });
+    const fb = Buffer.from(df.ciphertextBase64, 'base64');
+    assert.equal(createHash('sha256').update(fb).digest('hex'), k.sha256);
+    const dd = createDecipheriv('aes-256-gcm', Buffer.from(k.key, 'base64url'), fb.subarray(0, 12));
+    dd.setAuthTag(fb.subarray(fb.length - 16));
+    assert.equal(Buffer.concat([dd.update(fb.subarray(12, fb.length - 16)), dd.final()]).toString(), pdf.toString());
     const issued = await lab.api.listIssuedRecords();
     assert.equal(issued[0].recordType, 'test_report');
   });

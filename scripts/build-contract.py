@@ -151,6 +151,7 @@ comp("VerificationResult", O({"pass": B, "checks": A(R("Check")), "disclosed": A
                  "doctorAuthorisationValid": B, "doctorLicenceStatus": R("LicenceStatus"),
                  "prescriberReviewRequired": dict(B, description="Doctor licence inactive since issue: H1/X blocked, others need pharmacist review")}),
     "identity?": O({"patientDid": DID, "healthId": S(), "holderName": S()}),
+    "report?": O({"ref": S(), "sha256": R("Hex64"), "key": S(description="base64url AES-256-GCM key")}, desc="report-to-doctor: the lab report PDF the patient shared, for the doctor to open"),
     "errorCode?": S()}))
 comp("PresentationRequest", O({"requestId": UUID, "purpose": R("Purpose"), "audience": dict(DID, description="Verifier DID used as presentation audience"),
     "nonce": S(), "requestedClaims": A(S()), "acceptedSchemas": A(S()),

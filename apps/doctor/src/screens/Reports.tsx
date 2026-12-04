@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { decodeQr, type PatPayload, type PresentationRequest, type RecPayload, type RecordVerifyResult } from '@meditrust/shared';
-import { AskPatient, Button, Card, ErrorNotice, KeyValue, Page, RecordVerifyView, Scanner, VerificationView } from '@meditrust/ui';
+import { AskPatient, Button, ResultBanner, Row, decryptReport, Card, ErrorNotice, KeyValue, Page, RecordVerifyView, Scanner, VerificationView } from '@meditrust/ui';
 import { api } from '../api';
 
 /** Ask a patient to share a lab report or receipt (purpose report-to-doctor). */
@@ -9,7 +9,18 @@ export function Reports() {
   const [res, setRes] = useState<PresentationRequest | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [paper, setPaper] = useState<RecordVerifyResult | null>(null);
-  const reset = () => { setDid(''); setRes(null); setError(null); setPaper(null); };
+  const [pdf, setPdf] = useState<string | null>(null);
+  const [opening, setOpening] = useState(false);
+  const reset = () => { setDid(''); setRes(null); setError(null); setPaper(null); setPdf(null); };
+  const openPdf = async () => {
+    const rep = res?.result?.report;
+    if (!rep) return;
+    setOpening(true); setError(null);
+    try {
+      const f = await api.getFile({ ref: rep.ref });
+      setPdf(URL.createObjectURL(await decryptReport(f.ciphertextBase64, rep.key, rep.sha256)));
+    } catch (e) { setError(e); } finally { setOpening(false); }
+  };
   const onScan = async (t: string) => {
     setError(null);
     try {
@@ -33,6 +44,16 @@ export function Reports() {
               <KeyValue items={Object.entries(res.result.disclosed)
                 .filter(([k]) => !['record_id', 'report_ref', 'report_sha256'].includes(k))
                 .map(([k, v]) => ({ label: k.replace(/_/g, ' '), value: Array.isArray(v) ? v.join(', ') : String(v) }))} />
+            </Card>
+          )}
+          {res.result?.pass && res.result.report && (
+            <Card title="Report file">
+              <Row>
+                <Button loading={opening} onClick={() => void openPdf()}>Decrypt and open PDF</Button>
+                {pdf && <a className="mt-btn mt-btn-secondary" href={pdf} download={`lab-report-${res.result.credentialId.slice(-6)}.pdf`}>Download</a>}
+                {pdf && <a className="mt-btn mt-btn-secondary" href={pdf} target="_blank" rel="noreferrer">Open in new tab</a>}
+              </Row>
+              {pdf && <><ResultBanner status="verified" title="File matches the lab’s signature" detail="The PDF’s fingerprint matches the one the lab signed on Sethu." /><iframe title="Lab report" src={pdf} style={{ width: '100%', height: 560, border: 0 }} /></>}
             </Card>
           )}
           <Button variant="secondary" onClick={reset}>Another patient</Button>

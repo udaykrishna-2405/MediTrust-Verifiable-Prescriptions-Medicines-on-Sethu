@@ -5,6 +5,7 @@ import { one, q } from '../db';
 import { requireAuth } from '../auth';
 import { ah, fail } from '../util/http';
 import { b64u, encrypt, sha256Hex } from '../util/crypto';
+import { resultOf, type RequestRow } from './presentations';
 
 /** Encrypts with `key` (random if not given) and stores. Returns ref, sha256 of ciphertext, key. */
 export async function storeFile(ownerDid: string, mediaType: string, data: Buffer, key = randomBytes(32)) {
@@ -22,6 +23,10 @@ filesRouter.get('/api/files/:ref', requireAuth(), ah(async (req, res) => {
   // Only the patient the file belongs to, or the organisation whose record points at it.
   const me = req.account!;
   const issuer = await one('SELECT 1 FROM records WHERE report_ref = $1 AND issuer_did = $2', [f!.ref, me.did]);
-  if (f!.owner_did !== me.did && !issuer) fail(404, 'FILE_NOT_FOUND');
+  // ...or a doctor the patient shared that lab report with (a verified report-to-doctor request).
+  const shared = f!.owner_did === me.did || issuer ? true
+    : (await q<RequestRow>(`SELECT * FROM presentation_requests WHERE verifier_account = $1 AND purpose = 'report-to-doctor' AND status = 'verified' ORDER BY created_at DESC LIMIT 100`, [me.id]))
+      .some((r) => resultOf(r)?.report?.ref === f!.ref);
+  if (!shared) fail(404, 'FILE_NOT_FOUND');
   res.json({ ref: f!.ref, sha256: f!.sha256, mediaType: f!.media_type, ciphertextBase64: f!.ciphertext.toString('base64') });
 }));

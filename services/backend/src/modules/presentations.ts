@@ -14,7 +14,7 @@ import { one, q } from '../db';
 import { requireAuth, displayName, type Account } from '../auth';
 import { sethu, decodeCredential } from '../sethu';
 import { ah, fail, parse } from '../util/http';
-import { approvalSeal, decryptJson, encryptJson, randomToken, sha256Hex } from '../util/crypto';
+import { approvalSeal, decryptJson, encryptJson, randomToken, sha256Hex, decrypt } from '../util/crypto';
 import { licenceCheck, licenceOf, nameOfDid } from './common';
 
 const LICENCE_TYPE_FOR_ROLE: Record<string, 'doctor' | 'lab' | 'pharmacy' | 'manufacturer' | undefined> = {
@@ -149,6 +149,13 @@ presentationsRouter.post('/api/presentation-requests/:requestId/respond', requir
   const vLic = vType ? await licenceOf(verifier.did, vType) : undefined;
   const checks: Check[] = [];
   const fin = async (pass: boolean, result: Omit<VerificationResult, 'pass' | 'checks'>, errorCode?: string) => {
+    // A verified lab report shared with a doctor: hand over the file key so the doctor can open the PDF.
+    if (pass && r.purpose === 'report-to-doctor' && result.disclosed.report_ref) {
+      const rec = await one<{ report_ref: string | null; report_key_enc: Buffer | null }>('SELECT report_ref, report_key_enc FROM records WHERE credential_id = $1', [b.credentialId]);
+      if (rec?.report_ref === result.disclosed.report_ref && rec.report_key_enc && result.disclosed.report_sha256) {
+        result = { ...result, report: { ref: rec.report_ref, sha256: String(result.disclosed.report_sha256), key: decrypt(rec.report_key_enc).toString('utf8') } };
+      }
+    }
     const full: VerificationResult = { pass, checks, ...result, ...(errorCode ? { errorCode } : {}) };
     await q('UPDATE presentation_requests SET status = $2, result_enc = $3 WHERE id = $1', [r.id, pass ? 'verified' : 'failed', encryptJson(full)]);
     res.json({ status: pass ? 'verified' : 'failed', ...(errorCode ? { errorCode } : {}) });
