@@ -146,6 +146,7 @@ meditrust/
 | [11 Revocation](docs/11-revocation.md) | Revoke / suspend / reinstate: who, when, reasons |
 | [12 UI design system](docs/12-ui-design-system.md) | One look for all six apps |
 | [13 Integration](docs/13-integration.md) | How separately built modules fit together |
+| [14 Supabase](docs/14-supabase.md) | Using Supabase as the hosted Postgres |
 | [Open questions](docs/open-questions.md) · [Decisions](docs/decisions/) | What is still open, and why we chose what we chose |
 
 ## Module ownership

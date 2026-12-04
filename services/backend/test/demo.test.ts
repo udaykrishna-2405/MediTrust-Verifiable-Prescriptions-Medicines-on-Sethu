@@ -5,6 +5,8 @@
  */
 process.env.DATABASE_URL = process.env.DATABASE_URL_TEST ?? 'postgres://meditrust:meditrust@localhost:5432/meditrust_test';
 process.env.SETHU_MOCK = 'true';
+// The test wipes its database: never let it touch a hosted one (Supabase holds the real demo data).
+if (/supabase\.(co|com)/.test(process.env.DATABASE_URL)) throw new Error('DATABASE_URL_TEST points at Supabase — use a local or throwaway Postgres for tests');
 
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';

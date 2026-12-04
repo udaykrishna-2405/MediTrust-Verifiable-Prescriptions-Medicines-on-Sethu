@@ -11,6 +11,10 @@ for (const f of [resolve(process.cwd(), '.env'), resolve(process.cwd(), '../../.
 const Env = z.object({
   PORT: z.coerce.number().default(4000),
   DATABASE_URL: z.string().default('postgres://meditrust:meditrust@localhost:5432/meditrust'),
+  /** off | require (encrypted, server cert not checked) | verify (checked against DATABASE_CA_CERT). Default: require for Supabase hosts, off otherwise. */
+  DATABASE_SSL: z.enum(['off', 'require', 'verify']).optional(),
+  /** Path to the server CA certificate (Supabase: Project Settings → Database → SSL certificate). */
+  DATABASE_CA_CERT: z.string().optional(),
   /** 32+ random characters. Encrypts drafts, presentation results, files and patient names at rest. */
   SERVER_SECRET: z.string().min(16).default('dev-only-change-me-0123456789abcdef'),
   EMAIL_PEPPER: z.string().min(8).default('dev-only-pepper'),
