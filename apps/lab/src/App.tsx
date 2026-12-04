@@ -11,6 +11,7 @@ export function App() {
   const { pathname } = useLocation();
   return (
     <SessionGate api={api} session={session} roles={['lab']} title="Lab sign-in" audience="For licensed diagnostic labs."
+      accounts={[{ label: 'Apex Diagnostics', email: 'desk@apexdiag.demo' }]}
       frame={(content, user, signOut) => (
         <AppShell app="lab" linkComponent={Link} nav={user ? NAV.map((n) => ({ ...n, active: n.href === pathname })) : undefined}
           user={user ? (user.orgName ?? user.displayName) : undefined} actions={user ? <Button size="sm" variant="ghost" onClick={signOut}>Sign out</Button> : undefined}>

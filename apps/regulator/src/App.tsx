@@ -34,6 +34,7 @@ export function App() {
   return (
     <SessionGate api={api} session={session} roles={['regulator', 'manufacturer']} title="Regulator and manufacturer sign-in"
       audience="The regulator licenses doctors, labs, pharmacies and manufacturers. Manufacturers create, ship and recall batches."
+      accounts={[{ label: 'Regulator', email: 'regulator@demo.meditrust' }, { label: 'PharmaCo', email: 'qa@pharmaco.demo' }]}
       frame={(content, user, signOut) => (
         <AppShell app="regulator" linkComponent={Link}
           nav={user && (user.role === 'regulator' || user.role === 'manufacturer') ? NAV[user.role].map((n) => ({ ...n, active: n.href === pathname })) : undefined}

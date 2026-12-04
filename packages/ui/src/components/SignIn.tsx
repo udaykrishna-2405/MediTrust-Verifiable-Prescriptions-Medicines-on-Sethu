@@ -18,9 +18,12 @@ export interface SignInProps {
   allowSignUp?: boolean;
   /** Text under the title, e.g. "For pharmacists". */
   audience?: string;
+  /** Accounts offered as one-tap fill on the sign-in screen. */
+  accounts?: { label: string; email: string }[];
+  accountPassword?: string;
 }
 
-export function SignIn({ api, onSignedIn, allowSignUp, audience }: SignInProps) {
+export function SignIn({ api, onSignedIn, allowSignUp, audience, accounts, accountPassword }: SignInProps) {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -80,6 +83,16 @@ export function SignIn({ api, onSignedIn, allowSignUp, audience }: SignInProps) 
           <Button variant="ghost" block onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setError(null); setFieldError({}); }}>
             {mode === 'login' ? 'New here? Create an account' : 'I already have an account'}
           </Button>
+        )}
+        {accounts && accounts.length > 0 && mode === 'login' && (
+          <div className="mt-stack">
+            <p className="mt-hint">Accounts (password {accountPassword}):</p>
+            <div className="mt-row">
+              {accounts.map((d) => (
+                <Button key={d.email} size="sm" variant="secondary" onClick={() => { setEmail(d.email); if (accountPassword) setPassword(accountPassword); }}>{d.label}</Button>
+              ))}
+            </div>
+          </div>
         )}
       </form>
     </Card>

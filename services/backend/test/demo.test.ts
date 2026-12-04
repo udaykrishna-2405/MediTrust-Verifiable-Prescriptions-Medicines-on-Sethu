@@ -172,6 +172,14 @@ test('full MediTrust journey with attacks', async (t) => {
     assert.equal(s?.invoice?.totalAmount, '189.00');
     const held = await pharmX.api.listHeldCredentials();
     assert.ok(held.some((c) => c.schemaId === 'sudophish-record-v1' && c.claims.record_type === 'invoice'));
+    // the maker withdraws a second, mistaken invoice: the pharmacy's stock shows it at once, with the reason
+    await maker.api.createBatch({ batchNo: 'INV2', brand: 'Calpol', generic: 'Paracetamol', strength: '500 mg', formulationVersion: 'v1', mfgLicenceNo: 'TN/25/1234', mfgDate: '2026-11-01', expiryDate: '2028-10-31', packCount: 2 });
+    const d2 = await maker.api.dispatchBatch({ batchNo: 'INV2' }, { pharmacyDid: pharmX.did, quantity: 1, unitPrice: '18.00' });
+    await maker.api.revokeCredential({ credentialId: d2.invoiceCredentialId }, { reasonCode: 'issued_in_error', reasonText: 'Duplicate invoice, re-issued' });
+    const inv = (await pharmX.api.listStock()).find((x) => x.invoice?.credentialId === d2.invoiceCredentialId)?.invoice;
+    assert.equal(inv?.status, 'revoked');
+    assert.equal(inv?.reason, 'Duplicate invoice, re-issued');
+    assert.equal((await pharmX.api.listStock()).find((x) => x.invoice?.credentialId === d.invoiceCredentialId)?.invoice?.status, 'active');
     const hist = await pharmX.api.getBatchHistory({ batchNo: 'TST1' });
     assert.deepEqual(hist.map((h) => h.event), ['created', 'transferred']);
   });

@@ -192,7 +192,7 @@ comp("BatchHistoryEvent", O({"event": E("created", "transferred", "on_hold", "re
 comp("StockItem", O({"batchNo": S(), "brand": S(), "generic": S(), "credentialId": S(), "receivedQuantity": I(),
     "status": R("BatchStatus"), "expiryDate": R("IsoDate"), "receivedAt": DT,
     "maker": O({"did": DID, "name": S(), "licenceStatus": R("LicenceStatus")}),
-    "invoice?": O({"credentialId": S(), "totalAmount": R("Money"), "status": R("CredentialStatusValue")})}),
+    "invoice?": O({"credentialId": S(), "totalAmount": R("Money"), "status": R("CredentialStatusValue"), "changedAt?": DT, "reason?": dict(S(), description="Why the maker withdrew or held the invoice")})}),
     "Received stock. The maker's licence is re-checked live on every read (triangle: pharmacy verifies manufacturer).")
 comp("PackVerify", O({"qr": S(description="mt:pack: string or verify-web /p/ URL"), "context": E("public", "dispense"), "geo?": R("Geo")}))
 comp("PackVerifyResult", O({"result": E("genuine", "recalled", "on_hold", "expired", "already_dispensed", "suspected_clone", "invalid"),

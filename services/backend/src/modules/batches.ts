@@ -153,11 +153,13 @@ batchesRouter.get('/api/stock', requireAuth('pharmacist'), ah(async (req, res) =
     // Triangle: pharmacy verifies the manufacturer's licence (live, on every read).
     const maker = await licenceCheck(r.manufacturer_did, 'manufacturer');
     const inv = await sethu.getCredentialStatus(r.invoice_credential_id).catch(() => ({ status: 'active' as const }));
+    const change = inv.status === 'active' ? undefined
+      : await one<{ at: string; reason_text: string | null; reason_code: string }>('SELECT at, reason_text, reason_code FROM status_changes WHERE credential_id = $1 ORDER BY at DESC LIMIT 1', [r.invoice_credential_id]);
     out.push({
       batchNo: r.batch_no, brand: r.brand, generic: r.generic, credentialId: r.credential_id, receivedQuantity: r.quantity, status: r.status,
       expiryDate: r.expiry_date, receivedAt: new Date(r.dispatched_at).toISOString(),
       maker: { did: r.manufacturer_did, name: r.manufacturer_name, licenceStatus: maker.status },
-      invoice: { credentialId: r.invoice_credential_id, totalAmount: r.total_amount, status: inv.status },
+      invoice: { credentialId: r.invoice_credential_id, totalAmount: r.total_amount, status: inv.status, ...(change ? { changedAt: new Date(change.at).toISOString(), reason: change.reason_text || change.reason_code.replace(/_/g, ' ') } : {}) },
     });
   }
   res.json(out);

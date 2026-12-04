@@ -13,6 +13,7 @@ export function App() {
   const { pathname } = useLocation();
   return (
     <SessionGate api={api} session={session} roles={['doctor']} title="Doctor sign-in" audience="For licensed doctors. Every order is signed from your own DID."
+      accounts={[{ label: 'Dr. A (licensed)', email: 'dr.a@demo.meditrust' }, { label: 'Dr. B', email: 'dr.b@demo.meditrust' }]}
       frame={(content, user, signOut) => (
         <AppShell app="doctor" linkComponent={Link} nav={user ? NAV.map((n) => ({ ...n, active: n.href === pathname })) : undefined}
           user={user?.displayName} actions={user ? <Button size="sm" variant="ghost" onClick={signOut}>Sign out</Button> : undefined}>

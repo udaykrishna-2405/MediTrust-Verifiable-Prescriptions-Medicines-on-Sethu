@@ -27,12 +27,13 @@ export interface SessionGateProps {
   title: string;
   audience?: string;
   allowSignUp?: boolean;
+  accounts?: { label: string; email: string }[];
   /** Wraps every state (sign-in and app) — use it for AppShell so the header is always there. */
   frame?: (content: ReactNode, user: User | null, signOut: () => void) => ReactNode;
   children: ReactNode;
 }
 
-export function SessionGate({ api, session, roles, title, audience, allowSignUp, frame = (c) => c, children }: SessionGateProps) {
+export function SessionGate({ api, session, roles, title, audience, allowSignUp, accounts, frame = (c) => c, children }: SessionGateProps) {
   const [user, setUser] = useState<User | null>(null);
   const [checking, setChecking] = useState(!!session.get());
 
@@ -47,7 +48,7 @@ export function SessionGate({ api, session, roles, title, audience, allowSignUp,
   if (!user) {
     return frame(
       <Page title={title} subtitle={audience}>
-        <SignIn api={api} allowSignUp={allowSignUp}
+        <SignIn api={api} allowSignUp={allowSignUp} accounts={accounts} accountPassword="Demo@12345"
           onSignedIn={(r) => { session.set(r.token!); setUser(r.user); }} />
       </Page>, null, signOut,
     );
