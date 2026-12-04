@@ -9,28 +9,28 @@ uses `Authorization: Bearer <SETHU_API_KEY>` against `SETHU_API_BASE` from the T
 > Use fictional test data only. Everything works without this on `SETHU_MOCK=true`.
 
 ## 1. Access
-- [ ] Team API key received (`sk_sethu_…`); stored only in the backend `.env`
-- [ ] `GET /health` and `GET /v1/schemas/approved` work (smoke test)
+- [x] Team API key received (`sk_sethu_…`); stored only in the backend `.env` (2026-12-04)
+- [x] `GET /health` and `GET /v1/schemas/approved` work (smoke test) (2026-12-04)
 
 ## 2. DIDs — `POST /v1/dids {subject_type, label, role}` (5 issuers + 2 holders)
-- [ ] `Health_Regulator_TN` — `Organization`, issuer — T0 health IDs and T1 licences (**demo regulator**) → `DID_REGULATOR`
-- [ ] `Dr_A` — `Human`, issuer — T2 orders → `DID_DR_A`
-- [ ] `Apex_Diagnostics` — `Organization`, issuer — T3 test reports → `DID_LAB`
-- [ ] `Pharmacy_X` — `Organization`, issuer — T3 receipts, holds T4 and invoices → `DID_PHARMACY_X`
-- [ ] `PharmaCo` — `Organization`, issuer — T4 batches, T3 invoices, asset owner → `DID_PHARMACO`
-- [ ] `Dr_B` — `Human`, holder only (suspension demo) → `DID_DR_B`
-- [ ] `Pharmacy_Y` — `Organization`, holder only, never licensed ("not licensed" demo) → `DID_PHARMACY_Y`
+- [x] `Health_Regulator_TN` — `Organization`, issuer — T0 health IDs and T1 licences (**demo regulator**) → `DID_REGULATOR` (2026-12-04)
+- [x] `Dr_A` — `Human`, issuer — T2 orders → `DID_DR_A` (2026-12-04)
+- [x] `Apex_Diagnostics` — `Organization`, issuer — T3 test reports → `DID_LAB` (2026-12-04)
+- [x] `Pharmacy_X` — `Organization`, issuer — T3 receipts, holds T4 and invoices → `DID_PHARMACY_X` (2026-12-04)
+- [x] `PharmaCo` — `Organization`, issuer — T4 batches, T3 invoices, asset owner → `DID_PHARMACO` (2026-12-04)
+- [x] `Dr_B` — `Human`, holder only (suspension demo) → `DID_DR_B` (2026-12-04)
+- [x] `Pharmacy_Y` — `Organization`, holder only, never licensed ("not licensed" demo) → `DID_PHARMACY_Y` (2026-12-04)
 - (Patient DIDs are created by the backend at sign-up and by the seed: budget 2 + live sign-ups.)
 
 ## 3. Schemas — `POST /v1/schemas`
 For each file in `schemas/`: `schema_id`, `name`, `version`, `credential_type`, `author_did`,
 `json_schema` (whole file), `disclosable` (from `schemas/registry.json`).
-- [ ] `sudophish-healthid-v1` (author `DID_REGULATOR`) — SD-JWT
-- [ ] `sudophish-licence-v1` (author `DID_REGULATOR`) — SD-JWT
-- [ ] `sudophish-order-v1` (author `DID_DR_A`) — SD-JWT
-- [ ] `sudophish-record-v1` (author `DID_LAB`) — SD-JWT
-- [ ] `sudophish-batch-v1` (author `DID_PHARMACO`) — VC-JWT (empty `disclosable`)
-- [ ] An organiser approves all five; `GET /v1/schemas/{id}` shows `active`
+- [x] `sudophish-healthid-v1` (author `DID_REGULATOR`) — SD-JWT (2026-12-04)
+- [x] `sudophish-licence-v1` (author `DID_REGULATOR`) — SD-JWT (2026-12-04)
+- [x] `sudophish-order-v1` (author `DID_DR_A`) — SD-JWT (2026-12-04)
+- [x] `sudophish-record-v1` (author `DID_LAB`) — SD-JWT (2026-12-04)
+- [x] `sudophish-batch-v1` (author `DID_PHARMACO`) — VC-JWT (empty `disclosable`) (2026-12-04)
+- [ ] An organiser approves all five (registered 2026-12-04, status pending); `GET /v1/schemas/{id}` shows `active`
 
 ## 4. Issuer approval — `POST /v1/issuers {issuer_did, schema_id}`
 - [ ] `DID_REGULATOR` for `sudophish-healthid-v1` and `sudophish-licence-v1`
