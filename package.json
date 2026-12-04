@@ -16,7 +16,7 @@
     "gen:client": "node scripts/gen-client.mjs",
     "check:client": "node scripts/gen-client.mjs --check",
     "build:apps": "npm run build --workspace=apps --if-present",
-    "dev:all": "npm run dev --workspaces --if-present",
+    "dev:all": "node scripts/dev-all.mjs",
     "build:contract": "python3 scripts/build-contract.py && npm run gen:client",
     "check:contract": "python3 scripts/build-contract.py && npm run gen:client && git diff --exit-code -- contracts/openapi.yaml packages/shared/src/api.ts packages/shared/src/client.gen.ts"
   },

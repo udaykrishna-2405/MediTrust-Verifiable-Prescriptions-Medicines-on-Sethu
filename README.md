@@ -167,8 +167,7 @@ cp .env.example .env                 # defaults work locally; Sethu key only for
 docker compose up -d                 # Postgres with meditrust + meditrust_test (or set DATABASE_URL)
 npm install
 npm run seed -w @meditrust/backend   # demo regulator, doctors, lab, pharmacies, PharmaCo, patients, batches
-npm run dev -w @meditrust/backend    # API on :4000 (mock Sethu by default)
-npm run dev -w @meditrust/doctor     # or lab, vault, pharmacy, regulator, verify-web
+npm run dev:all                      # backend :4000 + all six apps (mock Sethu by default)
 ```
 
 Demo logins (password `Demo@12345`, or tap the demo buttons on each sign-in screen):
