@@ -1,5 +1,5 @@
 // The ONLY way this app talks to the backend. Same file in every app — do not fork it.
-import { createApiClient } from '@meditrust/shared';
+import { createApiClient, followPageHost } from '@meditrust/shared';
 
 const TOKEN_KEY = 'meditrust.token';
 
@@ -10,7 +10,7 @@ export const session = {
 };
 
 export const api = createApiClient({
-  baseUrl: import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:4000',
+  baseUrl: followPageHost(import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:4000'),
   getToken: session.get,
   onUnauthorized: session.clear,
 });

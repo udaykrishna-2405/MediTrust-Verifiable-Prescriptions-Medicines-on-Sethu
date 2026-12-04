@@ -11,6 +11,6 @@ setInterval(() => {
   q(`UPDATE presentation_requests SET result_enc = NULL WHERE result_enc IS NOT NULL AND created_at < now() - interval '24 hours'`).catch(() => undefined);
 }, 60_000).unref();
 
-createApp().listen(config.PORT, () => {
-  console.log(`MediTrust backend on http://localhost:${config.PORT} · Sethu ${sethuMode}${sethuMode === 'mock' ? ' (no quota used)' : ''}`);
+createApp().listen(config.PORT, '0.0.0.0', () => {
+  console.log(`MediTrust backend on http://0.0.0.0:${config.PORT} · Sethu ${sethuMode}${sethuMode === 'mock' ? ' (no quota used)' : ''}`);
 });
