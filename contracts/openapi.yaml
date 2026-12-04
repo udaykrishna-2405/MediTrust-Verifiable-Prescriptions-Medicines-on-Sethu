@@ -134,7 +134,7 @@ paths:
     post:
       tags: ["auth"]
       operationId: "skipPasskey"
-      summary: "Skip passkey setup (not allowed for doctors and the regulator)"
+      summary: "Skip passkey setup for now (any role; add one later from Profile)"
       security: []
       requestBody:
         required: true
@@ -148,7 +148,38 @@ paths:
             "application/json":
               schema: { $ref: "#/components/schemas/AuthResult" }
         "401": { $ref: '#/components/responses/Error' }
-        "403": { $ref: '#/components/responses/Error' }
+
+  /api/auth/passkeys/options:
+    post:
+      tags: ["auth"]
+      operationId: "startPasskeySetup"
+      summary: "Profile — start adding a passkey on this device (signed in)"
+      responses:
+        "201":
+          description: "OK"
+          content:
+            "application/json":
+              schema: { $ref: "#/components/schemas/PasskeySetup" }
+        "401": { $ref: '#/components/responses/Error' }
+
+  /api/auth/passkeys:
+    post:
+      tags: ["auth"]
+      operationId: "addPasskey"
+      summary: "Profile — finish adding the passkey; returns the updated user"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema: { $ref: "#/components/schemas/PasskeyRegister" }
+      responses:
+        "201":
+          description: "OK"
+          content:
+            "application/json":
+              schema: { $ref: "#/components/schemas/User" }
+        "400": { $ref: '#/components/responses/Error' }
+        "401": { $ref: '#/components/responses/Error' }
 
   /api/auth/me:
     get:
@@ -1124,7 +1155,9 @@ components:
           type: "object"
           additionalProperties: true
           description: "Authentication options (verify_passkey) or registration options (register_passkey)"
-        passkeyRequired: { type: "boolean", description: "Doctors and the regulator must use a passkey; others may skip setup" }
+        passkeyRequired:
+          type: "boolean"
+          description: "True for roles that sign with the passkey (doctor, regulator). Every role may skip at sign-in and add one later from Profile; doctors need it before signing an order"
     PasskeyRegister:
       type: "object"
       required: ["pendingToken", "attestation"]
@@ -1148,6 +1181,16 @@ components:
       required: ["pendingToken"]
       properties:
         pendingToken: { type: "string" }
+    PasskeySetup:
+      description: "Start adding a passkey from Profile while signed in."
+      type: "object"
+      required: ["pendingToken", "webauthnOptions"]
+      properties:
+        pendingToken: { type: "string", description: "5-minute token for addPasskey" }
+        webauthnOptions:
+          type: "object"
+          additionalProperties: true
+          description: "Registration options for @simplewebauthn/browser"
     CreateLicence:
       description: "T1. Regulator issues a sudophish-licence-v1 credential. Doctors need qualification; labs, pharmacies and manufacturers need address and gstin."
       type: "object"

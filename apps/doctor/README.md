@@ -1,6 +1,6 @@
 # Doctor app — `apps/doctor`
 
-**Owner:** P2 (doctor + lab) · **Port:** 5101 · **Demo login:** dr.a@demo.meditrust (passkey required)
+**Owner:** P2 (doctor + lab) · **Port:** 5101 · **Demo login:** dr.a@demo.meditrust
 
 **Goal:** A licensed doctor checks the patient's health ID (T0), issues a prescription or test order from their own DID approved with their passkey (T2), and proves their licence with a permanent Doctor Identity QR (T1).
 
@@ -25,5 +25,6 @@ Built from `@meditrust/ui` ([docs/12](../../docs/12-ui-design-system.md)); calls
 | `/history` | History | My orders with fill status; cancel with a reason (revokes on Sethu). | `listMyOrders`, `cancelOrder` |
 | `/reports` | Patient reports | Ask a patient to share a lab report or receipt (`report-to-doctor`) and see it verified. | `createPresentationRequest`, `getPresentationRequest` |
 | `/identity` | My Doctor QR | Permanent Doctor Identity QR, the public profile behind it, and pending "Confirm in person" checks to approve with the passkey (also shown on Home). | `getDoctorProfile`, `listPendingDoctorChecks`, `respondDoctorCheck` |
+| `/profile` | Profile | Name, role, DID, passkey status; set up or add a passkey. | `getMe`, `startPasskeySetup`, `addPasskey` |
 
 The contract is `contracts/openapi.yaml` (v1.0.0). Never call Sethu from an app: the backend holds the key.

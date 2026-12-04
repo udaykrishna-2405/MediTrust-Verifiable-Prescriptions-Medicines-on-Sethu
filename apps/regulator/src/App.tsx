@@ -1,5 +1,5 @@
 import { Route, Routes, useLocation } from 'react-router-dom';
-import { AppShell, Button, SessionGate, useSession } from '@meditrust/ui';
+import { AppShell, Button, SessionGate, useSession, ProfilePage } from '@meditrust/ui';
 import { api, session } from './api';
 import { Link } from './Link';
 import { NAV } from './screens';
@@ -15,14 +15,16 @@ function RoleRoutes() {
     <Routes>
       <Route path="/" element={<Licences />} />
       <Route path="/alerts" element={<Alerts />} />
-      <Route path="*" element={<Licences />} />
+      <Route path="/profile" element={<ProfilePage api={api} />} />
+        <Route path="*" element={<Licences />} />
     </Routes>
   ) : (
     <Routes>
       <Route path="/" element={<Batches />} />
       <Route path="/recalls" element={<Recalls />} />
       <Route path="/invoices" element={<Issued />} />
-      <Route path="*" element={<Batches />} />
+      <Route path="/profile" element={<ProfilePage api={api} />} />
+        <Route path="*" element={<Batches />} />
     </Routes>
   );
 }

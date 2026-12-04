@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS accounts (
   display_name_enc bytea,                        -- patients only (encrypted)
   did              text NOT NULL,                -- doctor/patient: own DID; others: organisation DID
   org_name         text,
-  passkey_required boolean NOT NULL DEFAULT false,  -- doctors and the regulator
+  passkey_required boolean NOT NULL DEFAULT false,  -- signing roles (doctor, regulator); skip still allowed at sign-in
   created_at       timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS accounts_did ON accounts (did);
@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS webauthn_credentials (
 CREATE TABLE IF NOT EXISTS pending_logins (
   token_hash  char(64) PRIMARY KEY,
   account_id  uuid NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
-  next_step   text NOT NULL,                  -- verify_passkey | register_passkey
+  next_step   text NOT NULL,                  -- verify_passkey | register_passkey | add_passkey
   challenge   text NOT NULL,
   expires_at  timestamptz NOT NULL DEFAULT now() + interval '5 minutes'
 );

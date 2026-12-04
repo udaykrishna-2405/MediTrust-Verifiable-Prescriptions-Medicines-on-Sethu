@@ -23,9 +23,15 @@ export function createApiClient(opts: ClientOptions) {
     /** POST /api/auth/passkey/register — Step 2 (first time) — set up a passkey on this device */
     registerPasskey: (body: z.input<typeof S.PasskeyRegisterSchema>) =>
       request(opts, { method: 'POST', path: '/api/auth/passkey/register', auth: false, body, bodySchema: S.PasskeyRegisterSchema, responseSchema: S.AuthResultSchema }),
-    /** POST /api/auth/passkey/skip — Skip passkey setup (not allowed for doctors and the regulator) */
+    /** POST /api/auth/passkey/skip — Skip passkey setup for now (any role; add one later from Profile) */
     skipPasskey: (body: z.input<typeof S.PasskeySkipSchema>) =>
       request(opts, { method: 'POST', path: '/api/auth/passkey/skip', auth: false, body, bodySchema: S.PasskeySkipSchema, responseSchema: S.AuthResultSchema }),
+    /** POST /api/auth/passkeys/options — Profile — start adding a passkey on this device (signed in) */
+    startPasskeySetup: () =>
+      request(opts, { method: 'POST', path: '/api/auth/passkeys/options', auth: true, responseSchema: S.PasskeySetupSchema }),
+    /** POST /api/auth/passkeys — Profile — finish adding the passkey; returns the updated user */
+    addPasskey: (body: z.input<typeof S.PasskeyRegisterSchema>) =>
+      request(opts, { method: 'POST', path: '/api/auth/passkeys', auth: true, body, bodySchema: S.PasskeyRegisterSchema, responseSchema: S.UserSchema }),
     /** GET /api/auth/me — Current user */
     getMe: () =>
       request(opts, { method: 'GET', path: '/api/auth/me', auth: true, responseSchema: S.UserSchema }),

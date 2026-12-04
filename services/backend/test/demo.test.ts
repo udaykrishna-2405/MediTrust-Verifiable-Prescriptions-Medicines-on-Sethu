@@ -33,10 +33,12 @@ after(async () => { await close?.(); });
 
 interface Actor { api: ApiClient; did: string; passkey: SoftPasskey; token: string }
 
-async function signIn(email: string, mode: 'register' | 'skip' = 'register', origin = 'http://localhost:5101'): Promise<Actor> {
+let drBPasskey: SoftPasskey | undefined;
+
+async function signIn(email: string, mode: 'register' | 'skip' = 'register', origin = 'http://localhost:5101', existing?: SoftPasskey): Promise<Actor> {
   let token = '';
   const api = createApiClient({ baseUrl: base, getToken: () => token });
-  const passkey = new SoftPasskey(origin);
+  const passkey = existing ?? new SoftPasskey(origin);
   const r = await api.login({ email, password: fixtures.pw });
   let done;
   if (r.next === 'register_passkey') {
@@ -75,11 +77,26 @@ test('full MediTrust journey with attacks', async (t) => {
   const lab = await signIn('desk@apexdiag.demo', 'skip', 'http://localhost:5106');
   const maker = await signIn('qa@pharmaco.demo', 'skip', 'http://localhost:5104');
 
-  await t.test('doctors and the regulator cannot skip the passkey', async () => {
-    const api = createApiClient({ baseUrl: base });
+  await t.test('every role may skip the passkey; a doctor must add one (from Profile) before signing', async () => {
+    let token = '';
+    const api = createApiClient({ baseUrl: base, getToken: () => token });
     const r = await api.login({ email: 'dr.b@demo.meditrust', password: fixtures.pw });
+    assert.equal(r.next, 'register_passkey');
     assert.equal(r.passkeyRequired, true);
-    assert.equal(await code(api.skipPasskey({ pendingToken: r.pendingToken! })), 'PASSKEY_SETUP_REQUIRED');
+    const s1 = await api.skipPasskey({ pendingToken: r.pendingToken! });
+    assert.equal(s1.next, 'done'); token = s1.token!;
+    assert.equal(s1.user.hasPasskey, false);
+    const regSkip = await api.login({ email: 'regulator@demo.meditrust', password: fixtures.pw });
+    assert.equal(regSkip.next, 'verify_passkey'); // already has one from sign-in above, so no skip offered
+    // ordering without a passkey is refused before anything is drafted
+    assert.equal(await code(api.createOrderDraft({ patientDid: asha.did, identityRequestId: '00000000-0000-4000-8000-000000000000', orderType: 'test', patient: { name: 'x', ageBand: '18-59' }, test: { tests: ['CBC'] } })), 'PASSKEY_SETUP_REQUIRED');
+    // Profile: add a passkey while signed in
+    const pk = new SoftPasskey('http://localhost:5101');
+    const setup = await api.startPasskeySetup();
+    const me = await api.addPasskey({ pendingToken: setup.pendingToken, attestation: pk.register(setup.webauthnOptions as { challenge: string }) });
+    assert.equal(me.hasPasskey, true);
+    assert.equal(await code(api.addPasskey({ pendingToken: setup.pendingToken, attestation: pk.register(setup.webauthnOptions as { challenge: string }) })), 'PENDING_SESSION_EXPIRED');
+    drBPasskey = pk;
     assert.equal(await code(api.login({ email: 'dr.b@demo.meditrust', password: 'wrong-password' })), 'LOGIN_FAILED');
   });
 
@@ -238,7 +255,7 @@ test('full MediTrust journey with attacks', async (t) => {
   });
 
   await t.test('T1: suspend Dr B → cannot order; reinstate; only the issuer may act', async () => {
-    const drB = await signIn('dr.b@demo.meditrust');
+    const drB = await signIn('dr.b@demo.meditrust', 'register', 'http://localhost:5101', drBPasskey);
     const lic = (await reg.api.listLicences()).find((l) => l.holderDid === drB.did)!;
     assert.equal(await code(maker.api.suspendCredential({ credentialId: lic.credentialId }, { reasonCode: 'under_inquiry', reasonText: 'not my licence' })), 'NOT_ISSUER');
     await reg.api.suspendCredential({ credentialId: lic.credentialId }, { reasonCode: 'under_inquiry', reasonText: 'Under council inquiry (demo)' });

@@ -17,7 +17,7 @@ export const ERROR_CODES = {
   LOGIN_FAILED: 'Email or password is wrong',
   EMAIL_TAKEN: 'An account with this email already exists — sign in instead',
   PENDING_SESSION_EXPIRED: 'Sign-in took too long — start again',
-  PASSKEY_SETUP_REQUIRED: 'Your role must set up a passkey before continuing',
+  PASSKEY_SETUP_REQUIRED: 'Set up a passkey first — open Profile and tap “Set up passkey”',
   PASSKEY_REQUIRED: 'Confirm with your passkey to sign',
   PASSKEY_INVALID: 'Passkey confirmation failed',
   PASSKEY_NOT_BOUND: 'This passkey is not registered to your doctor DID',

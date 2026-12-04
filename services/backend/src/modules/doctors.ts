@@ -4,7 +4,7 @@ import { Router } from 'express';
 import { RespondDoctorCheckSchema, StartDoctorCheckSchema, type DoctorCheck } from '@meditrust/shared';
 import { config, sethuMode } from '../config';
 import { one, q } from '../db';
-import { passkeysOf, requireAuth, verifyAssertion } from '../auth';
+import { passkeysOf, requireAuth, requirePasskey, verifyAssertion } from '../auth';
 import { sethu } from '../sethu';
 import { ah, fail, parse } from '../util/http';
 import { decrypt } from '../util/crypto';
@@ -66,6 +66,7 @@ doctorsRouter.post('/api/doctor-checks/:checkId/respond', requireAuth('doctor'),
   if (!c || c.doctor_did !== me.did) fail(404, 'NOT_FOUND');
   if (c!.status !== 'pending' || new Date(c!.expires_at).getTime() < Date.now()) fail(410, 'REQUEST_EXPIRED');
   if (!b.allow) { await q(`UPDATE doctor_checks SET status = 'declined' WHERE check_id = $1`, [c!.check_id]); res.status(204).end(); return; }
+  await requirePasskey(me.id);
   if (!b.passkeyAssertion) fail(400, 'PASSKEY_REQUIRED');
   await verifyAssertion(me.id, b.passkeyAssertion, c!.nonce, me.did);
   // Fresh licence presentation from the doctor's DID, bound to this check's nonce.

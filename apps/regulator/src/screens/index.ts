@@ -3,10 +3,12 @@ export const NAV = {
   regulator: [
     { label: 'Licences', href: '/' },
     { label: 'Alerts and audit', href: '/alerts' },
+    { label: 'Profile', href: '/profile' },
   ],
   manufacturer: [
     { label: 'Batches', href: '/' },
     { label: 'Recalls', href: '/recalls' },
     { label: 'Invoices', href: '/invoices' },
+    { label: 'Profile', href: '/profile' },
   ],
 };

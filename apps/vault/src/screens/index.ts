@@ -4,4 +4,5 @@ export const NAV = [
   { label: 'Scan', href: '/scan' },
   { label: 'Requests', href: '/inbox' },
   { label: 'Alerts', href: '/alerts' },
+  { label: 'Profile', href: '/profile' },
 ];

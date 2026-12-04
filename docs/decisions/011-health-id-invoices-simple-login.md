@@ -27,7 +27,8 @@ manage app logins — and the sandbox offers no file storage.
    and manufacturers show a **Trusted by MediTrust** counter QR (`org` kind, `/t/` URL) that anyone can
    scan (check 10).
 4. **Simple login, our own users.** Email + password (scrypt, emails stored as a peppered hash), then
-   a passkey: required for doctors and the regulator (they sign), optional for others. Sessions are
+   a passkey. Every role may "Skip for now" and add one later from the Profile page in every app;
+   doctors must have one before signing an order or answering a live check (`PASSKEY_SETUP_REQUIRED`). Sessions are
    random tokens stored as sha256. OTP and phone login are dropped. Patients can self-register; staff
    accounts are seeded or created by the regulator's licensing flow.
 5. **Files in Postgres, encrypted.** Lab PDFs and register photos are AES-256-GCM encrypted

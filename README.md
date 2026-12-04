@@ -175,10 +175,10 @@ Demo logins (password `Demo@12345`, or tap the demo buttons on each sign-in scre
 
 | App | Account |
 | --- | --- |
-| Doctor :5101 | `dr.a@demo.meditrust` (passkey required — register one on first sign-in) |
+| Doctor :5101 | `dr.a@demo.meditrust` (passkey optional at sign-in; needed to sign orders — add it from Profile) |
 | Vault :5102 | `asha@demo.meditrust`, `ravi@demo.meditrust`, or sign up as a new patient |
 | Pharmacy :5103 | `counter@pharmacyx.demo` (licensed), `counter@pharmacyy.demo` (not licensed) |
-| Regulator :5104 | `regulator@demo.meditrust` (passkey required), `qa@pharmaco.demo` (manufacturer) |
+| Regulator :5104 | `regulator@demo.meditrust`, `qa@pharmaco.demo` (manufacturer) |
 | Lab :5106 | `desk@apexdiag.demo` |
 
 Before every pull request:
@@ -187,6 +187,6 @@ Before every pull request:
 
 ## Status
 
-Contract **v1.0.0** (54 operations). Backend complete on mock Sethu with a live `/v1` client that follows
+Contract **v1.0.0** (56 operations). Backend complete on mock Sethu with a live `/v1` client that follows
 the Team Guide (rate-limited, Retry-After, error mapping). All six apps implement every flow in the
 diagram. Live-sandbox switch-over: [`scripts/sethu-bootstrap.md`](scripts/sethu-bootstrap.md).

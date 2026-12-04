@@ -71,11 +71,12 @@ comp("AuthResult", O({"next": E("done", "verify_passkey", "register_passkey"), "
     "token?": dict(S(), description="Session token; present only when next = done"),
     "pendingToken?": dict(S(), description="5-minute token for the passkey step"),
     "webauthnOptions?": dict(ANYMAP, description="Authentication options (verify_passkey) or registration options (register_passkey)"),
-    "passkeyRequired": dict(B, description="Doctors and the regulator must use a passkey; others may skip setup")}),
+    "passkeyRequired": dict(B, description="True for roles that sign with the passkey (doctor, regulator). Every role may skip at sign-in and add one later from Profile; doctors need it before signing an order")}),
     "Step 1 (email + password) may finish sign-in or ask for the passkey step.")
 comp("PasskeyRegister", O({"pendingToken": S(), "attestation": dict(ANYMAP, description="RegistrationResponseJSON from @simplewebauthn/browser")}))
 comp("PasskeyVerify", O({"pendingToken": S(), "assertion": dict(ANYMAP, description="AuthenticationResponseJSON from @simplewebauthn/browser")}))
 comp("PasskeySkip", O({"pendingToken": S()}))
+comp("PasskeySetup", O({"pendingToken": dict(S(), description="5-minute token for addPasskey"), "webauthnOptions": dict(ANYMAP, description="Registration options for @simplewebauthn/browser")}), "Start adding a passkey from Profile while signed in.")
 
 # ---- T1 licences
 comp("CreateLicence", O({
@@ -261,7 +262,9 @@ op("post", "/api/auth/register", "registerPatient", "auth", "Patient sign-up —
 op("post", "/api/auth/login", "login", "auth", "Step 1 — email and password (every role)", public=True, body="Login", resp="AuthResult", errs=("401", "429"))
 op("post", "/api/auth/passkey/verify", "verifyPasskey", "auth", "Step 2 — sign in with the passkey", public=True, body="PasskeyVerify", resp="AuthResult", errs=("400", "401"))
 op("post", "/api/auth/passkey/register", "registerPasskey", "auth", "Step 2 (first time) — set up a passkey on this device", public=True, body="PasskeyRegister", resp="AuthResult", errs=("400", "401"))
-op("post", "/api/auth/passkey/skip", "skipPasskey", "auth", "Skip passkey setup (not allowed for doctors and the regulator)", public=True, body="PasskeySkip", resp="AuthResult", errs=("401", "403"))
+op("post", "/api/auth/passkey/skip", "skipPasskey", "auth", "Skip passkey setup for now (any role; add one later from Profile)", public=True, body="PasskeySkip", resp="AuthResult", errs=("401",))
+op("post", "/api/auth/passkeys/options", "startPasskeySetup", "auth", "Profile — start adding a passkey on this device (signed in)", ok="201", resp="PasskeySetup", errs=("401",))
+op("post", "/api/auth/passkeys", "addPasskey", "auth", "Profile — finish adding the passkey; returns the updated user", body="PasskeyRegister", ok="201", resp="User", errs=("400", "401"))
 op("get", "/api/auth/me", "getMe", "auth", "Current user", resp="User", errs=("401",))
 op("post", "/api/auth/logout", "logout", "auth", "End this session", ok="204")
 

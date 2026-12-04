@@ -23,5 +23,6 @@ Built from `@meditrust/ui` ([docs/12](../../docs/12-ui-design-system.md)); calls
 | `/` | Test orders | Scan Order QR → patient shares tests only (`run-test`) → checklist → result summary + PDF (encrypted, sha256 signed) + bill → report to the patient. | `createPresentationRequest`, `getPresentationRequest`, `createTestReport` |
 | `/issued` | Issued | Reports this lab issued; withdraw (revoke) or put under review (suspend / reinstate). | `listIssuedRecords`, `revokeCredential`, `suspendCredential`, `reinstateCredential` |
 | `/counter` | Counter QR | "Trusted by MediTrust" QR for the reception desk (check 10). | `getMyLicence` |
+| `/profile` | Profile | Name, role, DID, passkey status; set up or add a passkey. | `getMe`, `startPasskeySetup`, `addPasskey` |
 
 The contract is `contracts/openapi.yaml` (v1.0.0). Never call Sethu from an app: the backend holds the key.

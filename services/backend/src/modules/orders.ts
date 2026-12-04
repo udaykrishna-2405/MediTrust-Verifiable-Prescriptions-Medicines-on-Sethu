@@ -13,7 +13,7 @@ import {
 import { config } from '../config';
 import { one, q } from '../db';
 import { audit } from '../audit';
-import { authenticationOptions, requireAuth, verifyAssertion, challengeForHash } from '../auth';
+import { authenticationOptions, requireAuth, requirePasskey, verifyAssertion, challengeForHash } from '../auth';
 import { sethu } from '../sethu';
 import { ah, fail, parse } from '../util/http';
 import { decrypt, decryptJson, encrypt, encryptJson, randomToken, sha256Hex } from '../util/crypto';
@@ -53,6 +53,7 @@ ordersRouter.post('/api/orders/drafts', requireAuth('doctor'), ah(async (req, re
   const lic = await licenceOf(me.did, 'doctor');
   if (!lic) fail(403, 'LICENCE_MISSING');
   if (lic!.status !== 'active') fail(403, 'LICENCE_INACTIVE', `Your licence is ${lic!.status} — you cannot issue orders`);
+  await requirePasskey(me.id); // the order is signed with the doctor's passkey
   // T0: the patient's health ID must have been verified by this doctor, for this patient, recently.
   const idReq = await getRequest(b.identityRequestId);
   const identity = resultOf(idReq)?.identity;

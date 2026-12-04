@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { decodeQr, type IssueOrderResult, type OrderDraftResult, type PatPayload, type PresentationRequest } from '@meditrust/shared';
 import {
   AskPatient, Button, Card, ErrorNotice, KeyValue, Page, QrCode, ResultBanner, Row, Scanner, SelectField, TextAreaField, TextField,
-  VerificationView, approveWithPasskey,
+  VerificationView, approveWithPasskey, PasskeySetup, useSession,
 } from '@meditrust/ui';
 import { api } from '../api';
 
@@ -20,6 +20,7 @@ const FORMS = ['tablet', 'capsule', 'syrup', 'injection', 'drops', 'ointment', '
 type Step = 'scan' | 'identity' | 'form' | 'review' | 'done';
 
 export function Consult() {
+  const { user } = useSession();
   const [step, setStep] = useState<Step>('scan');
   const [patientDid, setPatientDid] = useState('');
   const [identity, setIdentity] = useState<PresentationRequest | null>(null);
@@ -99,6 +100,12 @@ export function Consult() {
 
   return (
     <Page title="New consultation" subtitle="Check the patient’s health ID, write the order, approve it with your passkey.">
+      {!user.hasPasskey && (
+        <Card title="Set up your passkey to sign orders">
+          <p className="mt-hint">You skipped it at sign-in. Every prescription and test order is signed with it, so a copy can never be passed off as yours.</p>
+          <PasskeySetup api={api} compact />
+        </Card>
+      )}
       {error ? <ErrorNotice error={error} /> : null}
       {step === 'scan' && <Card title="1 · Scan the patient’s ID QR"><Scanner onScan={onScan} label="Ask the patient to open My ID in their MediTrust vault" /></Card>}
 

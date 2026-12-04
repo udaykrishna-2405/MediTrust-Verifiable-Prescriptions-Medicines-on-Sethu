@@ -5,4 +5,5 @@ export const NAV = [
   { label: 'Returns', href: '/returns' },
   { label: 'Receipts', href: '/receipts' },
   { label: 'Counter QR', href: '/counter' },
+  { label: 'Profile', href: '/profile' },
 ];

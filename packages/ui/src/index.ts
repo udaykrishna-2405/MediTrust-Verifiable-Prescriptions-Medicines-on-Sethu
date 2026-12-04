@@ -17,3 +17,4 @@ export * from './components/Session';
 export * from './hooks';
 export * from './components/AskPatient';
 export * from './components/Verify';
+export * from './components/Profile';

@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { approveWithPasskey, Button, Card, ErrorNotice, passkeyOptions, Row, useLoad } from '@meditrust/ui';
+import { approveWithPasskey, Button, Card, ErrorNotice, PasskeySetup, passkeyOptions, Row, useLoad, useSession } from '@meditrust/ui';
 import { useEffect } from 'react';
 import { api } from '../api';
 
 /** Live "Confirm in person" checks waiting for this doctor (from the Doctor Identity QR). */
 export function LiveChecks() {
+  const { user } = useSession();
   const { data, reload } = useLoad(() => api.listPendingDoctorChecks());
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState('');
@@ -19,6 +20,7 @@ export function LiveChecks() {
   };
   return (
     <Card title="Someone is checking your licence right now">
+      {!user.hasPasskey && <><p className="mt-hint">Approving needs your passkey — set it up first.</p><PasskeySetup api={api} compact /></>}
       {error ? <ErrorNotice error={error} /> : null}
       {data.map((c) => (
         <div key={c.checkId} className="mt-stack">

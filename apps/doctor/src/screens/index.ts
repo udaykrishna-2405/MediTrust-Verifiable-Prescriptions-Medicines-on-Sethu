@@ -5,4 +5,5 @@ export const NAV = [
   { label: 'History', href: '/history' },
   { label: 'Patient reports', href: '/reports' },
   { label: 'My Doctor QR', href: '/identity' },
+  { label: 'Profile', href: '/profile' },
 ];

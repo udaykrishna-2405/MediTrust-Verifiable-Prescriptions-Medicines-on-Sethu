@@ -23,7 +23,7 @@ attacks no system can stop are made visible instead.**
 | 14 | Recall without patient lists | Batch numbers live on the patient's own receipt; matching happens in the vault | P4, P3 |
 | 15 | Server-only Sethu key | `sk_sethu_…` only in the backend `.env`; rate-limited queue | Uday |
 | 16 | Encrypted files | AES-256-GCM per file, ciphertext in Postgres; sha256 signed into the credential and checked in the browser before decrypting | Uday, P3 |
-| 17 | Accounts and sessions | Email + password (scrypt, peppered email hash, generic `LOGIN_FAILED`); passkey required for doctor and regulator; session tokens stored as sha256; pending logins expire | Uday |
+| 17 | Accounts and sessions | Email + password (scrypt, peppered email hash, generic `LOGIN_FAILED`); passkey optional at sign-in for every role (Profile can add it later), required before a doctor signs an order or answers a live check; session tokens stored as sha256; pending logins expire | Uday |
 | 19 | Health ID before an order | Draft refused without a verified `patient-identity` presentation for the same patient (T0) | Uday, P2 |
 | 20 | B2B licence checks | Dispatch refused to unlicensed pharmacy; dispense refused from a maker whose licence is no longer active | Uday, P4 |
 | 18 | Tamper-evident audit log | Hash chain + verify endpoint | Uday |

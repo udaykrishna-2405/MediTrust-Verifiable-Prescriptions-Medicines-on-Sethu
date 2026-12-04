@@ -1,6 +1,7 @@
 /**
  * Sign-in (decision 011, demo variant): step 1 email + password, step 2 passkey.
- * Doctors and the regulator must use a passkey; patients and other staff may skip setup.
+ * Every role may skip passkey setup at sign-in and add one later from Profile. Doctors need one
+ * before signing an order or answering a live check (passkey_required marks the signing roles).
  * Sessions are random bearer tokens; only their sha256 is stored.
  */
 import { Router, type NextFunction, type Request, type Response } from 'express';
@@ -114,6 +115,35 @@ async function newSession(a: Account): Promise<string> {
   return token;
 }
 
+async function registrationOptions(a: Account) {
+  const existing = await passkeysOf(a.id);
+  return generateRegistrationOptions({
+    rpName: config.WEBAUTHN_RP_NAME, rpID: config.WEBAUTHN_RP_ID,
+    userName: `${a.role}-${a.id.slice(0, 8)}`, userDisplayName: displayName(a), userID: new TextEncoder().encode(a.id),
+    attestationType: 'none', authenticatorSelection: { residentKey: 'preferred', userVerification: 'required' },
+    excludeCredentials: existing.map((p) => ({ id: p.credential_id, transports: p.transports as never })),
+  });
+}
+
+/** Verifies a registration response and stores the passkey, bound to the account's DID. */
+async function savePasskey(a: Account, attestation: unknown, challenge: string) {
+  let info;
+  try {
+    const r = await verifyRegistrationResponse({
+      response: attestation as RegistrationResponseJSON, expectedChallenge: challenge,
+      expectedOrigin: corsOrigins, expectedRPID: config.WEBAUTHN_RP_ID, requireUserVerification: true,
+    });
+    if (!r.verified) fail(400, 'PASSKEY_INVALID');
+    info = r.registrationInfo!;
+  } catch (e) {
+    if ((e as { code?: string }).code) throw e;
+    fail(400, 'PASSKEY_INVALID');
+  }
+  await q(`INSERT INTO webauthn_credentials (credential_id, account_id, bound_did, public_key, counter, transports) VALUES ($1,$2,$3,$4,$5,$6)`,
+    [info!.credential.id, a.id, a.did, Buffer.from(info!.credential.publicKey), info!.credential.counter, info!.credential.transports ?? []]);
+  await audit('passkey_added', { account: a.id });
+}
+
 async function nextStep(a: Account): Promise<AuthResult> {
   const user = await toUser(a);
   const pendingToken = randomToken();
@@ -122,11 +152,7 @@ async function nextStep(a: Account): Promise<AuthResult> {
     await q('INSERT INTO pending_logins (token_hash, account_id, next_step, challenge) VALUES ($1,$2,$3,$4)', [sha256Hex(pendingToken), a.id, 'verify_passkey', options.challenge]);
     return { next: 'verify_passkey', user, pendingToken, webauthnOptions: options as never, passkeyRequired: a.passkey_required };
   }
-  const options = await generateRegistrationOptions({
-    rpName: config.WEBAUTHN_RP_NAME, rpID: config.WEBAUTHN_RP_ID,
-    userName: `${a.role}-${a.id.slice(0, 8)}`, userDisplayName: displayName(a), userID: new TextEncoder().encode(a.id),
-    attestationType: 'none', authenticatorSelection: { residentKey: 'preferred', userVerification: 'required' },
-  });
+  const options = await registrationOptions(a);
   await q('INSERT INTO pending_logins (token_hash, account_id, next_step, challenge) VALUES ($1,$2,$3,$4)', [sha256Hex(pendingToken), a.id, 'register_passkey', options.challenge]);
   return { next: 'register_passkey', user, pendingToken, webauthnOptions: options as never, passkeyRequired: a.passkey_required };
 }
@@ -181,30 +207,38 @@ authRouter.post('/api/auth/passkey/verify', ah(async (req, res) => {
 authRouter.post('/api/auth/passkey/register', ah(async (req, res) => {
   const b = parse(PasskeyRegisterSchema, req.body);
   const { a, challenge } = await takePending(b.pendingToken, 'register_passkey');
-  let info;
-  try {
-    const r = await verifyRegistrationResponse({
-      response: b.attestation as unknown as RegistrationResponseJSON, expectedChallenge: challenge,
-      expectedOrigin: corsOrigins, expectedRPID: config.WEBAUTHN_RP_ID, requireUserVerification: true,
-    });
-    if (!r.verified) fail(400, 'PASSKEY_INVALID');
-    info = r.registrationInfo!;
-  } catch (e) {
-    if ((e as { code?: string }).code) throw e;
-    fail(400, 'PASSKEY_INVALID');
-  }
-  await q(`INSERT INTO webauthn_credentials (credential_id, account_id, bound_did, public_key, counter, transports) VALUES ($1,$2,$3,$4,$5,$6)`,
-    [info!.credential.id, a.id, a.did, Buffer.from(info!.credential.publicKey), info!.credential.counter, info!.credential.transports ?? []]);
-  await audit('passkey_added', { account: a.id });
+  await savePasskey(a, b.attestation, challenge);
   res.json({ next: 'done', user: await toUser(a), token: await newSession(a), passkeyRequired: a.passkey_required } satisfies AuthResult);
 }));
 
 authRouter.post('/api/auth/passkey/skip', ah(async (req, res) => {
   const b = parse(PasskeySkipSchema, req.body);
   const { a } = await takePending(b.pendingToken, 'register_passkey');
-  if (a.passkey_required) fail(403, 'PASSKEY_SETUP_REQUIRED');
-  res.json({ next: 'done', user: await toUser(a), token: await newSession(a), passkeyRequired: false } satisfies AuthResult);
+  await audit('passkey_skipped', { account: a.id, role: a.role });
+  res.json({ next: 'done', user: await toUser(a), token: await newSession(a), passkeyRequired: a.passkey_required } satisfies AuthResult);
 }));
+
+// Profile: add a passkey while signed in (any role, any time; more than one device is fine).
+authRouter.post('/api/auth/passkeys/options', requireAuth(), ah(async (req, res) => {
+  const a = req.account!;
+  const pendingToken = randomToken();
+  const options = await registrationOptions(a);
+  await q('INSERT INTO pending_logins (token_hash, account_id, next_step, challenge) VALUES ($1,$2,$3,$4)', [sha256Hex(pendingToken), a.id, 'add_passkey', options.challenge]);
+  res.status(201).json({ pendingToken, webauthnOptions: options as never });
+}));
+
+authRouter.post('/api/auth/passkeys', requireAuth(), ah(async (req, res) => {
+  const b = parse(PasskeyRegisterSchema, req.body);
+  const { a, challenge } = await takePending(b.pendingToken, 'add_passkey');
+  if (a.id !== req.account!.id) fail(401, 'PENDING_SESSION_EXPIRED');
+  await savePasskey(a, b.attestation, challenge);
+  res.status(201).json(await toUser(a));
+}));
+
+/** Signing actions (orders, live checks) need a passkey on the account. */
+export async function requirePasskey(accountId: string) {
+  if (!(await passkeysOf(accountId)).length) fail(403, 'PASSKEY_SETUP_REQUIRED');
+}
 
 authRouter.get('/api/auth/me', requireAuth(), ah(async (req, res) => { res.json(await toUser(req.account!)); }));
 

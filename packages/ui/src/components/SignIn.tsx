@@ -88,8 +88,10 @@ export function SignIn({ api, onSignedIn, allowSignUp, audience, demoAccounts, d
             : 'Use your fingerprint, face or screen lock to finish signing in.'}</p>
           {error ? <ErrorNotice error={error} /> : null}
           <Button block loading={busy} onClick={usePasskey}>{register ? 'Set up passkey' : 'Use passkey'}</Button>
-          {register && !pending.passkeyRequired && <Button block variant="ghost" onClick={skip} disabled={busy}>Skip for now</Button>}
-          {register && pending.passkeyRequired && <p className="mt-hint">Your role signs medical records, so a passkey is required.</p>}
+          {register && <Button block variant="ghost" onClick={skip} disabled={busy}>Skip for now</Button>}
+          {register && <p className="mt-hint">{pending.passkeyRequired
+            ? 'You can skip now and add a passkey later from Profile — you’ll need one before you sign prescriptions or answer live checks.'
+            : 'You can add a passkey any time from Profile.'}</p>}
           <Button block variant="ghost" onClick={() => { setPending(null); setError(null); }}>Back</Button>
         </div>
       </Card>

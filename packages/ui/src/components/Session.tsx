@@ -11,7 +11,7 @@ import { Spinner } from './Data';
 import { SignIn } from './SignIn';
 
 export interface SessionStore { get: () => string | null; set: (t: string) => void; clear: () => void }
-interface Ctx { user: User; signOut: () => void }
+interface Ctx { user: User; signOut: () => void; setUser: (u: User) => void }
 const SessionContext = createContext<Ctx | null>(null);
 
 export function useSession(): Ctx {
@@ -61,5 +61,5 @@ export function SessionGate({ api, session, roles, title, audience, allowSignUp,
       </Page>, user, signOut,
     );
   }
-  return <SessionContext.Provider value={{ user, signOut }}>{frame(children, user, signOut)}</SessionContext.Provider>;
+  return <SessionContext.Provider value={{ user, signOut, setUser }}>{frame(children, user, signOut)}</SessionContext.Provider>;
 }

@@ -1,5 +1,5 @@
 import { Route, Routes, useLocation } from 'react-router-dom';
-import { AppShell, Button, SessionGate } from '@meditrust/ui';
+import { AppShell, Button, SessionGate, ProfilePage } from '@meditrust/ui';
 import { api, session } from './api';
 import { Link } from './Link';
 import { NAV } from './screens';
@@ -29,6 +29,7 @@ export function App() {
         <Route path="/inbox" element={<Inbox />} />
         <Route path="/share/:requestId" element={<Share />} />
         <Route path="/alerts" element={<Alerts />} />
+        <Route path="/profile" element={<ProfilePage api={api} />} />
         <Route path="*" element={<Wallet />} />
       </Routes>
     </SessionGate>

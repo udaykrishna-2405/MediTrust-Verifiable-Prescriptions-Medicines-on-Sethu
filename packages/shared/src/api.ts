@@ -33,6 +33,8 @@ export const AuthResultSchema = z.object({ next: z.enum(['done', 'verify_passkey
 export const PasskeyRegisterSchema = z.object({ pendingToken: z.string(), attestation: z.record(z.string(), z.unknown()) });
 export const PasskeyVerifySchema = z.object({ pendingToken: z.string(), assertion: z.record(z.string(), z.unknown()) });
 export const PasskeySkipSchema = z.object({ pendingToken: z.string() });
+/** Start adding a passkey from Profile while signed in. */
+export const PasskeySetupSchema = z.object({ pendingToken: z.string(), webauthnOptions: z.record(z.string(), z.unknown()) });
 /** T1. Regulator issues a sudophish-licence-v1 credential. Doctors need qualification; labs, pharmacies and manufacturers need address and gstin. */
 export const CreateLicenceSchema = z.object({ holderDid: z.string().min(8), licenceType: LicenceTypeSchema, holderName: z.string(), licenceNo: z.string(), authority: z.string(), qualification: z.string().optional(), specialty: z.string().optional(), address: z.string().optional(), gstin: z.string().regex(/^[0-9A-Z]{15}$/).optional(), photoBase64: z.string().max(200000).optional(), validUntil: IsoDateSchema });
 export const LicenceSchema = z.object({ credentialId: z.string(), holderDid: z.string().min(8), licenceType: LicenceTypeSchema, holderName: z.string(), licenceNo: z.string(), authority: z.string(), status: CredentialStatusValueSchema, statusReason: z.string().optional(), validUntil: IsoDateSchema, registerSource: z.string() });
@@ -120,6 +122,7 @@ export type AuthResult = z.infer<typeof AuthResultSchema>;
 export type PasskeyRegister = z.infer<typeof PasskeyRegisterSchema>;
 export type PasskeyVerify = z.infer<typeof PasskeyVerifySchema>;
 export type PasskeySkip = z.infer<typeof PasskeySkipSchema>;
+export type PasskeySetup = z.infer<typeof PasskeySetupSchema>;
 export type CreateLicence = z.infer<typeof CreateLicenceSchema>;
 export type Licence = z.infer<typeof LicenceSchema>;
 export type LicenceCheck = z.infer<typeof LicenceCheckSchema>;
