@@ -133,7 +133,7 @@ comp("VaultCredential", O({"credentialId": S(), "schemaId": S(examples=["sudophi
     "report?": O({"ref": S(), "sha256": R("Hex64"), "key": S(description="base64url AES-256-GCM key")}),
     "orderQr?": dict(S(), description="Doctor orders: the mt:ord: Order QR the patient shows at the counter"),
     "orderState?": dict(S(), description="Doctor orders: issued | partly_filled | used_up | cancelled | expired (a used-up order is also revoked on Sethu)"),
-    "verifyUrl?": dict(S(), description="Doctor orders: verify-web /o/ link")}))
+    "verifyUrl?": dict(S(), description="Doctor orders: verify-web /o/ link; records (lab report, receipt, invoice): verify-web /r/ link")}))
 comp("VaultInboxItem", O({"requestId": UUID, "purpose": R("Purpose"), "verifierName": S(), "credentialId?": S(), "expiresAt": DT}))
 comp("VaultAck", O({"credentialIds": A(S())}))
 comp("VaultAlert", O({"alertId": S(), "kind": E("recall", "quality_hold", "order_cancelled", "doctor_licence_changed"),
@@ -244,7 +244,8 @@ comp("InvoiceParty", O({"name": S(), "did": DID, "licenceNo?": S(), "gstin?": S(
 comp("InvoiceLine", O({"description": S(), "batchNo": S(), "expiryDate": R("IsoDate"), "quantity": I(minimum=1), "unitPrice": R("Money"), "amount": R("Money")}))
 comp("Invoice", O({"credentialId": S(), "invoiceNo": S(description="Short printable number derived from the record id"), "dispatchId": S(), "issuedAt": DT,
     "status": R("CredentialStatusValue"), "statusReason?": S(), "seller": R("InvoiceParty"), "buyer": R("InvoiceParty"), "lines": A(R("InvoiceLine")),
-    "subtotal": R("Money"), "gstRatePercent": dict(S(), examples=["5"]), "gstAmount": R("Money"), "total": R("Money")}),
+    "subtotal": R("Money"), "gstRatePercent": dict(S(), examples=["5"]), "gstAmount": R("Money"), "total": R("Money"),
+    "recordQr": S(description="mt:rec: Record Verification QR"), "verifyUrl": S(description="verify-web /r/ link")}),
     "A manufacturer's GST invoice to a pharmacy (T3 record_type = invoice), ready to print.")
 comp("PrescriptionPrint", O({"orderId": UUID, "credentialId": S(), "orderType": R("OrderType"), "issuedAt": DT, "validUntil": R("IsoDate"),
     "status": S(description="issued | partly_filled | used_up | expired | cancelled"), "contentHashShort": S(minLength=8, maxLength=8),
@@ -256,8 +257,16 @@ comp("PrescriptionPrint", O({"orderId": UUID, "credentialId": S(), "orderType": 
     "A prescription or test order laid out for printing, with its Order QR. For the issuing doctor and the patient.")
 comp("IssuedRecordDetail", O({"credentialId": S(), "recordId": UUID, "recordType": E("test_report", "receipt", "invoice"), "status": R("CredentialStatusValue"),
     "statusReason?": S(), "issuedAt": DT, "issuerName": S(), "holderDid": DID, "claims": dict(ANYMAP, description="The record's claims as issued (salts removed)"),
-    "report?": O({"ref": S(), "sha256": R("Hex64"), "key": S(description="base64url AES-256-GCM key")})}),
+    "report?": O({"ref": S(), "sha256": R("Hex64"), "key": S(description="base64url AES-256-GCM key")}),
+    "recordQr": S(description="mt:rec: Record Verification QR"), "verifyUrl": S(description="verify-web /r/ link")}),
     "One record the caller's organisation issued, in full, to view or print again.")
+comp("RecordVerifyResult", O({
+    "outcome": E("valid", "withdrawn", "under_review", "issuer_licence_inactive", "invalid"), "checks": A(R("Check")),
+    "recordType?": E("test_report", "receipt", "invoice"), "recordNo?": S(), "issuedAt?": DT, "statusReason?": S(),
+    "issuer?": O({"did": DID, "name": S(), "licenceNo?": S(), "licenceStatus": R("LicenceStatus")}),
+    "details?": A(R("LabelValue"), description="What the printed page says, to compare against it"),
+    "reportSha256?": R("Hex64")}),
+    "Public check behind the Record QR on a lab report, receipt or invoice.")
 comp("AuditVerify", O({"ok": B, "length": I(), "brokenAtSeq?": I()}))
 
 # ---------------- paths ----------------
@@ -286,6 +295,7 @@ op("get", "/api/orders", "listMyOrders", "orders", "Doctor's own orders with fil
 op("get", "/api/orders/{orderId}/print", "getPrescriptionPrint", "orders", "Printable prescription or test order with its Order QR (issuing doctor or the patient)", params=(ID("orderId", "uuid"),), resp="PrescriptionPrint", errs=("403", "404"))
 op("post", "/api/orders/{orderId}/cancel", "cancelOrder", "orders", "Doctor cancels an order (revokes it on Sethu, reason cancelled_by_doctor)", params=(ID("orderId", "uuid"),), body="Revoke", ok="204", errs=("403", "404"))
 op("get", "/api/doctor-authorisations/{authzId}", "getDoctorAuthorisation", "orders", "Sealed doctor approval for an order (regulator, the doctor, the patient)", params=(ID("authzId"),), resp="DoctorAuthorisation", errs=("403", "404"))
+op("get", "/api/record-verify/{token}", "verifyRecordQr", "records", "Public check behind the Record QR — genuine, issuer licensed, not withdrawn, and what the page says", public=True, params=(ID("token"),), resp="RecordVerifyResult", errs=("429",))
 op("get", "/api/order-verify/{orderToken}", "verifyOrderQr", "orders", "Public check behind the Order QR — authentic, doctor licensed, fill status; no medical details", public=True, params=(ID("orderToken"),), resp="OrderVerifyResult", errs=("404", "429"))
 
 op("get", "/api/vault/requests", "getVaultRequests", "vault", "Presentation requests waiting for this patient", resp=arr("VaultInboxItem"))

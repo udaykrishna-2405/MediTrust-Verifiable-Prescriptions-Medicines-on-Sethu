@@ -55,3 +55,18 @@ export function approvalSeal(parts: string[]): string {
   const key = createHash('sha256').update(`meditrust-approval|${config.SERVER_SECRET}`).digest();
   return createHmac('sha256', key).update(parts.join('|')).digest('hex');
 }
+
+/** Token behind a Record Verification QR: the credential id, sealed so ids cannot be guessed or enumerated. */
+export function recordToken(credentialId: string): string {
+  const id = Buffer.from(credentialId, 'utf8').toString('base64url');
+  const key = createHash('sha256').update(`meditrust-record-qr|${config.SERVER_SECRET}`).digest();
+  return `${id}.${createHmac('sha256', key).update(credentialId).digest('base64url').slice(0, 22)}`;
+}
+/** The credential id inside a record token, or null if the seal does not match. */
+export function recordIdFromToken(token: string): string | null {
+  const [id] = token.split('.');
+  if (!id) return null;
+  const credentialId = Buffer.from(id, 'base64url').toString('utf8');
+  const want = Buffer.from(recordToken(credentialId)); const got = Buffer.from(token);
+  return want.length === got.length && timingSafeEqual(want, got) ? credentialId : null;
+}

@@ -1,3 +1,4 @@
+import { RecordPage } from './screens/RecordPage';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { AppShell } from '@meditrust/ui';
 import { Link } from './Link';
@@ -25,6 +26,7 @@ export function App() {
         <Route path="/o/:payload" element={<OrderPage />} />
         <Route path="/d/:payload" element={<DoctorPage />} />
         <Route path="/t/:payload" element={<TrustedPage />} />
+        <Route path="/r/:payload" element={<RecordPage />} />
         <Route path="/recalls" element={<Recalls />} />
         <Route path="*" element={<Landing />} />
       </Routes>

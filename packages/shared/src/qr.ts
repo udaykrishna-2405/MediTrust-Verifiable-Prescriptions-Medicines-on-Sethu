@@ -19,6 +19,8 @@ export interface OrdPayload { v: 1; t: string }
 export interface PackPayload { v: 1; s: string; b: string; p: string[] }
 /** "Trusted by MediTrust" counter QR of a pharmacy, lab or manufacturer. Holds only its DID. */
 export interface OrgPayload { v: 1; did: string }
+/** Record Verification QR on a lab report, receipt or invoice. `t` = server-signed token for one record. */
+export interface RecPayload { v: 1; t: string }
 
 export interface QrPayloads {
   req: ReqPayload;
@@ -27,11 +29,12 @@ export interface QrPayloads {
   ord: OrdPayload;
   pack: PackPayload;
   org: OrgPayload;
+  rec: RecPayload;
 }
 export type QrKind = keyof QrPayloads;
 
 /** Kinds a normal phone camera opens in verify-web, and their URL segment. */
-const URL_SEGMENTS = { pack: 'p', doc: 'd', ord: 'o', org: 't' } as const;
+const URL_SEGMENTS = { pack: 'p', doc: 'd', ord: 'o', org: 't', rec: 'r' } as const;
 type UrlKind = keyof typeof URL_SEGMENTS;
 
 const PREFIX = 'mt:';
@@ -57,7 +60,7 @@ export function encodeQr<K extends QrKind>(kind: K, payload: QrPayloads[K]): str
 
 /**
  * Decode a scanned string. Accepts the raw `mt:` form or a verify-web URL whose last path
- * segment is the base64url payload: `/p/` pack, `/d/` doctor identity, `/o/` doctor order, `/t/` trusted counter.
+ * segment is the base64url payload: `/p/` pack, `/d/` doctor identity, `/o/` doctor order, `/t/` trusted counter, `/r/` issued record.
  */
 export function decodeQr(scanned: string): { kind: QrKind; payload: QrPayloads[QrKind] } {
   const text = scanned.trim();
@@ -66,7 +69,7 @@ export function decodeQr(scanned: string): { kind: QrKind; payload: QrPayloads[Q
     if (!kind || !data || !isKind(kind)) throw new Error('Unknown MediTrust QR');
     return { kind, payload: JSON.parse(fromBase64Url(data)) };
   }
-  const match = text.match(/\/(p|d|o|t)\/([A-Za-z0-9_-]+)\/?$/);
+  const match = text.match(/\/(p|d|o|t|r)\/([A-Za-z0-9_-]+)\/?$/);
   if (match) {
     const kind = (Object.keys(URL_SEGMENTS) as UrlKind[]).find((k) => URL_SEGMENTS[k] === match[1])!;
     return { kind, payload: JSON.parse(fromBase64Url(match[2])) };
@@ -80,5 +83,5 @@ export function verifyWebUrl<K extends UrlKind>(baseUrl: string, kind: K, payloa
 }
 
 function isKind(k: string): k is QrKind {
-  return k === 'req' || k === 'pat' || k === 'doc' || k === 'ord' || k === 'pack' || k === 'org';
+  return k === 'req' || k === 'pat' || k === 'doc' || k === 'ord' || k === 'pack' || k === 'org' || k === 'rec';
 }

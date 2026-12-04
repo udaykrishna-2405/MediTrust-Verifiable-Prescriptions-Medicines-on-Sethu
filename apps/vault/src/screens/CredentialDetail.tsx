@@ -38,6 +38,9 @@ export function CredentialDetail() {
           {pdf && <><ResultBanner status="verified" title="File matches the lab’s signature" /><iframe title="Lab report" src={pdf} style={{ width: '100%', height: 480, border: 0 }} /></>}
         </Card>
       )}
+      {k !== 'order' && c.verifyUrl && (
+        <Card title="Verify this record"><QrCode value={c.verifyUrl} caption="Your doctor or pharmacy can scan this to check it is genuine and not withdrawn." /></Card>
+      )}
       <Card title="What it says">
         <KeyValue items={Object.entries(c.claims).filter(([n]) => !HIDDEN.has(n)).map(([n, v]) => ({ label: humanize(n), value: show(v) }))} />
       </Card>

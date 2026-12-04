@@ -289,6 +289,25 @@ paths:
         "403": { $ref: '#/components/responses/Error' }
         "404": { $ref: '#/components/responses/Error' }
 
+  /api/record-verify/{token}:
+    get:
+      tags: ["records"]
+      operationId: "verifyRecordQr"
+      summary: "Public check behind the Record QR — genuine, issuer licensed, not withdrawn, and what the page says"
+      security: []
+      parameters:
+        - name: "token"
+          in: "path"
+          required: true
+          schema: { type: "string" }
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema: { $ref: "#/components/schemas/RecordVerifyResult" }
+        "429": { $ref: '#/components/responses/Error' }
+
   /api/order-verify/{orderToken}:
     get:
       tags: ["orders"]
@@ -1348,7 +1367,9 @@ components:
         orderState:
           type: "string"
           description: "Doctor orders: issued | partly_filled | used_up | cancelled | expired (a used-up order is also revoked on Sethu)"
-        verifyUrl: { type: "string", description: "Doctor orders: verify-web /o/ link" }
+        verifyUrl:
+          type: "string"
+          description: "Doctor orders: verify-web /o/ link; records (lab report, receipt, invoice): verify-web /r/ link"
     VaultInboxItem:
       type: "object"
       required: ["requestId", "purpose", "verifierName", "expiresAt"]
@@ -1861,7 +1882,7 @@ components:
     Invoice:
       description: "A manufacturer's GST invoice to a pharmacy (T3 record_type = invoice), ready to print."
       type: "object"
-      required: ["credentialId", "invoiceNo", "dispatchId", "issuedAt", "status", "seller", "buyer", "lines", "subtotal", "gstRatePercent", "gstAmount", "total"]
+      required: ["credentialId", "invoiceNo", "dispatchId", "issuedAt", "status", "seller", "buyer", "lines", "subtotal", "gstRatePercent", "gstAmount", "total", "recordQr", "verifyUrl"]
       properties:
         credentialId: { type: "string" }
         invoiceNo: { type: "string", description: "Short printable number derived from the record id" }
@@ -1878,6 +1899,8 @@ components:
         gstRatePercent: { type: "string", examples: ["5"] }
         gstAmount: { $ref: "#/components/schemas/Money" }
         total: { $ref: "#/components/schemas/Money" }
+        recordQr: { type: "string", description: "mt:rec: Record Verification QR" }
+        verifyUrl: { type: "string", description: "verify-web /r/ link" }
     PrescriptionPrint:
       description: "A prescription or test order laid out for printing, with its Order QR. For the issuing doctor and the patient."
       type: "object"
@@ -1936,7 +1959,7 @@ components:
     IssuedRecordDetail:
       description: "One record the caller's organisation issued, in full, to view or print again."
       type: "object"
-      required: ["credentialId", "recordId", "recordType", "status", "issuedAt", "issuerName", "holderDid", "claims"]
+      required: ["credentialId", "recordId", "recordType", "status", "issuedAt", "issuerName", "holderDid", "claims", "recordQr", "verifyUrl"]
       properties:
         credentialId: { type: "string" }
         recordId: { type: "string", format: "uuid" }
@@ -1957,6 +1980,34 @@ components:
             ref: { type: "string" }
             sha256: { $ref: "#/components/schemas/Hex64" }
             key: { type: "string", description: "base64url AES-256-GCM key" }
+        recordQr: { type: "string", description: "mt:rec: Record Verification QR" }
+        verifyUrl: { type: "string", description: "verify-web /r/ link" }
+    RecordVerifyResult:
+      description: "Public check behind the Record QR on a lab report, receipt or invoice."
+      type: "object"
+      required: ["outcome", "checks"]
+      properties:
+        outcome: { type: "string", enum: ["valid", "withdrawn", "under_review", "issuer_licence_inactive", "invalid"] }
+        checks:
+          type: "array"
+          items: { $ref: "#/components/schemas/Check" }
+        recordType: { type: "string", enum: ["test_report", "receipt", "invoice"] }
+        recordNo: { type: "string" }
+        issuedAt: { type: "string", format: "date-time" }
+        statusReason: { type: "string" }
+        issuer:
+          type: "object"
+          required: ["did", "name", "licenceStatus"]
+          properties:
+            did: { type: "string", minLength: 8 }
+            name: { type: "string" }
+            licenceNo: { type: "string" }
+            licenceStatus: { $ref: "#/components/schemas/LicenceStatus" }
+        details:
+          type: "array"
+          items: { $ref: "#/components/schemas/LabelValue" }
+          description: "What the printed page says, to compare against it"
+        reportSha256: { $ref: "#/components/schemas/Hex64" }
     AuditVerify:
       type: "object"
       required: ["ok", "length"]

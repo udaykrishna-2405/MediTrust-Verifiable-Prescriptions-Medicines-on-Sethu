@@ -1,4 +1,4 @@
-import type { DoctorProfile, LicenceCheck, OrderVerifyResult, PackVerifyResult } from '@meditrust/shared';
+import type { DoctorProfile, LicenceCheck, OrderVerifyResult, PackVerifyResult, RecordVerifyResult } from '@meditrust/shared';
 import { KeyValue } from './Data';
 import { CheckList, ResultBanner, StatusBadge } from './Status';
 import { fmtDate, fmtDateTime } from '../hooks';
@@ -92,6 +92,31 @@ export function DoctorProfileView({ p, confirmed }: { p: DoctorProfile; confirme
         { label: 'Valid until', value: fmtDate(l.validUntil) },
         { label: 'Checked', value: `${fmtDateTime(p.checkedAt)} · ${p.statusSource === 'sethu' ? 'Sethu' : 'MediTrust ledger'}` },
       ]} />
+    </div>
+  );
+}
+
+const RECORD_NAME = { test_report: 'lab report', receipt: 'pharmacy receipt', invoice: 'invoice' } as const;
+
+/** Record QR on a lab report, receipt or invoice: genuine, issuer licensed, not withdrawn — and what the paper should say. */
+export function RecordVerifyView({ r }: { r: RecordVerifyResult }) {
+  const name = r.recordType ? RECORD_NAME[r.recordType] : 'record';
+  const banner = r.outcome === 'valid' ? { tone: 'ok' as const, title: `Genuine ${name}`, detail: 'Signed by a licensed issuer on Sethu and not withdrawn. Check the details below match the paper.' }
+    : r.outcome === 'withdrawn' ? { tone: 'bad' as const, title: `This ${name} was withdrawn`, detail: r.statusReason ?? 'The issuer withdrew it. Do not rely on it.' }
+    : r.outcome === 'under_review' ? { tone: 'warn' as const, title: `This ${name} is under review`, detail: r.statusReason ?? 'Ask the issuer before relying on it.' }
+    : r.outcome === 'issuer_licence_inactive' ? { tone: 'warn' as const, title: 'Issuer licence is not active', detail: 'The record is signed, but the issuer is not licensed today.' }
+    : { tone: 'bad' as const, title: 'Not a MediTrust record', detail: 'This QR does not match any record. The paper may be forged.' };
+  return (
+    <div className="mt-stack">
+      <ResultBanner tone={banner.tone} title={banner.title} detail={banner.detail} />
+      <KeyValue items={[
+        ...(r.issuer ? [{ label: 'Issued by', value: `${r.issuer.name}${r.issuer.licenceNo ? ` · ${r.issuer.licenceNo}` : ''}` }, { label: 'Licence', value: <StatusBadge status={r.issuer.licenceStatus} /> }] : []),
+        ...(r.recordNo ? [{ label: 'No.', value: <span className="mt-mono">{r.recordNo}</span> }] : []),
+        ...(r.issuedAt ? [{ label: 'Issued', value: fmtDateTime(r.issuedAt) }] : []),
+        ...(r.details ?? []).map((d) => ({ label: d.label, value: d.value })),
+        ...(r.reportSha256 ? [{ label: 'PDF fingerprint', value: <span className="mt-mono">{r.reportSha256.slice(0, 16)}…</span> }] : []),
+      ]} />
+      <CheckList checks={r.checks} />
     </div>
   );
 }

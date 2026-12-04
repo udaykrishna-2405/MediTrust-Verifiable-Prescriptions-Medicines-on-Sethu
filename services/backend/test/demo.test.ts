@@ -12,7 +12,7 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import { createDecipheriv, createHash } from 'node:crypto';
-import { createApiClient, decodeQr, MediTrustApiError, DISCLOSURE, type ApiClient, type OrdPayload } from '@meditrust/shared';
+import { createApiClient, decodeQr, MediTrustApiError, DISCLOSURE, type ApiClient, type OrdPayload, type RecPayload } from '@meditrust/shared';
 
 let base = '';
 let close: () => Promise<void>;
@@ -200,7 +200,9 @@ test('full MediTrust journey with attacks', async (t) => {
     assert.equal(inv1.subtotal, '180.00'); assert.equal(inv1.gstAmount, '9.00'); assert.equal(inv1.total, '189.00');
     assert.ok(inv1.invoiceNo.startsWith('INV-'));
     assert.equal((await pharmX.api.getInvoice({ credentialId: d.invoiceCredentialId })).invoiceNo, inv1.invoiceNo);
-    assert.equal((await maker.api.getInvoice({ credentialId: d2.invoiceCredentialId })).status, 'revoked');
+    const inv2 = await maker.api.getInvoice({ credentialId: d2.invoiceCredentialId });
+    assert.equal(inv2.status, 'revoked');
+    assert.equal((await createApiClient({ baseUrl: base }).verifyRecordQr({ token: (decodeQr(inv2.recordQr).payload as RecPayload).t })).outcome, 'withdrawn');
     assert.equal(await code(pharmY.api.getInvoice({ credentialId: d.invoiceCredentialId })), 'FORBIDDEN');
     const hist = await pharmX.api.getBatchHistory({ batchNo: 'TST1' });
     assert.deepEqual(hist.map((h) => h.event), ['created', 'transferred', 'transferred']); // first shipment + reorder
@@ -254,6 +256,17 @@ test('full MediTrust journey with attacks', async (t) => {
     const dc = createDecipheriv('aes-256-gcm', Buffer.from(held.report!.key, 'base64url'), blob.subarray(0, 12));
     dc.setAuthTag(blob.subarray(blob.length - 16));
     assert.equal(Buffer.concat([dc.update(blob.subarray(12, blob.length - 16)), dc.final()]).toString(), pdf.toString());
+    // Record QR on the printed report: a doctor scans it without signing in
+    const printed = await lab.api.getIssuedRecord({ credentialId: rep.credentialId });
+    assert.equal(held.verifyUrl, printed.verifyUrl);
+    const recT = (decodeQr(printed.recordQr).payload as RecPayload).t;
+    const pub = createApiClient({ baseUrl: base });
+    const rv = await pub.verifyRecordQr({ token: recT });
+    assert.equal(rv.outcome, 'valid');
+    assert.equal(rv.recordType, 'test_report');
+    assert.ok(rv.details?.some((d) => d.label === 'Result summary' && d.value.includes('Hb 12.8')));
+    assert.equal(rv.reportSha256, held.claims.report_sha256);
+    assert.equal((await pub.verifyRecordQr({ token: recT.slice(0, -2) + 'AA' })).outcome, 'invalid');
     // the same bytes decrypt with the pure-JS AES-GCM the vault now uses (works on plain-http LAN pages)
     const { gcm } = await import('@noble/ciphers/aes.js');
     const key = Buffer.from(held.report!.key, 'base64url');

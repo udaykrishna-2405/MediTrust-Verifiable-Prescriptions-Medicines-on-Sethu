@@ -1,7 +1,7 @@
 import { useParams } from 'react-router-dom';
 import { decodeQr, type QrKind, type QrPayloads } from '@meditrust/shared';
 
-const SEG: Record<string, QrKind> = { p: 'pack', d: 'doc', o: 'ord', t: 'org' };
+const SEG: Record<string, QrKind> = { p: 'pack', d: 'doc', o: 'ord', t: 'org', r: 'rec' };
 
 /** Decode the :payload of /p /d /o /t. Throws a readable error for a damaged link. */
 export function usePayload<K extends QrKind>(kind: K): { payload: QrPayloads[K] | null; raw: string; error: Error | null } {

@@ -4,9 +4,17 @@ import { one, q } from '../db';
 import { requireAuth } from '../auth';
 import { sethu } from '../sethu';
 import { decodeCredential } from '../sethu/sdjwt';
-import { decrypt } from '../util/crypto';
+import { decrypt, recordIdFromToken, recordToken } from '../util/crypto';
+import { config } from '../config';
+import { encodeQr, verifyWebUrl, type RecordVerifyResult } from '@meditrust/shared';
 import { ah, fail } from '../util/http';
 import { licenceOf, money, nameOfDid } from './common';
+
+/** The Record Verification QR printed on a lab report, receipt or invoice. */
+export function recordQrOf(credentialId: string) {
+  const t = recordToken(credentialId);
+  return { recordQr: encodeQr('rec', { v: 1, t }), verifyUrl: verifyWebUrl(config.VERIFY_WEB_URL, 'rec', { v: 1, t }) };
+}
 
 export const recordsRouter = Router();
 recordsRouter.get('/api/records/issued', requireAuth('lab', 'pharmacist', 'manufacturer'), ah(async (req, res) => {
@@ -48,7 +56,7 @@ recordsRouter.get('/api/invoices/:credentialId', requireAuth('manufacturer', 'ph
     seller: await party(d!.manufacturer_did, 'manufacturer'), buyer: await party(d!.pharmacy_did, 'pharmacy'),
     lines: [{ description: `${d!.brand} (${d!.generic}${d!.strength ? ` ${d!.strength}` : ''})`, batchNo: d!.batch_no, expiryDate: d!.expiry_date,
       quantity: d!.quantity, unitPrice: d!.unit_price, amount: money(subtotal) }],
-    subtotal: money(subtotal), gstRatePercent: '5', gstAmount: money(gst), total: d!.total_amount,
+    subtotal: money(subtotal), gstRatePercent: '5', gstAmount: money(gst), total: d!.total_amount, ...recordQrOf(id),
   });
 }));
 
@@ -66,7 +74,47 @@ recordsRouter.get('/api/records/issued/:credentialId', requireAuth('lab', 'pharm
     : await one<{ reason_text: string | null; reason_code: string }>('SELECT reason_text, reason_code FROM status_changes WHERE credential_id = $1 ORDER BY at DESC LIMIT 1', [id]);
   res.json({
     credentialId: id, recordId: r!.record_id, recordType: r!.record_type, status, ...(change ? { statusReason: change.reason_text || change.reason_code.replace(/_/g, ' ') } : {}),
-    issuedAt: String(claims.issued_at ?? new Date(r!.created_at).toISOString()), issuerName: String(claims.issuer_name ?? ''), holderDid: r!.holder_did, claims,
+    issuedAt: String(claims.issued_at ?? new Date(r!.created_at).toISOString()), issuerName: String(claims.issuer_name ?? ''), holderDid: r!.holder_did, claims, ...recordQrOf(id),
     ...(r!.report_ref && r!.report_key_enc && claims.report_sha256 ? { report: { ref: r!.report_ref, sha256: String(claims.report_sha256), key: decrypt(r!.report_key_enc).toString('utf8') } } : {}),
   });
+}));
+
+const inr = (v: unknown) => `₹${Number(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const asList = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);
+
+/** Public — behind the Record QR. Shows what the page should say, so a doctor or pharmacy can compare it with the paper. */
+recordsRouter.get('/api/record-verify/:token', ah(async (req, res) => {
+  const id = recordIdFromToken(String(req.params.token));
+  const r = id ? await one<{ credential_id: string; record_id: string; record_type: 'test_report' | 'receipt' | 'invoice'; issuer_did: string; created_at: string }>(
+    'SELECT credential_id, record_id, record_type, issuer_did, created_at FROM records WHERE credential_id = $1', [id]) : undefined;
+  if (!r) {
+    res.json({ outcome: 'invalid', checks: [{ name: 'record_found', ok: false, detail: 'No MediTrust record has this QR' }] } satisfies RecordVerifyResult);
+    return;
+  }
+  const claims = decodeCredential((await sethu.getCredential(r.credential_id)).credential).claims;
+  const { status } = await sethu.getCredentialStatus(r.credential_id).catch(() => ({ status: 'active' as const }));
+  const change = status === 'active' ? undefined
+    : await one<{ reason_text: string | null; reason_code: string }>('SELECT reason_text, reason_code FROM status_changes WHERE credential_id = $1 ORDER BY at DESC LIMIT 1', [r.credential_id]);
+  const lic = await licenceOf(r.issuer_did);
+  const licOk = lic?.status === 'active';
+  const details: { label: string; value: string }[] = [];
+  const add = (label: string, v: unknown) => { if (v != null && String(v).trim()) details.push({ label, value: String(v) }); };
+  add(r.record_type === 'invoice' ? 'Bill to' : 'Patient', claims.patient_name ?? claims.buyer_name);
+  if (r.record_type === 'test_report') { add('Tests', asList(claims.tests).join(', ')); add('Result summary', claims.result_summary); add('Report PDF', claims.report_sha256 ? 'Attached — fingerprint below' : undefined); }
+  if (asList(claims.items).length) add('Items', asList(claims.items).join(', '));
+  if (asList(claims.batch_nos).length) add('Batch', asList(claims.batch_nos).join(', '));
+  if (claims.total_amount != null) add(r.record_type === 'test_report' ? 'Bill total' : 'Total', inr(claims.total_amount));
+  const checks = [
+    { name: 'signature', ok: true, detail: 'Signed by the issuer\'s DID on Sethu' },
+    { name: 'issuer_licensed', ok: licOk, detail: `Licence ${lic?.status ?? 'not found'}` },
+    { name: 'revocation_status', ok: status === 'active', ...(status === 'active' ? {} : { detail: status === 'revoked' ? 'Withdrawn by the issuer' : `Record ${status}` }) },
+  ];
+  const outcome: RecordVerifyResult['outcome'] = status === 'revoked' ? 'withdrawn' : status !== 'active' ? 'under_review' : !licOk ? 'issuer_licence_inactive' : 'valid';
+  res.json({
+    outcome, checks, recordType: r.record_type, recordNo: r.record_id.replace(/-/g, '').slice(0, 10).toUpperCase(),
+    issuedAt: String(claims.issued_at ?? new Date(r.created_at).toISOString()),
+    ...(change ? { statusReason: change.reason_text || change.reason_code.replace(/_/g, ' ') } : {}),
+    issuer: { did: r.issuer_did, name: lic?.holder_name ?? (await nameOfDid(r.issuer_did)), ...(lic?.licence_no ? { licenceNo: lic.licence_no } : {}), licenceStatus: (lic?.status ?? 'unknown') as NonNullable<RecordVerifyResult['issuer']>['licenceStatus'] },
+    details, ...(claims.report_sha256 ? { reportSha256: String(claims.report_sha256) } : {}),
+  } satisfies RecordVerifyResult);
 }));

@@ -9,6 +9,7 @@ import { fmtDateTime } from '../hooks';
 import { Button } from './Button';
 import { ErrorNotice } from './ErrorNotice';
 import { Row } from './Page';
+import { QrCode } from './Data';
 import { ResultBanner, StatusBadge } from './Status';
 
 const inr = (v: unknown) => (v ? `₹${Number(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—');
@@ -77,7 +78,10 @@ export function RecordDocument({ r, api }: { r: IssuedRecordDetail; api: Pick<Ap
             </tbody>
           </table>
         )}
-        <footer className="mt-inv-foot"><div className="mt-hint">Issued as a verifiable credential from {r.issuerName}'s DID on Sethu · {r.credentialId}</div></footer>
+        <footer className="mt-inv-foot">
+          <div className="mt-hint">Issued as a verifiable credential from {r.issuerName}'s DID on Sethu · {r.credentialId}. {report ? 'Doctors' : 'Anyone'} can scan the QR to check it is genuine and not withdrawn.</div>
+          <QrCode value={r.verifyUrl} size={120} caption={report ? 'Scan to verify this report' : 'Scan to verify'} />
+        </footer>
       </article>
       {report && r.report && (
         <div className="mt-stack mt-no-print">

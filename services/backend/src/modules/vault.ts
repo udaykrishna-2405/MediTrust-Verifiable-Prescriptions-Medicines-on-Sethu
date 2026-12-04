@@ -9,6 +9,7 @@ import { ah } from '../util/http';
 import { decrypt } from '../util/crypto';
 import { nameOfDid } from './common';
 import { orderQrOf, type OrderRow } from './orders';
+import { recordQrOf } from './records';
 
 export async function heldCredentials(did: string): Promise<VaultCredential[]> {
   const list = await sethu.listCredentials('held', did);
@@ -31,6 +32,7 @@ export async function heldCredentials(did: string): Promise<VaultCredential[]> {
     }
     if (schemaId === SCHEMA_IDS.record) {
       const r = await one<{ report_ref: string | null; report_key_enc: Buffer | null }>('SELECT report_ref, report_key_enc FROM records WHERE credential_id = $1', [c.credential_id]);
+      if (r) item.verifyUrl = recordQrOf(c.credential_id).verifyUrl;
       if (r?.report_ref && r.report_key_enc && dec.claims.report_sha256) item.report = { ref: r.report_ref, sha256: String(dec.claims.report_sha256), key: decrypt(r.report_key_enc).toString('utf8') };
     }
     out.push(item);

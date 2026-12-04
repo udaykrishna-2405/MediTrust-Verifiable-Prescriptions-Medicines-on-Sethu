@@ -60,7 +60,7 @@ export function InvoiceDocument({ inv, verifyValue }: { inv: Invoice; verifyValu
           This invoice is a verifiable credential issued by {inv.seller.name}'s DID on Sethu. Its status is checked live:
           a withdrawn invoice shows as withdrawn everywhere. Generated {fmtDateTime(new Date().toISOString())}.
         </div>
-        {verifyValue && <QrCode value={verifyValue} size={110} />}
+        {(verifyValue ?? inv.verifyUrl) && <QrCode value={verifyValue ?? inv.verifyUrl} size={120} caption="Scan to verify this invoice" />}
       </footer>
     </article>
   );

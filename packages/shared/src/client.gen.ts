@@ -53,6 +53,9 @@ export function createApiClient(opts: ClientOptions) {
     /** GET /api/doctor-authorisations/{authzId} — Sealed doctor approval for an order (regulator, the doctor, the patient) */
     getDoctorAuthorisation: (params: { authzId: string }) =>
       request(opts, { method: 'GET', path: `/api/doctor-authorisations/${encodeURIComponent(params.authzId)}`, auth: true, responseSchema: S.DoctorAuthorisationSchema }),
+    /** GET /api/record-verify/{token} — Public check behind the Record QR — genuine, issuer licensed, not withdrawn, and what the page says */
+    verifyRecordQr: (params: { token: string }) =>
+      request(opts, { method: 'GET', path: `/api/record-verify/${encodeURIComponent(params.token)}`, auth: false, responseSchema: S.RecordVerifyResultSchema }),
     /** GET /api/order-verify/{orderToken} — Public check behind the Order QR — authentic, doctor licensed, fill status; no medical details */
     verifyOrderQr: (params: { orderToken: string }) =>
       request(opts, { method: 'GET', path: `/api/order-verify/${encodeURIComponent(params.orderToken)}`, auth: false, responseSchema: S.OrderVerifyResultSchema }),
