@@ -103,10 +103,18 @@ export function Share() {
           {cred && (
             <Card title="What they will see">
               <div className="mt-stack">
-                {offered.map((n) => (
+                {offered.filter((n) => n !== 'report_sha256').map((n) => (
                   <label key={n} className="mt-list-item">
-                    <input type="checkbox" checked={picked.has(n)} onChange={(e) => { const s = new Set(picked); if (e.target.checked) s.add(n); else s.delete(n); setPicked(s); }} />
-                    <span><strong>{humanize(n)}</strong><div className="mt-hint">{String(Array.isArray(cred.claims[n]) ? (cred.claims[n] as unknown[]).join(', ') : cred.claims[n])}</div></span>
+                    <input type="checkbox" checked={picked.has(n)} onChange={(e) => {
+                      const s = new Set(picked);
+                      // The PDF goes as one item: its file reference and its fingerprint travel together.
+                      const names = n === 'report_ref' ? ['report_ref', 'report_sha256'].filter((x) => offered.includes(x)) : [n];
+                      names.forEach((x) => (e.target.checked ? s.add(x) : s.delete(x)));
+                      setPicked(s);
+                    }} />
+                    {n === 'report_ref'
+                      ? <span><strong>Lab report PDF</strong><div className="mt-hint">The doctor can open the report file. It stays encrypted for everyone else.</div></span>
+                      : <span><strong>{humanize(n)}</strong><div className="mt-hint">{String(Array.isArray(cred.claims[n]) ? (cred.claims[n] as unknown[]).join(', ') : cred.claims[n])}</div></span>}
                   </label>
                 ))}
                 {!!hidden.length && <p className="mt-hint">Stays hidden: {hidden.map(humanize).join(', ')}.</p>}
