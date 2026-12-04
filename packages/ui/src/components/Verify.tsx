@@ -64,7 +64,7 @@ export function OrderVerifyView({ r }: { r: OrderVerifyResult }) {
       <KeyValue items={[
         ...(r.doctor ? [{ label: 'Doctor', value: `${r.doctor.name} · ${r.doctor.regNo}` }, { label: 'Licence', value: <StatusBadge status={r.doctor.licenceStatus} /> }] : []),
         ...(r.authorisation ? [{ label: 'Approved', value: `${fmtDateTime(r.authorisation.authorisedAt)} · ${r.authorisation.passkeyVerified ? 'passkey verified' : 'passkey NOT verified'}` }] : []),
-        ...(r.fill ? [{ label: 'Given so far', value: <StatusBadge status={r.fill.status}>{`${r.fill.fills} time(s)`}</StatusBadge> }] : []),
+        ...(r.fill ? [{ label: 'Given so far', value: <><StatusBadge status={r.fill.status} /> {r.fill.fills} visit{r.fill.fills === 1 ? '' : 's'}{r.fill.lastFilledAt ? `, last ${fmtDateTime(r.fill.lastFilledAt)}` : ''}</> }] : []),
         ...(r.validUntil ? [{ label: 'Valid until', value: fmtDate(r.validUntil) }] : []),
       ]} />
       <CheckList checks={r.checks} />
