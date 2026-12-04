@@ -51,6 +51,7 @@ export function Issued() {
           { header: '', cell: (r) => (
             <Row>
               <Button size="sm" variant="secondary" onClick={() => nav(`/issued/${encodeURIComponent(r.credentialId)}`)}>View</Button>
+              <Button size="sm" variant="secondary" onClick={() => nav(`/issued/${encodeURIComponent(r.credentialId)}?print=1`)}>Print bill</Button>
               {r.status === 'active' && <Button size="sm" variant="ghost" onClick={() => open(r.credentialId, 'suspend')}>Review</Button>}
               {r.status === 'suspended' && <Button size="sm" variant="ghost" onClick={() => open(r.credentialId, 'reinstate')}>Reinstate</Button>}
               {r.status !== 'revoked' && <Button size="sm" variant="ghost" onClick={() => open(r.credentialId, 'revoke')}>Withdraw</Button>}

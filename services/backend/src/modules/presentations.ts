@@ -46,8 +46,18 @@ async function view(r: RequestRow, includeResult: boolean, qr?: string): Promise
   const lic = type ? await licenceCheck(verifier.did, type) : undefined;
   const rule = DISCLOSURE[r.purpose];
   const result = includeResult ? resultOf(r) : undefined;
+  let order: PresentationRequest['order'];
+  if (r.order_id_hash) {
+    const o = await one<{ order_type: 'medicine' | 'test'; status: string; title: string; quantity_total: number | null; quantity_left: number | null; doctor_did: string; valid_until: string }>(
+      `SELECT order_type, status, title, quantity_total, quantity_left, doctor_did, to_char(valid_until, 'YYYY-MM-DD') AS valid_until FROM orders WHERE order_id_hash = $1`, [r.order_id_hash]);
+    if (o) {
+      const expired = o.status !== 'used_up' && o.status !== 'cancelled' && new Date(`${o.valid_until}T23:59:59Z`).getTime() < Date.now();
+      order = { orderType: o.order_type, state: expired ? 'expired' : o.status, title: o.title, doctorName: await nameOfDid(o.doctor_did),
+        ...(o.quantity_total != null ? { quantityTotal: o.quantity_total, quantityLeft: o.quantity_left ?? 0 } : {}) };
+    }
+  }
   return {
-    requestId: r.id, purpose: r.purpose, audience: r.audience, nonce: r.nonce,
+    requestId: r.id, purpose: r.purpose, audience: r.audience, nonce: r.nonce, ...(order ? { order } : {}),
     requestedClaims: [...rule.disclose], acceptedSchemas: [rule.schemaId],
     verifier: { name: verifier.org_name ?? displayName(verifier), did: verifier.did, role: verifier.role,
       licence: { type: type ?? 'none', status: lic ? lic.status : 'none' } },

@@ -53,7 +53,8 @@ export function AskPatient({ api, purpose, orderToken, patientDid, onDone, onCan
     const code = (error as { code?: string }).code ?? '';
     if (['ORDER_USED_UP', 'TEST_ALREADY_REPORTED', 'ORDER_CANCELLED', 'ORDER_EXPIRED', 'WRONG_ORDER_TYPE', 'ORDER_TOKEN_INVALID'].includes(code)) {
       return (
-        <ResultBanner tone="bad" title={code === 'TEST_ALREADY_REPORTED' ? 'Test already completed' : code === 'WRONG_ORDER_TYPE' ? 'Wrong place for this order' : 'Order not accepted'} detail={(error as Error).message}>
+        <ResultBanner tone="bad" title={code === 'TEST_ALREADY_REPORTED' ? 'Test already completed' : code === 'ORDER_USED_UP' ? 'Prescription used up' : code === 'ORDER_CANCELLED' ? 'Cancelled by the doctor' : code === 'ORDER_EXPIRED' ? 'Prescription expired' : code === 'WRONG_ORDER_TYPE' ? 'Wrong place for this order' : 'Order not accepted'}
+          detail={`${(error as Error).message}${['ORDER_USED_UP', 'ORDER_EXPIRED', 'ORDER_CANCELLED'].includes(code) ? '. Ask the patient to visit their doctor for a new prescription.' : ''}`}>
           {onCancel && <Button variant="secondary" onClick={onCancel}>Scan another</Button>}
         </ResultBanner>
       );

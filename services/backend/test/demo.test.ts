@@ -226,6 +226,8 @@ test('full MediTrust journey with attacks', async (t) => {
     const d2 = await pharmX.api.createDispense({ requestId: v2.requestId, quantity: 5, lineItems: [{ name: 'Feverex 500 mg', qty: 5, unitPrice: '2.00', batchNo: 'TST1', serials: [batch.packs[1].serial] }] });
     assert.equal(d2.quantityLeft, 0);
     assert.equal(d2.orderRevoked, true);
+    const seen = (await asha.api.getPresentationRequest({ requestId: v2.requestId })).order;
+    assert.deepEqual([seen?.state, seen?.quantityLeft, seen?.quantityTotal, seen?.orderType], ['used_up', 0, 10, 'medicine']);
     // used up: refused at scan time, before the patient is asked
     assert.equal(await code(pharmX.api.createPresentationRequest({ purpose: 'dispense', orderToken: token })), 'ORDER_USED_UP');
     assert.equal((await createApiClient({ baseUrl: base }).verifyOrderQr({ orderToken: token })).outcome, 'used_up');

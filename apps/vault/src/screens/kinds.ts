@@ -29,7 +29,7 @@ export function stateOf(c: VaultCredential): { status: string; label: string; de
   if (kindOf(c) === 'order' && c.orderState) {
     const test = c.claims.order_type === 'test';
     switch (c.orderState) {
-      case 'used_up': return { status: test ? 'verified' : 'used_up', label: test ? 'Completed' : 'Used up', detail: test ? 'The lab has issued your report — find it under Lab reports.' : 'All the medicine on this prescription has been given.' };
+      case 'used_up': return { status: test ? 'verified' : 'used_up', label: test ? 'Completed' : 'Used up', detail: test ? 'The lab has issued your report — find it under Lab reports.' : 'All the medicine on this prescription has been given. Please visit your doctor for a new prescription if you need more.' };
       case 'cancelled': return { status: 'revoked', label: 'Cancelled', detail: 'Your doctor cancelled this order. It cannot be used.' };
       case 'expired': return { status: 'expired', label: 'Expired', detail: 'This order is past its validity date.' };
       case 'partly_filled': return { status: 'active', label: 'Partly given' };

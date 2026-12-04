@@ -20,7 +20,7 @@ export function RecordDocument({ r, api }: { r: IssuedRecordDetail; api: Pick<Ap
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<unknown>(null);
   const report = r.recordType === 'test_report';
-  const title = report ? 'Lab report & bill' : r.recordType === 'receipt' ? 'Pharmacy receipt' : 'Invoice';
+  const title = report ? 'Lab report & bill' : r.recordType === 'receipt' ? 'Tax invoice / receipt' : 'Invoice';
   const openPdf = async () => {
     setBusy(true); setErr(null);
     try {

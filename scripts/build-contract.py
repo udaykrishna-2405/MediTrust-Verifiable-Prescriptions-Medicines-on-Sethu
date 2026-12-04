@@ -157,6 +157,8 @@ comp("PresentationRequest", O({"requestId": UUID, "purpose": R("Purpose"), "audi
     "verifier": O({"name": S(), "did": DID, "role": S(),
                    "licence": O({"type": E("doctor", "lab", "pharmacy", "manufacturer", "none"), "status": E("active", "suspended", "revoked", "expired", "unknown", "none")})}),
     "status": R("RequestStatus"), "expiresAt": DT, "qr?": S(description="mt:req: string, create response only"),
+    "order?": O({"orderType": R("OrderType"), "state": S(description="issued | partly_filled | used_up | cancelled | expired"), "title": S(),
+                 "quantityTotal?": I(), "quantityLeft?": I(), "doctorName?": S()}, desc="For a scanned Order QR: the order's current state, so both sides see why it can or cannot be used"),
     "result?": R("VerificationResult")}))
 comp("RespondPresentation", O({"credentialId": S(), "disclose": A(S())}))
 comp("RespondPresentationResult", O({"status": R("RequestStatus"), "errorCode?": S()}))

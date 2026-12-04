@@ -39,6 +39,15 @@ export function Share() {
   if (!r || !rule) return <Page title="Request">{req.error ? <ErrorNotice error={req.error} /> : null}</Page>;
 
   const v = r.verifier;
+  const ord = r.order;
+  const closed = ord && ['used_up', 'cancelled', 'expired'].includes(ord.state) ? ord : undefined;
+  const closedText = closed && (closed.state === 'used_up'
+    ? closed.orderType === 'medicine'
+      ? { title: 'No medicine left on this prescription', detail: `All ${closed.quantityTotal ?? ''} of ${closed.title}${closed.doctorName ? ` from ${closed.doctorName}` : ''} has already been given. Please visit your doctor for a new prescription.` }
+      : { title: 'This test is already done', detail: `The lab has issued your report for ${closed.title}. You'll find it under Lab reports in your wallet.` }
+    : closed.state === 'cancelled'
+      ? { title: 'Your doctor cancelled this order', detail: `${closed.title} can no longer be used. Please visit your doctor if you still need it.` }
+      : { title: 'This prescription has expired', detail: `${closed.title} is past its validity date. Please visit your doctor for a new prescription.` });
   const licensed = v.licence.type === 'none' || v.licence.status === 'active';
   const open = r.status === 'pending';
   const approve = async () => {
@@ -58,7 +67,17 @@ export function Share() {
   return (
     <Page title={rule.label} subtitle="Check who is asking before you approve.">
       {err ? <ErrorNotice error={err} /> : null}
-      {!open && <ResultBanner status={r.status} detail="This request is closed." />}
+      {closedText && <ResultBanner tone="bad" title={closedText.title} detail={closedText.detail} />}
+      {!open && !closedText && <ResultBanner status={r.status} detail="This request is closed." />}
+      {ord && !closed && (
+        <Card title="About this order">
+          <KeyValue items={[
+            { label: ord.orderType === 'medicine' ? 'Medicine' : 'Tests', value: ord.title },
+            ...(ord.doctorName ? [{ label: 'Prescribed by', value: ord.doctorName }] : []),
+            ...(ord.quantityTotal != null ? [{ label: 'Left on this prescription', value: `${ord.quantityLeft} of ${ord.quantityTotal}` }] : []),
+          ]} />
+        </Card>
+      )}
       <Card title="Who is asking">
         <KeyValue items={[
           { label: 'Name', value: v.name },
@@ -67,10 +86,10 @@ export function Share() {
         ]} />
         {!licensed && <ResultBanner tone="bad" title="Do not share" detail={`Their ${v.licence.type} licence is ${v.licence.status}. MediTrust will refuse this request.`} />}
       </Card>
-      {licensed && open && (
+      {licensed && open && !closed && (
         <>
           <Card title="Which credential">
-            {!usable.length ? <p>You have no active credential this request accepts.</p> : (
+            {!usable.length ? <p>{ord ? 'This order is no longer in your wallet as usable. Please visit your doctor for a new one.' : 'You have no active credential this request accepts.'}</p> : (
               <div className="mt-stack">
                 {usable.map((c) => (
                   <label key={c.credentialId} className="mt-list-item">

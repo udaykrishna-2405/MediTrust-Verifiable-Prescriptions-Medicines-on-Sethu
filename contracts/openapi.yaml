@@ -1462,6 +1462,17 @@ components:
         status: { $ref: "#/components/schemas/RequestStatus" }
         expiresAt: { type: "string", format: "date-time" }
         qr: { type: "string", description: "mt:req: string, create response only" }
+        order:
+          type: "object"
+          description: "For a scanned Order QR: the order's current state, so both sides see why it can or cannot be used"
+          required: ["orderType", "state", "title"]
+          properties:
+            orderType: { $ref: "#/components/schemas/OrderType" }
+            state: { type: "string", description: "issued | partly_filled | used_up | cancelled | expired" }
+            title: { type: "string" }
+            quantityTotal: { type: "integer" }
+            quantityLeft: { type: "integer" }
+            doctorName: { type: "string" }
         result: { $ref: "#/components/schemas/VerificationResult" }
     RespondPresentation:
       type: "object"
