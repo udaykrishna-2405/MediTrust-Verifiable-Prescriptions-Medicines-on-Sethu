@@ -20,7 +20,7 @@ Built from `@meditrust/ui` ([docs/12](../../docs/12-ui-design-system.md)); calls
 
 | Route | Screen | What it does | API calls |
 | --- | --- | --- | --- |
-| `/` | Wallet | Health ID card with the My ID QR; orders, reports, receipts grouped, with live status. | `getVaultCredentials`, `ackVaultCredentials` |
+| `/` | Wallet | Health ID card with the My ID QR; orders, reports, receipts grouped, with live status; refreshes every 5 s, so a new prescription appears without reloading. | `getVaultCredentials`, `ackVaultCredentials` |
 | `/credential/:id` | Credential | All claims, proof, Order QR to show at the counter, lab PDF decrypted in the browser after the sha256 check. | `getVaultCredentials`, `getFile` |
 | `/scan` | Scan | One scanner: request → consent; counter → licence (check 10); Doctor QR → profile; pack → genuine?; order → valid? | `checkLicence`, `getDoctorProfile`, `verifyPack`, `verifyOrderQr` |
 | `/inbox` | Requests | Requests waiting for this patient (polls). | `getVaultRequests` |

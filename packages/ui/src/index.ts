@@ -19,3 +19,4 @@ export * from './components/AskPatient';
 export * from './components/Verify';
 export * from './components/Profile';
 export * from './components/Invoice';
+export * from './components/Prescription';

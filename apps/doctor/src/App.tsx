@@ -6,6 +6,7 @@ import { NAV } from './screens';
 import { Home } from './screens/Home';
 import { Consult } from './screens/Consult';
 import { History } from './screens/History';
+import { PrescriptionPrintPage } from './screens/PrescriptionPrintPage';
 import { Reports } from './screens/Reports';
 import { Identity } from './screens/Identity';
 
@@ -24,6 +25,7 @@ export function App() {
         <Route path="/" element={<Home />} />
         <Route path="/consult" element={<Consult />} />
         <Route path="/history" element={<History />} />
+        <Route path="/history/:orderId/print" element={<PrescriptionPrintPage />} />
         <Route path="/reports" element={<Reports />} />
         <Route path="/identity" element={<Identity />} />
         <Route path="/profile" element={<ProfilePage api={api} />} />

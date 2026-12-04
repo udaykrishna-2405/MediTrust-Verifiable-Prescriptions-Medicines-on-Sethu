@@ -231,6 +231,25 @@ paths:
                 type: "array"
                 items: { $ref: "#/components/schemas/OrderSummary" }
 
+  /api/orders/{orderId}/print:
+    get:
+      tags: ["orders"]
+      operationId: "getPrescriptionPrint"
+      summary: "Printable prescription or test order with its Order QR (issuing doctor or the patient)"
+      parameters:
+        - name: "orderId"
+          in: "path"
+          required: true
+          schema: { type: "string", format: "uuid" }
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema: { $ref: "#/components/schemas/PrescriptionPrint" }
+        "403": { $ref: '#/components/responses/Error' }
+        "404": { $ref: '#/components/responses/Error' }
+
   /api/orders/{orderId}/cancel:
     post:
       tags: ["orders"]
@@ -1826,6 +1845,61 @@ components:
         gstRatePercent: { type: "string", examples: ["5"] }
         gstAmount: { $ref: "#/components/schemas/Money" }
         total: { $ref: "#/components/schemas/Money" }
+    PrescriptionPrint:
+      description: "A prescription or test order laid out for printing, with its Order QR. For the issuing doctor and the patient."
+      type: "object"
+      required: ["orderId", "credentialId", "orderType", "issuedAt", "validUntil", "status", "contentHashShort", "doctor", "patient", "orderQr", "verifyUrl"]
+      properties:
+        orderId: { type: "string", format: "uuid" }
+        credentialId: { type: "string" }
+        orderType: { $ref: "#/components/schemas/OrderType" }
+        issuedAt: { type: "string", format: "date-time" }
+        validUntil: { $ref: "#/components/schemas/IsoDate" }
+        status: { type: "string", description: "issued | partly_filled | used_up | expired | cancelled" }
+        contentHashShort: { type: "string", minLength: 8, maxLength: 8 }
+        doctor:
+          type: "object"
+          required: ["name", "regNo", "did"]
+          properties:
+            name: { type: "string" }
+            regNo: { type: "string" }
+            did: { type: "string", minLength: 8 }
+            qualification: { type: "string" }
+            specialty: { type: "string" }
+            authority: { type: "string" }
+            address: { type: "string" }
+        patient:
+          type: "object"
+          required: ["name", "ageBand"]
+          properties:
+            name: { type: "string" }
+            ageBand: { $ref: "#/components/schemas/AgeBand" }
+            healthId: { type: "string" }
+            weightKg: { type: "number", description: "kg" }
+        diagnosis: { type: "string" }
+        medicine:
+          type: "object"
+          required: ["generic"]
+          properties:
+            generic: { type: "string" }
+            strength: { type: "string" }
+            form: { type: "string" }
+            dosage: { type: "string" }
+            quantityTotal: { type: "integer" }
+            maxPerFill: { type: "integer" }
+            schedule: { type: "string" }
+        tests:
+          type: "array"
+          items: { type: "string" }
+        testNotes: { type: "string" }
+        given:
+          type: "object"
+          required: ["fills"]
+          properties:
+            fills: { type: "integer" }
+            quantityLeft: { type: "integer" }
+        orderQr: { type: "string", description: "mt:ord: string" }
+        verifyUrl: { type: "string" }
     AuditVerify:
       type: "object"
       required: ["ok", "length"]

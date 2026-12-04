@@ -102,6 +102,8 @@ export const InvoicePartySchema = z.object({ name: z.string(), did: z.string().m
 export const InvoiceLineSchema = z.object({ description: z.string(), batchNo: z.string(), expiryDate: IsoDateSchema, quantity: z.number().int().min(1), unitPrice: MoneySchema, amount: MoneySchema });
 /** A manufacturer's GST invoice to a pharmacy (T3 record_type = invoice), ready to print. */
 export const InvoiceSchema = z.object({ credentialId: z.string(), invoiceNo: z.string(), dispatchId: z.string(), issuedAt: z.string().datetime(), status: CredentialStatusValueSchema, statusReason: z.string().optional(), seller: InvoicePartySchema, buyer: InvoicePartySchema, lines: z.array(InvoiceLineSchema), subtotal: MoneySchema, gstRatePercent: z.string(), gstAmount: MoneySchema, total: MoneySchema });
+/** A prescription or test order laid out for printing, with its Order QR. For the issuing doctor and the patient. */
+export const PrescriptionPrintSchema = z.object({ orderId: z.string().uuid(), credentialId: z.string(), orderType: OrderTypeSchema, issuedAt: z.string().datetime(), validUntil: IsoDateSchema, status: z.string(), contentHashShort: z.string().min(8).max(8), doctor: z.object({ name: z.string(), regNo: z.string(), did: z.string().min(8), qualification: z.string().optional(), specialty: z.string().optional(), authority: z.string().optional(), address: z.string().optional() }), patient: z.object({ name: z.string(), ageBand: AgeBandSchema, healthId: z.string().optional(), weightKg: z.number().optional() }), diagnosis: z.string().optional(), medicine: z.object({ generic: z.string(), strength: z.string().optional(), form: z.string().optional(), dosage: z.string().optional(), quantityTotal: z.number().int().optional(), maxPerFill: z.number().int().optional(), schedule: z.string().optional() }).optional(), tests: z.array(z.string()).optional(), testNotes: z.string().optional(), given: z.object({ fills: z.number().int(), quantityLeft: z.number().int().optional() }).optional(), orderQr: z.string(), verifyUrl: z.string() });
 export const AuditVerifySchema = z.object({ ok: z.boolean(), length: z.number().int(), brokenAtSeq: z.number().int().optional() });
 
 export type Error = z.infer<typeof ErrorSchema>;
@@ -174,4 +176,5 @@ export type IssuedRecord = z.infer<typeof IssuedRecordSchema>;
 export type InvoiceParty = z.infer<typeof InvoicePartySchema>;
 export type InvoiceLine = z.infer<typeof InvoiceLineSchema>;
 export type Invoice = z.infer<typeof InvoiceSchema>;
+export type PrescriptionPrint = z.infer<typeof PrescriptionPrintSchema>;
 export type AuditVerify = z.infer<typeof AuditVerifySchema>;

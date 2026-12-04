@@ -134,6 +134,14 @@ test('full MediTrust journey with attacks', async (t) => {
     const pub = await createApiClient({ baseUrl: base }).verifyOrderQr({ orderToken: token });
     assert.equal(pub.outcome, 'valid');
     assert.equal(pub.authorisation?.approvalVerified, true);
+    // reprint: the doctor and the patient get the full prescription with the same Order QR; nobody else
+    const rx = await drA.api.getPrescriptionPrint({ orderId: order.orderId });
+    assert.equal(rx.orderQr, order.orderQr);
+    assert.equal(rx.patient.name, 'Meera');
+    assert.equal(rx.medicine?.generic, 'Paracetamol');
+    assert.ok(rx.patient.healthId?.startsWith('MT-HID-'));
+    assert.equal((await asha.api.getPrescriptionPrint({ orderId: order.orderId })).verifyUrl, order.verifyUrl);
+    assert.equal(await code(pharmX.api.getPrescriptionPrint({ orderId: order.orderId })), 'FORBIDDEN');
     const text = JSON.stringify(pub);
     for (const secret of ['Paracetamol', 'Viral', 'Meera', 'MT-HID']) assert.ok(!text.includes(secret), `public page leaks ${secret}`);
     assert.equal((await createApiClient({ baseUrl: base }).verifyOrderQr({ orderToken: 'forged-token' })).outcome, 'invalid');

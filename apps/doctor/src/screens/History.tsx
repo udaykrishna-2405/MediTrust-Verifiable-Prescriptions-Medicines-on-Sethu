@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { REVOCATION_REASONS } from '@meditrust/shared';
 import { Button, Card, DataTable, ErrorNotice, Page, Row, SelectField, Spinner, StatusBadge, TextField, fmtDateTime, useLoad } from '@meditrust/ui';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
 
 export function History() {
+  const nav = useNavigate();
   const { data, loading, error, reload } = useLoad(() => api.listMyOrders());
   const [cancelId, setCancelId] = useState('');
   const [reason, setReason] = useState<string>('cancelled_by_doctor');
@@ -37,7 +39,12 @@ export function History() {
           { header: 'Order', cell: (o) => o.title },
           { header: 'Given', cell: (o) => (o.quantityTotal !== undefined ? `${o.quantityTotal - (o.quantityLeft ?? 0)} of ${o.quantityTotal}` : '—') },
           { header: 'Status', cell: (o) => <StatusBadge status={o.status} /> },
-          { header: '', cell: (o) => (o.status === 'issued' || o.status === 'partly_filled' ? <Button size="sm" variant="ghost" onClick={() => setCancelId(o.orderId)}>Cancel</Button> : null) },
+          { header: '', cell: (o) => (
+            <Row>
+              <Button size="sm" variant="secondary" onClick={() => nav(`/history/${o.orderId}/print`)}>Print</Button>
+              {(o.status === 'issued' || o.status === 'partly_filled') && <Button size="sm" variant="ghost" onClick={() => setCancelId(o.orderId)}>Cancel</Button>}
+            </Row>
+          ) },
         ]} />
       )}
     </Page>

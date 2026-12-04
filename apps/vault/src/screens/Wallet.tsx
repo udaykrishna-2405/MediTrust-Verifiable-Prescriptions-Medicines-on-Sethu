@@ -9,9 +9,16 @@ const ORDER: Kind[] = ['order', 'report', 'receipt', 'licence', 'other'];
 
 export function Wallet() {
   const { user } = useSession();
-  const { data, loading, error } = useLoad(() => api.getVaultCredentials());
+  const { data, loading, error, reload } = useLoad(() => api.getVaultCredentials());
+  // New prescriptions, reports and receipts appear without a reload: refresh every 5 s and when the tab comes back.
+  useEffect(() => {
+    const t = setInterval(() => void reload(), 5000);
+    const onFocus = () => void reload();
+    window.addEventListener('focus', onFocus);
+    return () => { clearInterval(t); window.removeEventListener('focus', onFocus); };
+  }, [reload]);
   useEffect(() => { if (data?.length) void api.ackVaultCredentials({ credentialIds: data.map((c) => c.credentialId) }).catch(() => undefined); }, [data]);
-  if (loading) return <Page title="Wallet"><Spinner /></Page>;
+  if (loading && !data) return <Page title="Wallet"><Spinner /></Page>;
   const all = data ?? [];
   const hid = all.find((c) => kindOf(c) === 'healthId');
   return (

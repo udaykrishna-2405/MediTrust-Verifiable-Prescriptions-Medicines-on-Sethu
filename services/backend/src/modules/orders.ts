@@ -16,6 +16,7 @@ import { one, q } from '../db';
 import { audit } from '../audit';
 import { requireAuth } from '../auth';
 import { sethu } from '../sethu';
+import { decodeCredential } from '../sethu/sdjwt';
 import { ah, fail, parse } from '../util/http';
 import { approvalSeal, decrypt, decryptJson, encrypt, encryptJson, randomToken, sha256Hex } from '../util/crypto';
 import { addDays, endOfDay, licenceCheck, licenceOf, logStatusChange, nowIso } from './common';
@@ -154,6 +155,36 @@ ordersRouter.post('/api/orders/:orderId/cancel', requireAuth('doctor'), ah(async
   await revokeOrder(o!, 'cancelled_by_doctor', b.reasonText, req.account!.id);
   await q(`UPDATE orders SET status = 'cancelled' WHERE order_id_hash = $1`, [o!.order_id_hash]);
   res.status(204).end();
+}));
+
+/** Printable prescription / test order with its Order QR — for the issuing doctor and the patient (holder). */
+ordersRouter.get('/api/orders/:orderId/print', requireAuth('doctor', 'patient'), ah(async (req, res) => {
+  const o = await one<OrderRow & { verify_token_enc: Buffer; order_id: string; created_at: string; valid_until: string; fills: number; quantity_left: number | null }>(
+    `SELECT *, to_char(valid_until, 'YYYY-MM-DD') AS valid_until FROM orders WHERE order_id::text = $1`, [String(req.params.orderId)]);
+  if (!o) fail(404, 'NOT_FOUND');
+  const me = req.account!;
+  if (me.did !== o!.doctor_did && me.did !== o!.holder_did) fail(403, 'FORBIDDEN');
+  const c = decodeCredential((await sethu.getCredential(o!.credential_id)).credential).claims as Record<string, unknown>;
+  const lic = await licenceOf(o!.doctor_did, 'doctor');
+  const token = decrypt(o!.verify_token_enc).toString('utf8');
+  const str = (k: string) => (typeof c[k] === 'string' && c[k] ? { [k]: c[k] as string } : {});
+  res.json({
+    orderId: o!.order_id, credentialId: o!.credential_id, orderType: o!.order_type, issuedAt: String(c.issued_at ?? new Date(o!.created_at).toISOString()),
+    validUntil: o!.valid_until, status: o!.status, contentHashShort: o!.content_hash.slice(0, 8),
+    doctor: { name: String(c.prescriber_name ?? lic?.holder_name ?? ''), regNo: String(c.prescriber_reg_no ?? lic?.licence_no ?? ''), did: o!.doctor_did,
+      ...(lic?.qualification ? { qualification: lic.qualification } : {}), ...(lic?.specialty ? { specialty: lic.specialty } : {}),
+      ...(lic?.authority ? { authority: lic.authority } : {}), ...(lic?.address ? { address: lic.address } : {}) },
+    patient: { name: String(c.patient_name ?? ''), ageBand: c.age_band, ...(c.health_id ? { healthId: String(c.health_id) } : {}),
+      ...(typeof c.weight_kg === 'number' ? { weightKg: c.weight_kg } : {}) },
+    ...(c.diagnosis ? { diagnosis: String(c.diagnosis) } : {}),
+    ...(o!.order_type === 'medicine' ? { medicine: { generic: String(c.drug_generic ?? o!.title), ...(c.strength ? { strength: String(c.strength) } : {}),
+      ...(c.form ? { form: String(c.form) } : {}), ...(c.dosage ? { dosage: String(c.dosage) } : {}),
+      ...(typeof c.quantity_total === 'number' ? { quantityTotal: c.quantity_total } : {}), ...(typeof c.max_per_fill === 'number' ? { maxPerFill: c.max_per_fill } : {}),
+      ...str('schedule') } } : {}),
+    ...(Array.isArray(c.tests) ? { tests: (c.tests as unknown[]).map(String) } : {}), ...(c.test_notes ? { testNotes: String(c.test_notes) } : {}),
+    given: { fills: o!.fills, ...(o!.quantity_left != null ? { quantityLeft: o!.quantity_left } : {}) },
+    orderQr: encodeQr('ord', { v: 1, t: token }), verifyUrl: verifyWebUrl(config.VERIFY_WEB_URL, 'ord', { v: 1, t: token }),
+  });
 }));
 
 ordersRouter.get('/api/doctor-authorisations/:authzId', requireAuth('doctor', 'regulator', 'patient'), ah(async (req, res) => {

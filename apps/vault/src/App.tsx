@@ -5,6 +5,7 @@ import { Link } from './Link';
 import { NAV } from './screens';
 import { Wallet } from './screens/Wallet';
 import { CredentialDetail } from './screens/CredentialDetail';
+import { PrescriptionPrintPage } from './screens/PrescriptionPrintPage';
 import { Scan } from './screens/Scan';
 import { Inbox } from './screens/Inbox';
 import { Share } from './screens/Share';
@@ -25,6 +26,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<Wallet />} />
         <Route path="/credential/:id" element={<CredentialDetail />} />
+        <Route path="/print/:orderId" element={<PrescriptionPrintPage />} />
         <Route path="/scan" element={<Scan />} />
         <Route path="/inbox" element={<Inbox />} />
         <Route path="/share/:requestId" element={<Share />} />

@@ -30,7 +30,7 @@ export function CredentialDetail() {
       {err ? <ErrorNotice error={err} /> : null}
       {c.status && c.status !== 'active' && <ResultBanner status={c.status} detail={k === 'order' ? 'The doctor cancelled this, or it is used up. It cannot be used again.' : 'The issuer withdrew or paused this.'} />}
       {k === 'order' && c.verifyUrl && c.status === 'active' && (
-        <Card title="Show at the pharmacy or lab"><QrCode value={c.verifyUrl} caption="They scan this, then ask your vault for the details. The QR itself shows no medical details." /></Card>
+        <Card title="Show at the pharmacy or lab"><QrCode value={c.verifyUrl} caption="They scan this, then ask your vault for the details. The QR itself shows no medical details." /><Row><Link href={`/print/${String(c.claims.order_id)}`}>Print prescription</Link></Row></Card>
       )}
       {k === 'report' && c.report && (
         <Card title="Report file">

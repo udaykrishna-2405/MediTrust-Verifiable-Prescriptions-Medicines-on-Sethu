@@ -22,7 +22,7 @@ Built from `@meditrust/ui` ([docs/12](../../docs/12-ui-design-system.md)); calls
 | --- | --- | --- | --- |
 | `/` | Home | Own DID, live licence status, quick actions; suspended licence → banner, ordering disabled. | `getMe`, `getMyLicence` |
 | `/consult` | Consult | Scan the patient's My ID QR → patient approves `patient-identity` → medicine or test form → review (8-char content hash) → Approve and sign order → Order QR + printable slip. | `createPresentationRequest`, `getPresentationRequest`, `createOrderDraft`, `issueOrder` |
-| `/history` | History | My orders with fill status; cancel with a reason (revokes on Sethu). | `listMyOrders`, `cancelOrder` |
+| `/history` | History | My orders with fill status; **Print** any order again (A4 prescription with its Order QR); cancel with a reason (revokes on Sethu). | `listMyOrders`, `getPrescriptionPrint`, `cancelOrder` |
 | `/reports` | Patient reports | Ask a patient to share a lab report or receipt (`report-to-doctor`) and see it verified. | `createPresentationRequest`, `getPresentationRequest` |
 | `/identity` | My Doctor QR | Permanent Doctor Identity QR, the public profile behind it, and pending "Confirm in person" checks to approve after matching the code (also shown on Home). | `getDoctorProfile`, `listPendingDoctorChecks`, `respondDoctorCheck` |
 | `/profile` | Profile | Name, organisation, role and DID; sign out. | `getMe` |

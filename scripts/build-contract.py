@@ -243,6 +243,14 @@ comp("Invoice", O({"credentialId": S(), "invoiceNo": S(description="Short printa
     "status": R("CredentialStatusValue"), "statusReason?": S(), "seller": R("InvoiceParty"), "buyer": R("InvoiceParty"), "lines": A(R("InvoiceLine")),
     "subtotal": R("Money"), "gstRatePercent": dict(S(), examples=["5"]), "gstAmount": R("Money"), "total": R("Money")}),
     "A manufacturer's GST invoice to a pharmacy (T3 record_type = invoice), ready to print.")
+comp("PrescriptionPrint", O({"orderId": UUID, "credentialId": S(), "orderType": R("OrderType"), "issuedAt": DT, "validUntil": R("IsoDate"),
+    "status": S(description="issued | partly_filled | used_up | expired | cancelled"), "contentHashShort": S(minLength=8, maxLength=8),
+    "doctor": O({"name": S(), "regNo": S(), "did": DID, "qualification?": S(), "specialty?": S(), "authority?": S(), "address?": S()}),
+    "patient": O({"name": S(), "ageBand": R("AgeBand"), "healthId?": S(), "weightKg?": N(description="kg")}),
+    "diagnosis?": S(), "medicine?": O({"generic": S(), "strength?": S(), "form?": S(), "dosage?": S(), "quantityTotal?": I(), "maxPerFill?": I(), "schedule?": S()}),
+    "tests?": A(S()), "testNotes?": S(), "given?": O({"fills": I(), "quantityLeft?": I()}),
+    "orderQr": S(description="mt:ord: string"), "verifyUrl": S()}),
+    "A prescription or test order laid out for printing, with its Order QR. For the issuing doctor and the patient.")
 comp("AuditVerify", O({"ok": B, "length": I(), "brokenAtSeq?": I()}))
 
 # ---------------- paths ----------------
@@ -268,6 +276,7 @@ op("post", "/api/orders/drafts", "createOrderDraft", "orders", "Step 1 — valid
    desc="Doctor only. Fails with LICENCE_INACTIVE if the doctor's licence is not active on Sethu. Drafts expire after 5 minutes.")
 op("post", "/api/orders", "issueOrder", "orders", "Step 2 — the doctor confirms the hash, then issue the order credential from the doctor's DID", body="IssueOrder", ok="201", resp="IssueOrderResult", errs=("400", "403", "409"))
 op("get", "/api/orders", "listMyOrders", "orders", "Doctor's own orders with fill status", resp=arr("OrderSummary"))
+op("get", "/api/orders/{orderId}/print", "getPrescriptionPrint", "orders", "Printable prescription or test order with its Order QR (issuing doctor or the patient)", params=(ID("orderId", "uuid"),), resp="PrescriptionPrint", errs=("403", "404"))
 op("post", "/api/orders/{orderId}/cancel", "cancelOrder", "orders", "Doctor cancels an order (revokes it on Sethu, reason cancelled_by_doctor)", params=(ID("orderId", "uuid"),), body="Revoke", ok="204", errs=("403", "404"))
 op("get", "/api/doctor-authorisations/{authzId}", "getDoctorAuthorisation", "orders", "Sealed doctor approval for an order (regulator, the doctor, the patient)", params=(ID("authzId"),), resp="DoctorAuthorisation", errs=("403", "404"))
 op("get", "/api/order-verify/{orderToken}", "verifyOrderQr", "orders", "Public check behind the Order QR — authentic, doctor licensed, fill status; no medical details", public=True, params=(ID("orderToken"),), resp="OrderVerifyResult", errs=("404", "429"))

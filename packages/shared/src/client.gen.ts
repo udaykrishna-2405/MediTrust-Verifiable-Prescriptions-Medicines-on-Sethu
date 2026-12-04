@@ -44,6 +44,9 @@ export function createApiClient(opts: ClientOptions) {
     /** POST /api/orders — Step 2 — the doctor confirms the hash, then issue the order credential from the doctor's DID */
     issueOrder: (body: z.input<typeof S.IssueOrderSchema>) =>
       request(opts, { method: 'POST', path: '/api/orders', auth: true, body, bodySchema: S.IssueOrderSchema, responseSchema: S.IssueOrderResultSchema }),
+    /** GET /api/orders/{orderId}/print — Printable prescription or test order with its Order QR (issuing doctor or the patient) */
+    getPrescriptionPrint: (params: { orderId: string }) =>
+      request(opts, { method: 'GET', path: `/api/orders/${encodeURIComponent(params.orderId)}/print`, auth: true, responseSchema: S.PrescriptionPrintSchema }),
     /** POST /api/orders/{orderId}/cancel — Doctor cancels an order (revokes it on Sethu, reason cancelled_by_doctor) */
     cancelOrder: (params: { orderId: string }, body: z.input<typeof S.RevokeSchema>) =>
       request(opts, { method: 'POST', path: `/api/orders/${encodeURIComponent(params.orderId)}/cancel`, auth: true, body, bodySchema: S.RevokeSchema, responseSchema: undefined }),

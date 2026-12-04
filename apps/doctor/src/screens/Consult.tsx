@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { decodeQr, type IssueOrderResult, type OrderDraftResult, type PatPayload, type PresentationRequest } from '@meditrust/shared';
 import {
   AskPatient, Button, Card, ErrorNotice, KeyValue, Page, QrCode, ResultBanner, Row, Scanner, SelectField, TextAreaField, TextField,
@@ -20,6 +21,7 @@ const FORMS = ['tablet', 'capsule', 'syrup', 'injection', 'drops', 'ointment', '
 type Step = 'scan' | 'identity' | 'form' | 'review' | 'done';
 
 export function Consult() {
+  const nav = useNavigate();
   const [step, setStep] = useState<Step>('scan');
   const [patientDid, setPatientDid] = useState('');
   const [identity, setIdentity] = useState<PresentationRequest | null>(null);
@@ -185,7 +187,7 @@ export function Consult() {
           <Card title="Order QR — print or let the patient show it from the vault">
             <div className="mt-stack" style={{ alignItems: 'center' }}>
               <QrCode value={issued.verifyUrl} caption="Pharmacy or lab scans this. Anyone can check it is genuine — it shows no medical details." />
-              <Row><Button variant="secondary" className="mt-no-print" onClick={() => window.print()}>Print slip</Button></Row>
+              <Row><Button className="mt-no-print" onClick={() => nav(`/history/${issued.orderId}/print`)}>Print prescription</Button></Row>
             </div>
           </Card>
           <Row>
