@@ -1,12 +1,11 @@
 # Open questions
 
-**Ask the organisers before building the parts these affect.** Owner: P2 (Sethu bootstrap). Update
+**Ask the organisers before building the parts these affect.** Owner: Uday (Sethu bootstrap). Update
 this file with the answer and date. Answers marked *Team Guide* come from the Sethu Hackathon Team
 Guide (private — do not copy its URLs or keys into this repo).
 
 | # | Question | Affects | Fallback if the answer is "no" | Answer |
 | --- | --- | --- | --- | --- |
-| 3 | Does the sandbox provide IPFS, or do teams bring their own? | Encrypted lab report PDFs, doctor photos | Local Kubo node / Pinata free tier | _open_ |
 | 5 | Do predicate proofs (e.g. "age ≥ 18") work? | Paediatric dosing, age bands | Issuer-computed `age_band` | _open_ |
 | 6 | Can our backend call `POST /v1/presentations` for a platform-held patient DID on the patient's behalf after the patient approves in our vault? | Presentation broker (P1) | Patient approves in the Sethu Console flow; backend proxies | _open_ |
 | 7 | Will `/v1/verify` accept an SD-JWT + KB-JWT built off-platform for a `did:key` holder? | v2 self-custody (P3) | Stay on platform-held keys | _open_ |
@@ -30,4 +29,6 @@ Guide (private — do not copy its URLs or keys into this repo).
 | Assets | `POST /v1/assets`, `/transfer` (with `expected_owner_did`), `/history`, `/proof-bundle`; `metadata_hash` = `0x` + 64 hex | Team Guide |
 | Verify checks | format, signature, issuer DID active, issuer approved, schema match, validity period, revocation, suspension, holder binding | Team Guide |
 | Where PII lives | Never on-chain; test data only in the sandbox | Lecture notes, Team Guide |
+| 3 · File storage | Not provided; teams keep their own. We store AES-GCM ciphertext in Postgres (decision 011) | Team Guide (2026-12-04) |
+| App users | Teams keep their own users; Sethu manages DIDs, not logins (decision 011) | Team Guide (2026-12-04) |
 | Quotas | 50 DIDs created, 20 active, 5 issuers, 10 schemas, 500 credentials | Sethu Console |

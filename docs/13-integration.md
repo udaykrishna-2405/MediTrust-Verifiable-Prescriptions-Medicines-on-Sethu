@@ -18,30 +18,31 @@ checks.** Nothing below depends on which editor or AI tool you use.
 
 ```
 apps/<your app>/src/api.ts        ← already there: api = createApiClient({ baseUrl, getToken })
-apps/<your app>/src/screens/      ← replace <Planned> with real screens (routes stay the same)
+apps/<your app>/src/screens/      ← screens; NAV in screens/index.ts, routes in App.tsx inside <SessionGate>
 services/backend/                 ← implements every operationId in the contract
 ```
 
 Every app was scaffolded from the same template: same Vite config, same `main.tsx`, same
 `api.ts`, same `AppShell`. Do not rewrite these files; build inside `src/screens/`.
 
-## 3. Working before the backend exists
+## 3. Running locally
 
 ```bash
 npm install
-npm run mock:api                  # Prism serves the contract on http://localhost:4000
-npm run dev -w @meditrust/vault   # app on http://localhost:5102, talking to the mock
+npm run seed -w @meditrust/backend   # once (Postgres from docker compose or DATABASE_URL)
+npm run dev -w @meditrust/backend    # real backend on :4000, mock Sethu
+npm run dev -w @meditrust/vault      # app on http://localhost:5102
 ```
 
-The mock returns example data in the right shape, so a screen that works against the mock works
-against the real backend.
+`npm run mock:api` (Prism, example data from the contract) still works for UI-only work, but it has
+no state: use the real backend on mock Sethu for any flow.
 
 ## 4. Changing the contract (the only way to change an interface)
 
 1. Open a "Contract change" issue: what, why, which apps are affected.
 2. One PR (branch `contract/<topic>`) that changes **together**:
    `contracts/openapi.yaml` → `packages/shared/src/api.ts` → `npm run gen:client` → backend handler.
-3. P1 and every affected owner approve. CI must be green.
+3. Uday and every affected owner approve. CI must be green.
 4. Everyone pulls `develop`; TypeScript shows every place that needs updating.
 
 ## 5. Fixed integration points
@@ -49,10 +50,10 @@ against the real backend.
 | Item | Value | Defined in |
 | --- | --- | --- |
 | Backend base URL | `VITE_API_BASE_URL` (default `http://localhost:4000`), paths start with `/api` | `.env.example` |
-| Auth | `Authorization: Bearer <token>` from `/api/auth/otp/verify` or `/api/auth/staff/login`, stored in `sessionStorage` key `meditrust.token` | `apps/*/src/api.ts` |
+| Auth | `Authorization: Bearer <token>` from `login` → `verifyPasskey` / `registerPasskey` / `skipPasskey` (or `registerPatient`), stored in `sessionStorage` key `meditrust.token` | `apps/*/src/api.ts` |
 | Errors | `{ error: { code, message } }`, codes in `errors.ts`, surfaced as `MediTrustApiError` | `packages/shared` |
 | Polling | Every 1 s, at most 120 s, for presentation requests and doctor checks | `contracts/openapi.yaml` header |
-| QR payloads | `mt:<kind>:<base64url JSON>`; URLs `/d/`, `/o/`, `/p/` on verify-web | `packages/shared/src/qr.ts` |
+| QR payloads | `mt:<kind>:<base64url JSON>`; URLs `/d/`, `/o/`, `/p/`, `/t/` on verify-web | `packages/shared/src/qr.ts` |
 | Ports | Backend 4000, doctor 5101, vault 5102, pharmacy 5103, regulator 5104, verify-web 5105, lab 5106 | `docs/09` |
 | Dates | ISO 8601 UTC strings | `packages/shared/src/api.ts` |
 | Claim values | Whole numbers for counts, strings for money and dates | decision 010 |
@@ -69,8 +70,8 @@ against the real backend.
 
 ## 7. Integration day checklist
 
-- [ ] Backend runs with `SETHU_MOCK=true`; `GET /api/health` returns `ok` (each app's header shows "API v0.5.0").
+- [ ] Backend runs with `SETHU_MOCK=true`; `GET /api/health` returns `ok` .
 - [ ] Every app's screens pass on the mock, then on the real backend, then on live Sethu.
 - [ ] Run the demo script (`docs/07`) end to end on two phones and the laptop.
 - [ ] No `CONTRACT_MISMATCH` errors in any browser console.
-- [ ] Every screen uses `AppShell` + kit components (P5 reviews screenshots side by side).
+- [ ] Every screen uses `AppShell` + kit components (reviewed side by side before merge).

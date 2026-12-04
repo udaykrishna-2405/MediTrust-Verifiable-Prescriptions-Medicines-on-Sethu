@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meditrust.local/schemas/sudophish-healthid-v1.json",
+  "title": "MediTrust Health ID card (T0)",
+  "description": "Government-issued demo health ID card for a patient, issued to the patient's DID at sign-up. The doctor checks it at the consultation. Demo data only: the number is a made-up DEMO-HID number, never a real ABHA number.",
+  "type": "object",
+  "properties": {
+    "health_id": {
+      "type": "string",
+      "description": "Demo health ID number, e.g. DEMO-HID-4821-7730"
+    },
+    "holder_name": {
+      "type": "string",
+      "description": "Patient's name"
+    },
+    "year_of_birth": {
+      "type": "integer",
+      "minimum": 1900,
+      "maximum": 2100,
+      "description": "Year of birth"
+    },
+    "age_band": {
+      "type": "string",
+      "description": "Age band",
+      "enum": [
+        "0-5",
+        "6-12",
+        "13-17",
+        "18-59",
+        "60+"
+      ]
+    },
+    "gender": {
+      "type": "string",
+      "description": "Gender as stated by the patient",
+      "enum": [
+        "female",
+        "male",
+        "other",
+        "undisclosed"
+      ]
+    },
+    "blood_group": {
+      "type": "string",
+      "description": "Blood group, if known",
+      "enum": [
+        "A+",
+        "A-",
+        "B+",
+        "B-",
+        "AB+",
+        "AB-",
+        "O+",
+        "O-",
+        "unknown"
+      ]
+    },
+    "emergency_contact": {
+      "type": "string",
+      "description": "Emergency contact name and number (made-up in the demo)"
+    },
+    "register_source": {
+      "type": "string",
+      "description": "Where the identity was checked. Demo: DEMO-SEED"
+    }
+  },
+  "required": [
+    "health_id",
+    "holder_name",
+    "age_band",
+    "register_source"
+  ],
+  "additionalProperties": false
+}

@@ -53,6 +53,8 @@ for (const [path, ops] of Object.entries(spec.paths)) {
     const respSchema = okResp?.content?.['application/json']?.schema;
     const respZod = zodFor(respSchema, where);
     const isPublic = Array.isArray(op.security) && op.security.length === 0;
+    // security: [{}, {bearerAuth: []}] = public, but send the token when signed in
+    const optionalAuth = Array.isArray(op.security) && op.security.some((s) => Object.keys(s).length === 0) && op.security.some((s) => 'bearerAuth' in s);
 
     const args = [];
     if (pathParams.length) args.push(`params: { ${pathParams.map((p) => `${p}: string`).join('; ')} }`);
@@ -68,7 +70,7 @@ for (const [path, ops] of Object.entries(spec.paths)) {
     const fields = [
       `method: '${method.toUpperCase()}'`,
       `path: ${pathExpr}`,
-      `auth: ${!isPublic}`,
+      `auth: ${!isPublic || optionalAuth}`,
       bodySchema ? 'body' : null,
       bodySchema && bodyZod !== 'INLINE' ? `bodySchema: ${bodyZod}` : null,
       queryParams.length ? 'query' : null,

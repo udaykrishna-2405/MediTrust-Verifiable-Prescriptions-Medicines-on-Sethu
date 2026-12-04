@@ -1,30 +1,30 @@
-# Verify app — `apps/verify-web` (M4)
+# Public verify site — `apps/verify-web`
 
-**Owner:** P3 (vault + verify-web) · **Port:** 5105 · **Brief:** [docs/08-team-modules.md](../../docs/08-team-modules.md)
+**Owner:** P3 (patient side) · **Port:** 5105 · **Demo login:** no login
 
-**Goal:** Anyone with a phone camera can check a pack, an Order QR or a doctor — no app, no login.
+**Goal:** Anyone with a phone camera checks a medicine pack, a prescription, a doctor or a pharmacy / lab counter — no app, no sign-in.
 
 ## Start
 
 ```bash
-npm install                        # once, from the repo root
-npm run mock:api                   # contract mock on :4000 (until the backend is up)
+npm install                                 # once, from the repo root
+npm run seed -w @meditrust/backend          # once
+npm run dev -w @meditrust/backend           # API on :4000
 npm run dev -w @meditrust/verify-web
 ```
 
-Already scaffolded: `AppShell`, routes in `src/screens/index.ts`, the API client in `src/api.ts`.
-Replace each `<Planned>` route with a real screen built from `@meditrust/ui`
-([docs/12](../../docs/12-ui-design-system.md)); call the backend only through `api`
-([docs/13](../../docs/13-integration.md)); follow [AGENTS.md](../../AGENTS.md).
+Built from `@meditrust/ui` ([docs/12](../../docs/12-ui-design-system.md)); calls the backend only through
+`api` ([docs/13](../../docs/13-integration.md)); follows [AGENTS.md](../../AGENTS.md).
 
 ## Screens and the endpoints they call
 
 | Route | Screen | What it does | API calls |
 | --- | --- | --- | --- |
-| `/` | Check | Scan or paste any MediTrust QR. | — |
-| `/p/:payload` | Pack | Genuine / recalled / on hold / expired / already sold / suspected clone; batch chain of custody; report. | `verifyPack`, `getBatchHistory`, `createReport` |
-| `/o/:payload` | Order | Is this prescription or test slip real? Doctor licensed, passkey-approved, fill status — no medical details. | `verifyOrderQr` |
-| `/d/:payload` | Doctor | Licence status + photo; Confirm in person (live check with match code); report. | `getDoctorProfile`, `startDoctorCheck`, `getDoctorCheck`, `createReport` |
-| `/recalls` | Recalls | Public recall feed. | `listRecalls` |
+| `/` | Check | Scanner that routes to the right page. | — |
+| `/p/:payload` | Pack | Genuine / recalled / held / expired / sold / suspected copy, batch journey, report. | `verifyPack`, `getBatchHistory`, `createReport` |
+| `/o/:payload` | Order | Order is real, doctor licence, passkey, fills — no medical details. | `verifyOrderQr` |
+| `/d/:payload` | Doctor | Profile + photo, amber until "Confirm in person" (match code approved with the doctor's passkey). | `getDoctorProfile`, `startDoctorCheck`, `getDoctorCheck`, `createReport` |
+| `/t/:payload` | Trusted counter | Licence of the pharmacy, lab or manufacturer, checked live. | `checkLicence`, `createReport` |
+| `/recalls` | Recalls | Public list of recalls and holds. | `listRecalls` |
 
-The contract is `contracts/openapi.yaml` (v0.5). Never call Sethu from an app: the backend holds the key.
+The contract is `contracts/openapi.yaml` (v1.0.0). Never call Sethu from an app: the backend holds the key.

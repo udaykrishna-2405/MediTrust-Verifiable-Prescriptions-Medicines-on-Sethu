@@ -1,0 +1,85 @@
+/** Patient vault: held credentials (decoded, with live status), inbox, recall alerts; staff held credentials. */
+import { Router } from 'express';
+import { DISCLOSURE, SCHEMA_IDS, type VaultAlert, type VaultCredential, type VaultInboxItem } from '@meditrust/shared';
+import { one, q } from '../db';
+import { requireAuth } from '../auth';
+import { sethu, decodeCredential } from '../sethu';
+import { credentialTypeOf } from '../sethu/schemas';
+import { ah } from '../util/http';
+import { decrypt } from '../util/crypto';
+import { nameOfDid } from './common';
+import { orderQrOf, type OrderRow } from './orders';
+
+export async function heldCredentials(did: string): Promise<VaultCredential[]> {
+  const list = await sethu.listCredentials('held', did);
+  const out: VaultCredential[] = [];
+  for (const c of list) {
+    let dec;
+    try { dec = decodeCredential(c.credential); } catch { continue; }
+    const { status } = await sethu.getCredentialStatus(c.credential_id).catch(() => ({ status: 'active' as const }));
+    const schemaId = dec.schemaId ?? '';
+    const item: VaultCredential = {
+      credentialId: c.credential_id, schemaId, credentialType: credentialTypeOf(schemaId), issuerDid: dec.issuer ?? '', issuerName: await nameOfDid(dec.issuer ?? ''),
+      credential: c.credential, claims: dec.claims,
+      receivedAt: new Date(((dec.payload.iat as number) ?? Date.now() / 1000) * 1000).toISOString(),
+      ...(dec.payload.exp ? { validUntil: new Date((dec.payload.exp as number) * 1000).toISOString().slice(0, 10) } : {}),
+      status,
+    };
+    if (schemaId === SCHEMA_IDS.order) {
+      const o = await one<OrderRow>('SELECT * FROM orders WHERE credential_id = $1', [c.credential_id]);
+      if (o) Object.assign(item, orderQrOf(o));
+    }
+    if (schemaId === SCHEMA_IDS.record) {
+      const r = await one<{ report_ref: string | null; report_key_enc: Buffer | null }>('SELECT report_ref, report_key_enc FROM records WHERE credential_id = $1', [c.credential_id]);
+      if (r?.report_ref && r.report_key_enc && dec.claims.report_sha256) item.report = { ref: r.report_ref, sha256: String(dec.claims.report_sha256), key: decrypt(r.report_key_enc).toString('utf8') };
+    }
+    out.push(item);
+  }
+  return out.sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
+}
+
+export const vaultRouter = Router();
+
+vaultRouter.get('/api/vault/credentials', requireAuth('patient'), ah(async (req, res) => { res.json(await heldCredentials(req.account!.did)); }));
+vaultRouter.get('/api/credentials/held', requireAuth(), ah(async (req, res) => { res.json(await heldCredentials(req.account!.did)); }));
+vaultRouter.post('/api/vault/ack', requireAuth('patient'), ah(async (_req, res) => { res.status(204).end(); }));
+
+vaultRouter.get('/api/vault/requests', requireAuth('patient'), ah(async (req, res) => {
+  const me = req.account!;
+  const rows = await q<{ id: string; purpose: keyof typeof DISCLOSURE; order_id_hash: string | null; expires_at: string; verifier_account: string }>(
+    `SELECT * FROM presentation_requests WHERE holder_did = $1 AND status = 'pending' AND expires_at > now() ORDER BY created_at DESC`, [me.did]);
+  const out: VaultInboxItem[] = [];
+  for (const r of rows) {
+    const v = await one<{ org_name: string | null; display_name: string | null }>('SELECT org_name, display_name FROM accounts WHERE id = $1', [r.verifier_account]);
+    let credentialId: string | undefined;
+    if (r.order_id_hash) credentialId = (await one<{ credential_id: string }>('SELECT credential_id FROM orders WHERE order_id_hash = $1', [r.order_id_hash]))?.credential_id;
+    if (r.purpose === 'patient-identity') credentialId = (await one<{ credential_id: string }>('SELECT credential_id FROM health_ids WHERE patient_did = $1', [me.did]))?.credential_id;
+    out.push({ requestId: r.id, purpose: r.purpose, verifierName: v?.org_name ?? v?.display_name ?? 'Verifier', ...(credentialId ? { credentialId } : {}), expiresAt: new Date(r.expires_at).toISOString() });
+  }
+  res.json(out);
+}));
+
+/** Recall alerts come from the batch numbers on the patient's own receipts — no patient list in the supply chain. */
+vaultRouter.get('/api/vault/alerts', requireAuth('patient'), ah(async (req, res) => {
+  const me = req.account!;
+  const rows = await q<{ credential_id: string; batch_no: string; brand: string; status: string; action: string; reason_text: string; at: string; issuer_did: string }>(
+    `SELECT DISTINCT ON (rc.credential_id, b.batch_no) rc.credential_id, b.batch_no, b.brand, b.status, r.action, r.reason_text, r.at, rc.issuer_did
+     FROM records rc JOIN batches b ON b.batch_no = ANY(rc.batch_nos) JOIN recalls r ON r.batch_no = b.batch_no
+     WHERE rc.holder_did = $1 AND rc.record_type = 'receipt' AND b.status <> 'active'
+     ORDER BY rc.credential_id, b.batch_no, r.at DESC`, [me.did]);
+  const alerts: VaultAlert[] = [];
+  for (const r of rows) {
+    const recalled = r.status === 'recalled';
+    alerts.push({
+      alertId: `recall:${r.batch_no}:${r.credential_id}`, kind: recalled ? 'recall' : 'quality_hold',
+      title: recalled ? `Stop using ${r.brand} — batch ${r.batch_no} is recalled` : `${r.brand} batch ${r.batch_no} is on quality hold`,
+      detail: `${r.reason_text}. You bought it at ${await nameOfDid(r.issuer_did)}. ${recalled ? 'Return it to the pharmacy and ask your doctor about a replacement.' : 'Keep it aside until the maker releases or recalls it.'}`,
+      credentialId: r.credential_id, batchNo: r.batch_no, createdAt: new Date(r.at).toISOString(),
+    });
+  }
+  const cancelled = await q<{ credential_id: string; title: string; reason_text: string; at: string }>(
+    `SELECT o.credential_id, o.title, s.reason_text, s.at FROM orders o JOIN status_changes s ON s.credential_id = o.credential_id
+     WHERE o.holder_did = $1 AND o.status = 'cancelled' AND s.reason_code = 'cancelled_by_doctor'`, [me.did]);
+  for (const c of cancelled) alerts.push({ alertId: `cancel:${c.credential_id}`, kind: 'order_cancelled', title: `Your doctor cancelled: ${c.title}`, detail: c.reason_text, credentialId: c.credential_id, createdAt: new Date(c.at).toISOString() });
+  res.json(alerts.sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+}));

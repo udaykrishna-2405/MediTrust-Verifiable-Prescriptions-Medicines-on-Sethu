@@ -8,16 +8,16 @@
 | --- | --- | --- |
 | `main` | Design, docs, contracts + working code at each milestone | PR from `develop` only (1 approval) |
 | `develop` | All code being integrated | PRs from feature branches (1 approval, green CI) |
-| `m1/…` … `m5/…`, `contract/…`, `ui/…`, `docs/…` | One person's current task | That person pushes |
+| `feat/backend`, `feat/doctor-lab`, `feat/vault-verify`, `feat/pharmacy-regulator`, `contract/…`, `docs/…` | One person's area | That person pushes |
 
-- Start every task from `develop`: `git checkout develop && git pull && git checkout -b m2/consent-screen`.
+- Start every task from `develop`: `git checkout develop && git pull && git checkout -b feat/vault-verify`.
 - Work only inside your own folders (`AGENTS.md` §6). Shared folders (`contracts/`, `schemas/`,
   `packages/shared/`, `packages/ui/`) change only in `contract/…` or `ui/…` branches.
 - `main` is always demo-able. No direct pushes to `main` or `develop`.
-- Branch names: `<module>/<short-topic>`, e.g. `m2/consent-screen`, `m4/refill-counter`, `contract/add-batch-field`.
+- Branch names: one `feat/<area>` per person, plus short-lived `contract/<topic>` and `docs/<topic>`.
 - Commits: [Conventional Commits](https://www.conventionalcommits.org/) — `feat(vault): consent screen`, `fix(backend): nonce expiry`.
 - One reviewer from another module approves each PR. Contract changes (`contracts/`, `schemas/`,
-  `packages/shared/`) need P1 plus every affected module owner; UI kit changes need P5 plus one app owner.
+  `packages/shared/`) need Uday plus every affected module owner; UI kit changes need Uday plus one app owner.
 - Use the PR template; link the issue; tick the definition of done.
 
 ## Ports (dev)
@@ -32,8 +32,6 @@
 | verify-web | 5105 |
 | Lab app | 5106 |
 | Postgres | 5432 |
-| Redis | 6379 |
-| IPFS API / gateway | 5001 / 8080 |
 
 ## Environment variables
 

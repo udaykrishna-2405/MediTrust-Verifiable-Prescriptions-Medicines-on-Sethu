@@ -1,34 +1,33 @@
-import { useEffect, useState } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
-import { CONTRACT_VERSION } from '@meditrust/shared';
-import { AppShell, StatusBadge } from '@meditrust/ui';
-import { api } from './api';
+import { AppShell, Button, SessionGate } from '@meditrust/ui';
+import { api, session } from './api';
 import { Link } from './Link';
-import { SCREENS } from './screens';
-import { Planned } from './screens/Planned';
+import { NAV } from './screens';
+import { Dispense } from './screens/Dispense';
+import { Stock } from './screens/Stock';
+import { Returns } from './screens/Returns';
+import { Issued } from './screens/Issued';
+import { Counter } from './screens/Counter';
 
 export function App() {
   const { pathname } = useLocation();
-  const [backend, setBackend] = useState<'pending' | 'active' | 'failed'>('pending');
-
-  useEffect(() => {
-    api.getHealth().then(() => setBackend('active')).catch(() => setBackend('failed'));
-  }, []);
-
-  const nav = SCREENS.filter((s) => !s.path.includes(':')).map((s) => ({ label: s.label, href: s.path, active: s.path === pathname }));
-
   return (
-    <AppShell
-      app="pharmacy"
-      linkComponent={Link}
-      nav={nav}
-      user={<StatusBadge status={backend}>{backend === 'active' ? `API v${CONTRACT_VERSION}` : backend === 'pending' ? 'Connecting…' : 'Backend offline'}</StatusBadge>}
-    >
+    <SessionGate api={api} session={session} roles={['pharmacist']} title="Pharmacy sign-in" audience="For licensed pharmacies."
+      demoAccounts={[{ label: 'Pharmacy X (licensed)', email: 'counter@pharmacyx.demo' }, { label: 'Pharmacy Y (no licence)', email: 'counter@pharmacyy.demo' }]}
+      frame={(content, user, signOut) => (
+        <AppShell app="pharmacy" linkComponent={Link} nav={user ? NAV.map((n) => ({ ...n, active: n.href === pathname })) : undefined}
+          user={user ? (user.orgName ?? user.displayName) : undefined} actions={user ? <Button size="sm" variant="ghost" onClick={signOut}>Sign out</Button> : undefined}>
+          {content}
+        </AppShell>
+      )}>
       <Routes>
-        {SCREENS.map((s) => (
-          <Route key={s.path} path={s.path} element={<Planned spec={s} />} />
-        ))}
+        <Route path="/" element={<Dispense />} />
+        <Route path="/stock" element={<Stock />} />
+        <Route path="/returns" element={<Returns />} />
+        <Route path="/receipts" element={<Issued />} />
+        <Route path="/counter" element={<Counter />} />
+        <Route path="*" element={<Dispense />} />
       </Routes>
-    </AppShell>
+    </SessionGate>
   );
 }

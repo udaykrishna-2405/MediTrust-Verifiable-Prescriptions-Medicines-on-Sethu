@@ -1,34 +1,29 @@
-import { useEffect, useState } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
-import { CONTRACT_VERSION } from '@meditrust/shared';
-import { AppShell, StatusBadge } from '@meditrust/ui';
-import { api } from './api';
+import { AppShell, Button, SessionGate } from '@meditrust/ui';
+import { api, session } from './api';
 import { Link } from './Link';
-import { SCREENS } from './screens';
-import { Planned } from './screens/Planned';
+import { NAV } from './screens';
+import { TestOrders } from './screens/TestOrders';
+import { Issued } from './screens/Issued';
+import { Counter } from './screens/Counter';
 
 export function App() {
   const { pathname } = useLocation();
-  const [backend, setBackend] = useState<'pending' | 'active' | 'failed'>('pending');
-
-  useEffect(() => {
-    api.getHealth().then(() => setBackend('active')).catch(() => setBackend('failed'));
-  }, []);
-
-  const nav = SCREENS.filter((s) => !s.path.includes(':')).map((s) => ({ label: s.label, href: s.path, active: s.path === pathname }));
-
   return (
-    <AppShell
-      app="lab"
-      linkComponent={Link}
-      nav={nav}
-      user={<StatusBadge status={backend}>{backend === 'active' ? `API v${CONTRACT_VERSION}` : backend === 'pending' ? 'Connecting…' : 'Backend offline'}</StatusBadge>}
-    >
+    <SessionGate api={api} session={session} roles={['lab']} title="Lab sign-in" audience="For licensed diagnostic labs."
+      demoAccounts={[{ label: 'Apex Diagnostics', email: 'desk@apexdiag.demo' }]}
+      frame={(content, user, signOut) => (
+        <AppShell app="lab" linkComponent={Link} nav={user ? NAV.map((n) => ({ ...n, active: n.href === pathname })) : undefined}
+          user={user ? (user.orgName ?? user.displayName) : undefined} actions={user ? <Button size="sm" variant="ghost" onClick={signOut}>Sign out</Button> : undefined}>
+          {content}
+        </AppShell>
+      )}>
       <Routes>
-        {SCREENS.map((s) => (
-          <Route key={s.path} path={s.path} element={<Planned spec={s} />} />
-        ))}
+        <Route path="/" element={<TestOrders />} />
+        <Route path="/issued" element={<Issued />} />
+        <Route path="/counter" element={<Counter />} />
+        <Route path="*" element={<TestOrders />} />
       </Routes>
-    </AppShell>
+    </SessionGate>
   );
 }

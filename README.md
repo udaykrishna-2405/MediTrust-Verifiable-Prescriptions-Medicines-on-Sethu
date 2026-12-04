@@ -4,9 +4,9 @@
 
 > No fake doctor. No forged or reused prescription. No fake report. No fake or recalled medicine.
 
-MediTrust turns licences, doctor orders, lab reports, pharmacy receipts and medicine batches into
+MediTrust turns health IDs, licences, doctor orders, lab reports, pharmacy receipts and medicine batches into
 verifiable credentials on **Sethu**, the IIT Madras / CyStar decentralised trust layer. The
-government licenses doctors, labs, pharmacies and manufacturers. A doctor issues each prescription
+government issues each patient a health ID card and licenses doctors, labs, pharmacies and manufacturers. A doctor issues each prescription
 or test order from their own DID after approving it with a passkey. The patient keeps everything
 in a phone vault and shares only what each verifier needs: never the diagnosis. Manufacturers ship
 signed batches to licensed pharmacies, and a recall reaches the patient through the batch number
@@ -36,7 +36,7 @@ parallel, with different tools (Claude Code, Antigravity, VS Code). To stay cons
    - Sethu credential schemas: [`schemas/`](schemas/)
 4. Need a change? **Change the contract first** (`scripts/build-contract.py`, then
    `npm run build:contract`) in a PR, tag the owners, then build. Never invent a field locally.
-5. Until the backend is ready, run the mock server from the contract (Quick start).
+5. Run the real backend locally on mock Sethu (Quick start) — every flow works without the sandbox.
 
 ## The problem in one minute
 
@@ -47,15 +47,16 @@ syrup killed at least 22 children before the recall reached them. Lab reports ar
 edit, and a recall cannot tell a family "the bottle you bought on Tuesday is in this batch".
 Details and sources: [docs/01](docs/01-product-spec.md#1-problem).
 
-## Four trust triangles, one Sethu ledger
+## Five credentials, one Sethu ledger
 
 ![Four MediTrust trust triangles around the Sethu ledger](docs/assets/trust-triangles.svg)
 
 | # | Triangle | Issuer | Holder | Verifier | Schema | Who revokes |
 | --- | --- | --- | --- | --- | --- | --- |
-| T1 | Licences | Government (demo regulator) | Doctor, lab, pharmacy, manufacturer (own DIDs) | Patient, and each other | `sudophish-licence-v1` | Government (can also suspend) |
+| T0 | Health ID card | Government (demo regulator), at sign-up | Patient | Doctor, before writing an order | `sudophish-healthid-v1` | Government |
+| T1 | Licences | Government (demo regulator) | Doctor, lab, pharmacy, manufacturer (own DIDs) | Patient, and each other (pharmacy ⇄ manufacturer, patient → lab) | `sudophish-licence-v1` | Government (can also suspend) |
 | T2 | Doctor order | Doctor's own DID (passkey approval) | Patient | Pharmacy (medicine) or lab (test) | `sudophish-order-v1` | Doctor; auto-revoked when used up |
-| T3 | Result & receipt | Lab (report) or pharmacy (receipt with batch nos) | Patient | Doctor, insurer, employer | `sudophish-record-v1` | The lab or pharmacy |
+| T3 | Report, receipt & invoice | Lab (report), pharmacy (receipt with batch nos), manufacturer (GST invoice) | Patient (invoice: pharmacy) | Doctor, insurer, employer | `sudophish-record-v1` | The lab or pharmacy |
 | T4 | Medicine batch | Manufacturer | Pharmacy (stock) | Pharmacy counter → patient via receipt | `sudophish-batch-v1` + Sethu asset | Manufacturer (recall / hold) |
 
 **One rule for issuers: whoever can vouch for the fact issues it.** The government vouches that
@@ -66,8 +67,16 @@ issuer approval), not the signer of everything ([decision 010](docs/decisions/01
 **Only the issuer revokes or suspends** ([docs/11](docs/11-revocation.md)). Sethu stores the status;
 reasons stay in our log. Every verifier sees the change at once.
 
-**Three QR codes** carry everything people scan: the doctor's permanent **Doctor Identity QR**
-(T1), each order's **Order QR** on the slip (T2), and the **pack QR** on every strip (T4).
+**Five QR codes** carry everything people scan: the patient's **My ID QR** (T0, the doctor scans it
+to ask for the health ID), the doctor's permanent **Doctor Identity QR** (T1), the **Trusted by
+MediTrust** counter QR of a pharmacy, lab or manufacturer (T1), each order's **Order QR** (T2), and
+the **pack QR** on every strip (T4).
+
+The design follows the team diagram's numbered checks: government → health ID (2) and licences;
+doctor verifies the patient's health ID; order → patient → pharmacy or lab; lab report → patient →
+doctor; pharmacy verifies the manufacturer's licence (5) and the manufacturer verifies the pharmacy's
+(6) before a dispatch; bills from pharmacy and manufacturer; the patient can check a lab or pharmacy
+counter (10). See [decision 011](docs/decisions/011-health-id-invoices-simple-login.md).
 
 ## Architecture at a glance
 
@@ -84,19 +93,17 @@ flowchart TB
   subgraph Backend["MediTrust backend · services/backend"]
     API[REST API = contracts/openapi.yaml]
     RULES[Our rules: licences, fill counter,<br/>disclosure, passkey binding]
-    DB[(Postgres: hashes, counters, logs<br/>no health data)]
+    DB[(Postgres: accounts, counters, audit chain,<br/>encrypted files and results)]
   end
   subgraph Sethu["Sethu (private beta) · /v1 API"]
     DIDS[DIDs]
-    SCH[4 schemas + issuer approvals]
+    SCH[5 schemas + issuer approvals]
     CRED[Credentials · status:<br/>active / suspended / revoked]
     AST[Assets: one per batch,<br/>transfer history]
   end
-  IPFS[(Encrypted lab PDFs, photos)]
-  Clients -->|HTTPS, passkeys| API
+  Clients -->|HTTPS, email + password + passkey| API
   API --- RULES --- DB
   Backend -->|Bearer key, server-side only| Sethu
-  Backend --> IPFS
 ```
 
 ## Repository layout
@@ -105,18 +112,18 @@ flowchart TB
 meditrust/
 ├── AGENTS.md          Rules for every person and AI tool (CLAUDE.md and Copilot point here)
 ├── apps/              Six React + Vite apps from one template
-│   ├── doctor/        M1  Doctor: orders, history, Doctor QR          :5101
-│   ├── vault/         M2  Patient vault (PWA)                         :5102
-│   ├── pharmacy/      M3  Pharmacy counter + stock                    :5103
-│   ├── regulator/     M5  Regulator (licences) + manufacturer tabs    :5104
-│   ├── verify-web/    M4  Public pack / order / doctor pages          :5105
-│   └── lab/           M6  Lab: test orders → reports                  :5106
+│   ├── doctor/        Doctor: consult (health ID → order), history, live checks   :5101
+│   ├── vault/         Patient vault: wallet, My ID QR, share, alerts               :5102
+│   ├── pharmacy/      Pharmacy: dispense, stock + invoices, returns, counter QR    :5103
+│   ├── regulator/     Regulator (licences, alerts, audit) + manufacturer tabs      :5104
+│   ├── verify-web/    Public pack / order / doctor / counter pages, recalls        :5105
+│   └── lab/           Lab: test orders → encrypted reports, counter QR             :5106
 ├── services/backend/  Node.js + Express: the only thing that talks to Sethu
 ├── packages/
 │   ├── shared/        Types, zod schemas, generated client, QR codecs, Merkle, order hash, errors
 │   └── ui/            Design tokens + components used by every app
 ├── contracts/openapi.yaml   Backend HTTP contract (generated)
-├── schemas/           The 4 Sethu credential schemas + registry
+├── schemas/           The 5 Sethu credential schemas + registry
 ├── scripts/           build-contract.py, gen-client.mjs, Sethu bootstrap checklist
 ├── demo/              Demo fixtures
 └── docs/              Everything else
@@ -143,31 +150,43 @@ meditrust/
 
 ## Module ownership
 
-| Person | Owns | Folders |
+| Person | Owns | Branch |
 | --- | --- | --- |
-| P1 · Backend lead | Backend core, Sethu client, orders, shared package, contract | `services/backend`, `packages/shared`, `contracts`, `scripts/build-contract.py` |
-| P2 · Issuer apps | Doctor, lab, regulator + manufacturer apps; Sethu bootstrap | `apps/doctor`, `apps/lab`, `apps/regulator`, `scripts/sethu-bootstrap.md` |
-| P3 · Patient side | Patient vault, public verify pages | `apps/vault`, `apps/verify-web` |
-| P4 · Pharmacy + medicine | Pharmacy app; backend batches, assets, dispense, recalls, PII guard | `apps/pharmacy`, parts of `services/backend` |
-| P5 · Presentation + QA | Slides, demo, docs, UI brand, testing | `docs`, `demo`, `packages/ui` (brand) |
+| Uday · Backend + Sethu | `services/backend`, `packages/shared`, `contracts`, DB, tests, Sethu bootstrap | `feat/backend` |
+| P2 · Doctor + lab | `apps/doctor`, `apps/lab`, `SignIn` | `feat/doctor-lab` |
+| P3 · Patient side | `apps/vault`, `apps/verify-web`, `Scanner`, verify views | `feat/vault-verify` |
+| P4 · Pharmacy + regulator | `apps/pharmacy`, `apps/regulator` (incl. manufacturer) | `feat/pharmacy-regulator` |
 
 ## Quick start
 
-Requirements: Node.js 20+, npm 10+, Python 3 (contract builder), Docker (backend only).
+Requirements: Node.js 20.12+, npm 10+, Python 3 (contract builder), Postgres 14+ (local, `docker compose up -d`, or Supabase).
 
 ```bash
 git clone <this repo> && cd <repo>
-cp .env.example .env                 # Sethu key and base URL: P1 / P2 only, from the Team Guide
+cp .env.example .env                 # defaults work locally; Sethu key only for live mode (never commit)
+docker compose up -d                 # Postgres with meditrust + meditrust_test (or set DATABASE_URL)
 npm install
-npm run mock:api                     # contract mock on :4000 (frontend work before the backend exists)
+npm run seed -w @meditrust/backend   # demo regulator, doctors, lab, pharmacies, PharmaCo, patients, batches
+npm run dev -w @meditrust/backend    # API on :4000 (mock Sethu by default)
 npm run dev -w @meditrust/doctor     # or lab, vault, pharmacy, regulator, verify-web
 ```
 
+Demo logins (password `Demo@12345`, or tap the demo buttons on each sign-in screen):
+
+| App | Account |
+| --- | --- |
+| Doctor :5101 | `dr.a@demo.meditrust` (passkey required — register one on first sign-in) |
+| Vault :5102 | `asha@demo.meditrust`, `ravi@demo.meditrust`, or sign up as a new patient |
+| Pharmacy :5103 | `counter@pharmacyx.demo` (licensed), `counter@pharmacyy.demo` (not licensed) |
+| Regulator :5104 | `regulator@demo.meditrust` (passkey required), `qa@pharmaco.demo` (manufacturer) |
+| Lab :5106 | `desk@apexdiag.demo` |
+
 Before every pull request:
 `npm run check:contract && npm run lint:contract && npm run typecheck && npm test && npm run build:apps`.
+`npm test` runs the backend's full demo journey (15 steps, mock Sethu, `DATABASE_URL_TEST`).
 
 ## Status
 
-Contract **v0.5** (light four triangles, real Sethu `/v1` API). All six apps are scaffolded with the
-shared UI kit and the generated client; owners now replace the placeholder screens. Sethu bootstrap
-steps: [`scripts/sethu-bootstrap.md`](scripts/sethu-bootstrap.md).
+Contract **v1.0.0** (54 operations). Backend complete on mock Sethu with a live `/v1` client that follows
+the Team Guide (rate-limited, Retry-After, error mapping). All six apps implement every flow in the
+diagram. Live-sandbox switch-over: [`scripts/sethu-bootstrap.md`](scripts/sethu-bootstrap.md).

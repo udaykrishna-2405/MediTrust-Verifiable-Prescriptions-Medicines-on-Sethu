@@ -37,7 +37,7 @@ test('client rejects a request body that does not match the contract before send
   let called = false;
   const api = createApiClient({ baseUrl: 'http://x', fetchImpl: (async () => { called = true; return new Response('{}'); }) as unknown as typeof fetch });
   // @ts-expect-error — wrong body on purpose
-  await assert.rejects(api.staffLogin({ email: 42 }), (e: unknown) => e instanceof MediTrustApiError && e.code === 'CONTRACT_MISMATCH');
+  await assert.rejects(api.login({ email: 42 }), (e: unknown) => e instanceof MediTrustApiError && e.code === 'CONTRACT_MISMATCH');
   assert.equal(called, false);
 });
 

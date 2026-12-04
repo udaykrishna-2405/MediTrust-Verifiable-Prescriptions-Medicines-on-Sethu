@@ -21,7 +21,7 @@ import '@meditrust/ui/styles.css';
 
 ## 2. Tokens (`packages/ui/src/tokens.css`)
 
-The only place colours, fonts, spacing and radii are defined. P5 sets the final brand values here;
+The only place colours, fonts, spacing and radii are defined. the team sets the final brand values here;
 every app changes at once.
 
 | Group | Tokens | Use |
@@ -99,5 +99,5 @@ caption saying who should scan it → status below.
 
 ## 8. Changing the design
 
-Need a new component or token? Add it to `packages/ui` in its own PR (reviewed by P5 and one app
+Need a new component or token? Add it to `packages/ui` in its own PR (reviewed by Uday and one app
 owner), then use it. Never copy a component into an app and change it there.

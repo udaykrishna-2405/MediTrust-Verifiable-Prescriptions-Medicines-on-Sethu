@@ -9,7 +9,7 @@ contract and its zod mirror cannot drift. Then `npm run gen:client` builds the t
 """
 import json, re, sys, os
 ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-VERSION = "0.5.0"
+VERSION = "1.0.0"
 
 # ---------------- schema DSL ----------------
 def R(n): return {"$ref": f"#/components/schemas/{n}"}
@@ -44,7 +44,7 @@ comp("Money", S(pattern=r"^\d+\.\d{2}$", examples=["62.00"]))
 comp("Hex64", S(pattern="^[0-9a-f]{64}$"))
 comp("IsoDate", S(format="date"))
 comp("Role", E("patient", "doctor", "lab", "pharmacist", "regulator", "manufacturer"))
-comp("Purpose", E("dispense", "run-test", "report-to-doctor", "claim-insurer", "claim-employer", "doctor-licence"))
+comp("Purpose", E("patient-identity", "dispense", "run-test", "report-to-doctor", "claim-insurer", "claim-employer", "doctor-licence"))
 comp("AgeBand", E("0-5", "6-12", "13-17", "18-59", "60+"))
 comp("DrugForm", E("tablet", "capsule", "syrup", "injection", "drops", "ointment", "inhaler", "other"))
 comp("DrugSchedule", E("OTC", "H", "H1", "X"))
@@ -59,12 +59,23 @@ comp("Check", O({"name": S(examples=["signature", "issuer_approved", "revocation
 comp("LabelValue", O({"label": S(), "value": S()}))
 
 comp("Health", O({"status": S(const="ok"), "sethuMode": E("live", "mock"), "version": S()}))
-comp("OtpRequest", O({"phone": S(pattern=r"^\+91\d{10}$", examples=["+919876543210"])}))
-comp("OtpVerify", O({"phone": S(pattern=r"^\+91\d{10}$"), "otp": S(pattern=r"^\d{6}$")}))
-comp("StaffLogin", O({"email": S(format="email"), "password": S(minLength=8)}))
-comp("User", O({"id": S(), "role": R("Role"), "displayName": S(), "did?": DID, "orgName?": S()}),
+comp("Gender", E("female", "male", "other", "undisclosed"))
+comp("BloodGroup", E("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "unknown"))
+comp("RegisterPatient", O({"email": S(format="email"), "password": S(minLength=8, maxLength=128), "displayName": S(minLength=1, maxLength=80),
+    "yearOfBirth": I(minimum=1900, maximum=2100), "gender?": R("Gender"), "bloodGroup?": R("BloodGroup"), "emergencyContact?": S(maxLength=120)}),
+    "Patient sign-up. Creates the patient's Sethu DID and the government issues a demo health ID card (T0) to it.")
+comp("Login", O({"email": S(format="email"), "password": S(minLength=1, maxLength=128)}))
+comp("User", O({"id": S(), "role": R("Role"), "displayName": S(), "did?": DID, "orgName?": S(), "hasPasskey": B}),
      "Every staff member acts through their own DID (doctor) or their organisation's DID (lab, pharmacy, manufacturer, regulator).")
-comp("AuthSession", O({"token": S(), "user": R("User"), "isNewPatient?": B}))
+comp("AuthResult", O({"next": E("done", "verify_passkey", "register_passkey"), "user": R("User"),
+    "token?": dict(S(), description="Session token; present only when next = done"),
+    "pendingToken?": dict(S(), description="5-minute token for the passkey step"),
+    "webauthnOptions?": dict(ANYMAP, description="Authentication options (verify_passkey) or registration options (register_passkey)"),
+    "passkeyRequired": dict(B, description="Doctors and the regulator must use a passkey; others may skip setup")}),
+    "Step 1 (email + password) may finish sign-in or ask for the passkey step.")
+comp("PasskeyRegister", O({"pendingToken": S(), "attestation": dict(ANYMAP, description="RegistrationResponseJSON from @simplewebauthn/browser")}))
+comp("PasskeyVerify", O({"pendingToken": S(), "assertion": dict(ANYMAP, description="AuthenticationResponseJSON from @simplewebauthn/browser")}))
+comp("PasskeySkip", O({"pendingToken": S()}))
 
 # ---- T1 licences
 comp("CreateLicence", O({
@@ -76,6 +87,9 @@ comp("CreateLicence", O({
 comp("Licence", O({"credentialId": S(), "holderDid": DID, "licenceType": R("LicenceType"), "holderName": S(),
     "licenceNo": S(), "authority": S(), "status": R("CredentialStatusValue"), "statusReason?": S(),
     "validUntil": R("IsoDate"), "registerSource": S(examples=["DEMO-SEED"])}))
+comp("LicenceCheck", O({"did": DID, "found": B, "licenceType?": R("LicenceType"), "holderName?": S(), "licenceNo?": S(), "authority?": S(),
+    "status": R("LicenceStatus"), "registerSource?": S(), "validUntil?": R("IsoDate"), "checkedAt": DT}),
+    "Live licence status of any DID — behind the Trusted-by-MediTrust counter QR, and used by pharmacies to check makers and makers to check pharmacies.")
 comp("Revoke", O({"reasonCode": S(), "reasonText": S(minLength=3, maxLength=500)}),
      "Permanent. reasonCode must be in the schema's revokeReasons (schemas/registry.json).")
 comp("Suspend", O({"reasonCode": S(), "reasonText": S(minLength=3, maxLength=500)}),
@@ -86,14 +100,14 @@ comp("CredentialStatus", O({"credentialId": S(), "schemaId": S(), "status": R("C
 
 # ---- T2 doctor orders
 comp("OrderDraft", O({
-    "patientDid": DID, "orderType": R("OrderType"),
+    "patientDid": DID, "identityRequestId": dict(UUID, description="The verified patient-identity request for this patient (T0 health ID checked)"), "orderType": R("OrderType"),
     "patient": O({"name": S(minLength=1), "ageBand": R("AgeBand"), "weightKg?": N(exclusiveMinimum=0, maximum=300)}),
     "diagnosis?": S(),
     "medicine?": O({"generic": S(minLength=1), "strength": S(minLength=1), "form": R("DrugForm"), "dosage": S(minLength=1),
                     "quantityTotal": I(minimum=1), "maxPerFill": I(minimum=1), "schedule": R("DrugSchedule")}),
     "test?": O({"tests": A(S(), minItems=1), "notes?": S()}),
     "validDays?": I(minimum=1, maximum=90)}),
-    "Step 1. medicine is required when orderType = medicine, test when orderType = test.")
+    "Step 1. The doctor must first verify the patient's health ID (purpose patient-identity). medicine is required when orderType = medicine, test when orderType = test.")
 comp("OrderDraftResult", O({"draftId": UUID, "contentHash": R("Hex64"), "contentHashShort": S(minLength=8, maxLength=8),
     "issuedAt": DT, "issuerDid": dict(DID, description="The doctor's own DID — it issues the credential"),
     "summary": A(R("LabelValue")),
@@ -124,8 +138,10 @@ comp("OrderVerifyResult", O({
 comp("VaultCredential", O({"credentialId": S(), "schemaId": S(examples=["sudophish-order-v1"]), "credentialType": S(),
     "issuerDid": DID, "issuerName": S(), "credential": S(description="Raw SD-JWT or VC-JWT from Sethu"),
     "claims": ANYMAP, "receivedAt": DT, "validUntil?": R("IsoDate"), "status?": R("CredentialStatusValue"),
-    "report?": O({"cid": S(), "key": S(description="base64url AES-256-GCM key")})}))
-comp("VaultInboxItem", O({"requestId": UUID, "purpose": R("Purpose"), "verifierName": S(), "credentialId": S(), "expiresAt": DT}))
+    "report?": O({"ref": S(), "sha256": R("Hex64"), "key": S(description="base64url AES-256-GCM key")}),
+    "orderQr?": dict(S(), description="Doctor orders: the mt:ord: Order QR the patient shows at the counter"),
+    "verifyUrl?": dict(S(), description="Doctor orders: verify-web /o/ link")}))
+comp("VaultInboxItem", O({"requestId": UUID, "purpose": R("Purpose"), "verifierName": S(), "credentialId?": S(), "expiresAt": DT}))
 comp("VaultAck", O({"credentialIds": A(S())}))
 comp("VaultAlert", O({"alertId": S(), "kind": E("recall", "quality_hold", "order_cancelled", "doctor_licence_changed"),
     "title": S(), "detail": S(), "credentialId?": S(), "batchNo?": S(), "createdAt": DT}),
@@ -133,13 +149,15 @@ comp("VaultAlert", O({"alertId": S(), "kind": E("recall", "quality_hold", "order
 
 # ---- presentations
 comp("CreatePresentationRequest", O({"purpose": R("Purpose"),
-    "orderToken?": S(description="Token from a scanned Order QR; routes the request to that patient's vault inbox")}))
+    "orderToken?": S(description="Token from a scanned Order QR; routes the request to that patient's vault inbox"),
+    "patientDid?": dict(DID, description="From a scanned patient ID QR (patient-identity); routes the request to that patient's inbox")}))
 comp("RequestStatus", E("pending", "responded", "verified", "failed", "expired"))
 comp("VerificationResult", O({"pass": B, "checks": A(R("Check")), "disclosed": ANYMAP, "schemaId": S(), "credentialId": S(),
     "issuer": O({"did": DID, "name": S(), "licenceStatus": R("LicenceStatus")}),
     "order?": O({"orderId": UUID, "orderType": R("OrderType"), "quantityTotal?": I(), "quantityLeft?": I(), "maxPerFill?": I(),
                  "doctorAuthorisationValid": B, "doctorLicenceStatus": R("LicenceStatus"),
                  "prescriberReviewRequired": dict(B, description="Doctor licence inactive since issue: H1/X blocked, others need pharmacist review")}),
+    "identity?": O({"patientDid": DID, "healthId": S(), "holderName": S()}),
     "errorCode?": S()}))
 comp("PresentationRequest", O({"requestId": UUID, "purpose": R("Purpose"), "audience": dict(DID, description="Verifier DID used as presentation audience"),
     "nonce": S(), "requestedClaims": A(S()), "acceptedSchemas": A(S()),
@@ -161,7 +179,7 @@ comp("CreateTestReport", O({"requestId": UUID, "tests": A(S(), minItems=1), "res
     "reportBase64?": dict(S(maxLength=2000000), description="Full report PDF; encrypted and stored off-chain, key goes to the vault"),
     "totalAmount?": R("Money"), "gstAmount?": R("Money")}),
     "Lab finishes a test order: issues a T3 test_report to the patient and revokes the order (used_up).")
-comp("TestReportResult", O({"recordId": UUID, "credentialId": S(), "orderRevoked": B, "reportCid?": S()}))
+comp("TestReportResult", O({"recordId": UUID, "credentialId": S(), "orderRevoked": B, "reportRef?": S()}))
 
 # ---- T4 batches
 comp("BatchStatus", E("active", "on_hold", "recalled"))
@@ -174,13 +192,16 @@ comp("CreateBatch", O({"brand": S(), "generic": S(), "strength?": S(), "formulat
 comp("CreateBatchResult", O({"batch": R("BatchInfo"), "merkleRoot": R("Hex64"),
     "metadataHash": S(pattern="^0x[0-9a-f]{64}$", description="Sethu asset metadata_hash = 0x + sha256(canonical batch metadata incl. merkleRoot)"),
     "packs": A(O({"serial": S(examples=["PX22-000001"]), "qr": S(), "url": S(format="uri")}))}))
-comp("DispatchBatch", O({"pharmacyDid": DID, "quantity": I(minimum=1)}),
-     "Backend checks the pharmacy's licence (T1), transfers the Sethu asset to the pharmacy and issues the batch credential to it.")
-comp("DispatchResult", O({"dispatchId": S(), "credentialId": S(), "pharmacyName": S(), "assetOwnerDid": DID}))
+comp("DispatchBatch", O({"pharmacyDid": DID, "quantity": I(minimum=1), "unitPrice": R("Money")}),
+     "Backend checks the pharmacy's licence (T1), transfers the Sethu asset to the pharmacy, issues the batch credential and an invoice (T3) to it.")
+comp("DispatchResult", O({"dispatchId": S(), "credentialId": S(), "invoiceCredentialId": S(), "pharmacyName": S(), "assetOwnerDid": DID}))
 comp("BatchHistoryEvent", O({"event": E("created", "transferred", "on_hold", "released", "recalled"), "at": DT,
     "fromDid?": DID, "toDid?": DID, "toName?": S(), "note?": S()}))
 comp("StockItem", O({"batchNo": S(), "brand": S(), "generic": S(), "credentialId": S(), "receivedQuantity": I(),
-    "status": R("BatchStatus"), "expiryDate": R("IsoDate"), "receivedAt": DT}))
+    "status": R("BatchStatus"), "expiryDate": R("IsoDate"), "receivedAt": DT,
+    "maker": O({"did": DID, "name": S(), "licenceStatus": R("LicenceStatus")}),
+    "invoice?": O({"credentialId": S(), "totalAmount": R("Money"), "status": R("CredentialStatusValue")})}),
+    "Received stock. The maker's licence is re-checked live on every read (triangle: pharmacy verifies manufacturer).")
 comp("PackVerify", O({"qr": S(description="mt:pack: string or verify-web /p/ URL"), "context": E("public", "dispense"), "geo?": R("Geo")}))
 comp("PackVerifyResult", O({"result": E("genuine", "recalled", "on_hold", "expired", "already_dispensed", "suspected_clone", "invalid"),
     "serial?": S(), "batch?": R("BatchInfo"),
@@ -208,7 +229,8 @@ comp("DoctorProfile", O({"doctorDid": DID,
     "statusSource": E("sethu", "mock"), "checkedAt": DT}),
     "Behind the permanent Doctor Identity QR. Proves the licence exists and is live, not that the person holding the QR is the doctor — compare the photo or run a live check.")
 comp("StartDoctorCheck", O({"doctorDid": DID}))
-comp("PendingDoctorCheck", O({"checkId": UUID, "createdAt": DT, "expiresAt": DT}))
+comp("PendingDoctorCheck", O({"checkId": UUID, "matchCode": S(minLength=4, maxLength=4), "challenge": dict(S(), description="base64url WebAuthn challenge to sign with the passkey"),
+    "rpId": S(), "allowCredentials": A(S(), description="The doctor's passkey credential ids"), "createdAt": DT, "expiresAt": DT}))
 comp("DoctorCheck", O({"checkId": UUID, "status": E("pending", "verified", "failed", "declined", "expired"),
     "matchCode": S(minLength=4, maxLength=4, description="Short code both screens show"),
     "doctor?": O({"did": DID, "name": S(), "photoDataUrl?": S(), "licenceNo": S(), "authority": S(), "qualification?": S(),
@@ -221,26 +243,31 @@ comp("Report", O({"kind": E("doctor", "pack", "pharmacy", "lab"), "ref": S(), "n
     "geo?": R("Geo")}))
 comp("Alert", O({"id": S(), "kind": E("clone", "doctor_report", "pack_report", "pharmacy_report", "lab_report", "licence_suspended", "licence_revoked", "volume"),
     "ref": S(), "detail": S(), "createdAt": DT, "geo?": R("Geo")}))
+comp("StoredFile", O({"ref": S(), "sha256": R("Hex64"), "mediaType": S(), "ciphertextBase64": S(description="iv (12 bytes) || ciphertext || tag, base64")}))
+comp("IssuedRecord", O({"credentialId": S(), "recordId": UUID, "recordType": E("test_report", "receipt", "invoice"), "status": R("CredentialStatusValue"),
+    "batchNos": A(S()), "totalAmount?": R("Money"), "createdAt": DT}))
 comp("AuditVerify", O({"ok": B, "length": I(), "brokenAtSeq?": I()}))
 
 # ---------------- paths ----------------
 P = []  # (path, method, opId, tag, summary, opts)
-def op(method, path, opId, tag, summary, public=False, params=(), body=None, ok="200", resp=None, errs=(), query=(), desc=None):
-    P.append(dict(method=method, path=path, opId=opId, tag=tag, summary=summary, public=public, params=params, body=body,
+def op(method, path, opId, tag, summary, public=False, optional=False, params=(), body=None, ok="200", resp=None, errs=(), query=(), desc=None):
+    P.append(dict(method=method, path=path, opId=opId, tag=tag, summary=summary, public=public, optional=optional, params=params, body=body,
                   ok=ok, resp=resp, errs=errs, query=query, desc=desc))
 def arr(n): return {"type": "array", "items": R(n)}
 ID = lambda n, fmt=None: (n, fmt)
 
 op("get", "/api/health", "getHealth", "system", "Liveness and Sethu mode", public=True, resp="Health")
-op("post", "/api/auth/otp/request", "requestOtp", "auth", "Send an OTP to a patient phone (always 123456 when OTP_MOCK=true)", public=True, body="OtpRequest", ok="204", errs=("429",))
-op("post", "/api/auth/otp/verify", "verifyOtp", "auth", "Verify OTP; creates the patient's Sethu DID (subject_type Human) on first login", public=True, body="OtpVerify", resp="AuthSession", errs=("400",))
-op("post", "/api/auth/staff/login", "staffLogin", "auth", "Email and password login for staff roles", public=True, body="StaffLogin", resp="AuthSession", errs=("401",))
+op("post", "/api/auth/register", "registerPatient", "auth", "Patient sign-up — creates a DID and a demo health ID card", public=True, body="RegisterPatient", ok="201", resp="AuthResult", errs=("400", "409"))
+op("post", "/api/auth/login", "login", "auth", "Step 1 — email and password (every role)", public=True, body="Login", resp="AuthResult", errs=("401", "429"))
+op("post", "/api/auth/passkey/verify", "verifyPasskey", "auth", "Step 2 — sign in with the passkey", public=True, body="PasskeyVerify", resp="AuthResult", errs=("400", "401"))
+op("post", "/api/auth/passkey/register", "registerPasskey", "auth", "Step 2 (first time) — set up a passkey on this device", public=True, body="PasskeyRegister", resp="AuthResult", errs=("400", "401"))
+op("post", "/api/auth/passkey/skip", "skipPasskey", "auth", "Skip passkey setup (not allowed for doctors and the regulator)", public=True, body="PasskeySkip", resp="AuthResult", errs=("401", "403"))
 op("get", "/api/auth/me", "getMe", "auth", "Current user", resp="User", errs=("401",))
-op("post", "/api/webauthn/register/options", "webauthnRegisterOptions", "auth", "Passkey registration options (doctor)", resp="ANY")
-op("post", "/api/webauthn/register/verify", "webauthnRegisterVerify", "auth", "Store a new passkey and bind it to the doctor's own DID", body="ANY", ok="204", errs=("400",))
+op("post", "/api/auth/logout", "logout", "auth", "End this session", ok="204")
 
 op("get", "/api/licences", "listLicences", "licences", "Regulator lists every licence it issued (T1)", query=(("licenceType", None),), resp=arr("Licence"))
 op("post", "/api/licences", "issueLicence", "licences", "Regulator issues a licence credential to a doctor, lab, pharmacy or manufacturer DID", body="CreateLicence", ok="201", resp="Licence", errs=("400", "409"))
+op("get", "/api/licences/check/{did}", "checkLicence", "licences", "Public live licence status of any DID (counter QR, maker and pharmacy checks)", public=True, params=(ID("did"),), resp="LicenceCheck", errs=("429",))
 op("get", "/api/licences/mine", "getMyLicence", "licences", "The caller's own licence (doctor, lab, pharmacy, manufacturer)", resp="Licence", errs=("404",))
 
 op("post", "/api/orders/drafts", "createOrderDraft", "orders", "Step 1 — validate, fix issued_at and salt, return the content hash for the doctor's passkey", body="OrderDraft", ok="201", resp="OrderDraftResult", errs=("400", "403"),
@@ -254,12 +281,15 @@ op("get", "/api/order-verify/{orderToken}", "verifyOrderQr", "orders", "Public c
 op("get", "/api/vault/requests", "getVaultRequests", "vault", "Presentation requests waiting for this patient", resp=arr("VaultInboxItem"))
 op("get", "/api/vault/credentials", "getVaultCredentials", "vault", "Credentials held by this patient (Sethu GET /v1/credentials?role=held), with live status", resp=arr("VaultCredential"))
 op("post", "/api/vault/ack", "ackVaultCredentials", "vault", "Vault confirms it stored credentials locally", body="VaultAck", ok="204")
+op("get", "/api/credentials/held", "listHeldCredentials", "vault", "Credentials held by the caller's DID (staff: licence, batch credentials, invoices)", resp=arr("VaultCredential"))
+op("get", "/api/files/{ref}", "getFile", "vault", "Encrypted file (lab report, photo); decrypt with the key from the credential", params=(ID("ref"),), resp="StoredFile", errs=("404",))
 op("get", "/api/vault/alerts", "getVaultAlerts", "vault", "Recall and status alerts for this patient (receipt batch numbers matched against recalled batches)", resp=arr("VaultAlert"))
 
 op("post", "/api/presentation-requests", "createPresentationRequest", "presentations", "Verifier (pharmacy, lab, doctor) creates a request, optionally from a scanned Order QR", body="CreatePresentationRequest", ok="201", resp="PresentationRequest", errs=("403",))
 op("get", "/api/presentation-requests/{requestId}", "getPresentationRequest", "presentations", "Vault reads request details; verifier polls for the result", params=(ID("requestId", "uuid"),), resp="PresentationRequest", errs=("404", "410"))
 op("post", "/api/presentation-requests/{requestId}/respond", "respondPresentationRequest", "presentations", "Patient approves; backend creates the presentation and verifies it on Sethu (POST /v1/presentations, /v1/verify)", params=(ID("requestId", "uuid"),), body="RespondPresentation", resp="RespondPresentationResult", errs=("400", "410"))
 
+op("get", "/api/records/issued", "listIssuedRecords", "fulfilment", "Records the caller's organisation issued (reports, receipts, invoices) with live status", resp=arr("IssuedRecord"))
 op("post", "/api/dispenses", "createDispense", "fulfilment", "Pharmacy dispenses against a verified order, updates the fill counter, issues a receipt (T3) to the patient", body="Dispense", ok="201", resp="DispenseResult", errs=("409",))
 op("post", "/api/test-reports", "createTestReport", "fulfilment", "Lab issues a test report (T3) against a verified test order and closes the order", body="CreateTestReport", ok="201", resp="TestReportResult", errs=("409",))
 
@@ -267,14 +297,15 @@ op("get", "/api/credentials/{credentialId}/status", "getCredentialStatus", "life
 op("post", "/api/credentials/{credentialId}/revoke", "revokeCredential", "lifecycle", "Issuer revokes one of its credentials (permanent)", params=(ID("credentialId"),), body="Revoke", resp="CredentialStatus", errs=("403", "404"))
 op("post", "/api/credentials/{credentialId}/suspend", "suspendCredential", "lifecycle", "Issuer suspends one of its credentials (reversible)", params=(ID("credentialId"),), body="Suspend", resp="CredentialStatus", errs=("403", "404"))
 op("post", "/api/credentials/{credentialId}/reinstate", "reinstateCredential", "lifecycle", "Issuer reinstates a suspended credential", params=(ID("credentialId"),), body="Reinstate", resp="CredentialStatus", errs=("403", "404", "409"))
-op("get", "/api/revocations", "listRevocations", "lifecycle", "Status-change log — public entries for everyone, all entries for the regulator", public=True, query=(("since", "date-time"), ("schemaId", None)), resp=arr("RevocationEntry"))
+op("get", "/api/revocations", "listRevocations", "lifecycle", "Status-change log — public entries for everyone, all entries for the regulator", optional=True, query=(("since", "date-time"), ("schemaId", None)), resp=arr("RevocationEntry"))
 
 op("post", "/api/batches", "createBatch", "batches", "Manufacturer creates a batch, Merkle root, Sethu asset and pack QRs", body="CreateBatch", ok="201", resp="CreateBatchResult", errs=("409",))
+op("get", "/api/batches", "listBatches", "batches", "Manufacturer's own batches", resp=arr("BatchInfo"))
 op("get", "/api/batches/{batchNo}", "getBatch", "batches", "Public batch info and status", public=True, params=(ID("batchNo"),), resp="BatchInfo", errs=("404",))
 op("post", "/api/batches/{batchNo}/dispatch", "dispatchBatch", "batches", "Manufacturer sends stock to a licensed pharmacy — asset transfer plus batch credential", params=(ID("batchNo"),), body="DispatchBatch", ok="201", resp="DispatchResult", errs=("403", "409"))
 op("get", "/api/batches/{batchNo}/history", "getBatchHistory", "batches", "Chain of custody from the Sethu asset history", public=True, params=(ID("batchNo"),), resp=arr("BatchHistoryEvent"), errs=("404",))
 op("get", "/api/stock", "listStock", "batches", "Pharmacy's received batches (its batch credentials)", resp=arr("StockItem"))
-op("post", "/api/packs/verify", "verifyPack", "batches", "Verify a scanned pack (public or at the counter)", public=True, body="PackVerify", resp="PackVerifyResult")
+op("post", "/api/packs/verify", "verifyPack", "batches", "Verify a scanned pack (public, or at the counter with the pharmacist's token)", optional=True, body="PackVerify", resp="PackVerifyResult")
 op("get", "/api/stock/returns", "listStockToReturn", "batches", "Pharmacy's recalled, discontinued or expired stock to return", resp=arr("ReturnListItem"))
 op("post", "/api/stock/return", "returnStock", "batches", "Record stock returned to the manufacturer", body="StockReturn", ok="204")
 op("post", "/api/recalls", "createRecall", "batches", "Manufacturer recalls, holds or releases a batch (revoke / suspend / reinstate every batch credential)", body="CreateRecall", ok="201", resp="Recall", errs=("403", "404"))
@@ -286,13 +317,13 @@ op("get", "/api/doctor-checks", "listPendingDoctorChecks", "doctors", "Doctor ap
 op("get", "/api/doctor-checks/{checkId}", "getDoctorCheck", "doctors", "Poll a live doctor check result", public=True, params=(ID("checkId", "uuid"),), resp="DoctorCheck")
 op("post", "/api/doctor-checks/{checkId}/respond", "respondDoctorCheck", "doctors", "Doctor allows with passkey; backend presents the licence bound to the check nonce", params=(ID("checkId", "uuid"),), body="RespondDoctorCheck", ok="204", errs=("400",))
 
-op("post", "/api/reports", "createReport", "regulator", "Report a fake doctor or pack (public), or a pharmacy or lab with evidence (patient)", public=True, body="Report", ok="204")
+op("post", "/api/reports", "createReport", "regulator", "Report a fake doctor or pack (public), or a pharmacy or lab with evidence (patient)", optional=True, body="Report", ok="204")
 op("get", "/api/regulator/alerts", "listAlerts", "regulator", "Regulator alerts", resp=arr("Alert"))
 op("get", "/api/audit/verify", "verifyAuditChain", "regulator", "Verify the audit hash chain", resp="AuditVerify")
 
 TAGS = [("system", None), ("auth", None), ("licences", "T1 — Government licences for doctors, labs, pharmacies, manufacturers"),
-        ("orders", "T2 — Doctor orders (prescriptions and test orders) issued from the doctor's DID"),
-        ("vault", "Patient wallet"), ("presentations", "Selective disclosure via Sethu presentations"),
+        ("orders", "T2 — Doctor orders (prescriptions and test orders) issued from the doctor's DID after checking the patient's health ID (T0)"),
+        ("vault", "Patient wallet and held credentials"), ("presentations", "Selective disclosure via Sethu presentations"),
         ("fulfilment", "Pharmacy dispense and lab report; both issue T3 records"),
         ("lifecycle", "Revoke / suspend / reinstate and live status"),
         ("batches", "T4 — Medicine batches, Sethu assets, dispatch, recalls, packs"),
@@ -318,6 +349,8 @@ def emit(o, ind):
         elif isinstance(v, list) and any(isinstance(i, dict) for i in v):
             out.append(f"{pad}{key}:")
             for i in v:
+                if isinstance(i, dict) and not i:
+                    out.append(pad + "  - {}"); continue
                 sub = emit(i, ind + 2)
                 sub[0] = pad + "  - " + sub[0].lstrip()
                 out += sub
@@ -336,6 +369,7 @@ for p in P:
     o = {"tags": [p["tag"]], "operationId": p["opId"], "summary": p["summary"]}
     if p["desc"]: o["description"] = p["desc"]
     if p["public"]: o["security"] = []
+    if p["optional"]: o["security"] = [{}, {"bearerAuth": []}]
     prm = [{"name": n, "in": "path", "required": True, "schema": S(format=f) if f else S()} for n, f in p["params"]]
     prm += [{"name": n, "in": "query", "required": False, "schema": S(format=f) if f else S()} for n, f in p["query"]]
     if prm: o["parameters"] = prm
@@ -354,8 +388,9 @@ info:
   description: |
     Contract between the MediTrust apps (doctor, lab, vault, pharmacy, verify-web, regulator) and
     services/backend. GENERATED together with packages/shared/src/api.ts — never edit one alone.
-    Four trust triangles on Sethu (decision 010): T1 licences, T2 doctor orders, T3 results and
-    receipts, T4 medicine batches. Errors always use the Error schema; codes are in
+    Trust triangles on Sethu (decisions 010, 011): T0 health ID cards, T1 licences, T2 doctor
+    orders, T3 results / receipts / invoices, T4 medicine batches. Sign-in: email + password, then
+    a passkey (required for doctors and the regulator). Errors always use the Error schema; codes are in
     packages/shared/src/errors.ts. Status changes are polled (every 1 s, at most 120 s).
     The Sethu API key never reaches an app: only services/backend talks to Sethu.
 servers:
@@ -440,7 +475,7 @@ for name, (sch, doc) in C.items():
     ts.append(f"export const {name}Schema = {z(sch)};")
 ts.append("")
 # These types already come from credentials.ts / disclosure.ts (same values; a test checks Purpose).
-SKIP_TYPES = {"AgeBand", "CredentialStatusValue", "DrugForm", "DrugSchedule", "LicenceType", "OrderType", "Purpose"}
+SKIP_TYPES = {"AgeBand", "BloodGroup", "Gender", "CredentialStatusValue", "DrugForm", "DrugSchedule", "LicenceType", "OrderType", "Purpose"}
 for name, (sch, _) in C.items():
     if name not in SKIP_TYPES:
         ts.append(f"export type {name} = z.infer<typeof {name}Schema>;")

@@ -1,5 +1,5 @@
-# Local infrastructure for MediTrust: Postgres, Redis, IPFS (Kubo).
-# Usage: docker compose up -d
+# Local Postgres for MediTrust (or point DATABASE_URL at Supabase and skip this).
+# Usage: docker compose up -d   — the backend creates its tables on start (idempotent).
 services:
   postgres:
     image: postgres:16-alpine
@@ -10,16 +10,8 @@ services:
     ports: ["5432:5432"]
     volumes:
       - ./.data/postgres:/var/lib/postgresql/data
-      - ./services/backend/db/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
-
-  redis:
-    image: redis:7-alpine
-    ports: ["6379:6379"]
-
-  ipfs:
-    image: ipfs/kubo:v0.32.1
-    ports:
-      - "5001:5001"   # API (backend only)
-      - "8080:8080"   # gateway (encrypted blobs only)
-    volumes:
-      - ./.data/ipfs:/data/ipfs
+      - ./scripts/create-test-db.sql:/docker-entrypoint-initdb.d/000-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U meditrust"]
+      interval: 5s
+      retries: 10

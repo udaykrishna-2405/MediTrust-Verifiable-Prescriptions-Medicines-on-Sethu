@@ -1,12 +1,13 @@
 openapi: 3.1.0
 info:
   title: MediTrust backend API
-  version: 0.5.0
+  version: 1.0.0
   description: |
     Contract between the MediTrust apps (doctor, lab, vault, pharmacy, verify-web, regulator) and
     services/backend. GENERATED together with packages/shared/src/api.ts — never edit one alone.
-    Four trust triangles on Sethu (decision 010): T1 licences, T2 doctor orders, T3 results and
-    receipts, T4 medicine batches. Errors always use the Error schema; codes are in
+    Trust triangles on Sethu (decisions 010, 011): T0 health ID cards, T1 licences, T2 doctor
+    orders, T3 results / receipts / invoices, T4 medicine batches. Sign-in: email + password, then
+    a passkey (required for doctors and the regulator). Errors always use the Error schema; codes are in
     packages/shared/src/errors.ts. Status changes are polled (every 1 s, at most 120 s).
     The Sethu API key never reaches an app: only services/backend talks to Sethu.
 servers:
@@ -20,9 +21,9 @@ tags:
   - name: licences
     description: "T1 — Government licences for doctors, labs, pharmacies, manufacturers"
   - name: orders
-    description: "T2 — Doctor orders (prescriptions and test orders) issued from the doctor's DID"
+    description: "T2 — Doctor orders (prescriptions and test orders) issued from the doctor's DID after checking the patient's health ID (T0)"
   - name: vault
-    description: "Patient wallet"
+    description: "Patient wallet and held credentials"
   - name: presentations
     description: "Selective disclosure via Sethu presentations"
   - name: fulfilment
@@ -49,58 +50,105 @@ paths:
             "application/json":
               schema: { $ref: "#/components/schemas/Health" }
 
-  /api/auth/otp/request:
+  /api/auth/register:
     post:
       tags: ["auth"]
-      operationId: "requestOtp"
-      summary: "Send an OTP to a patient phone (always 123456 when OTP_MOCK=true)"
+      operationId: "registerPatient"
+      summary: "Patient sign-up — creates a DID and a demo health ID card"
       security: []
       requestBody:
         required: true
         content:
           "application/json":
-            schema: { $ref: "#/components/schemas/OtpRequest" }
+            schema: { $ref: "#/components/schemas/RegisterPatient" }
       responses:
-        "204": { description: "Done" }
+        "201":
+          description: "OK"
+          content:
+            "application/json":
+              schema: { $ref: "#/components/schemas/AuthResult" }
+        "400": { $ref: '#/components/responses/Error' }
+        "409": { $ref: '#/components/responses/Error' }
+
+  /api/auth/login:
+    post:
+      tags: ["auth"]
+      operationId: "login"
+      summary: "Step 1 — email and password (every role)"
+      security: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema: { $ref: "#/components/schemas/Login" }
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema: { $ref: "#/components/schemas/AuthResult" }
+        "401": { $ref: '#/components/responses/Error' }
         "429": { $ref: '#/components/responses/Error' }
 
-  /api/auth/otp/verify:
+  /api/auth/passkey/verify:
     post:
       tags: ["auth"]
-      operationId: "verifyOtp"
-      summary: "Verify OTP; creates the patient's Sethu DID (subject_type Human) on first login"
+      operationId: "verifyPasskey"
+      summary: "Step 2 — sign in with the passkey"
       security: []
       requestBody:
         required: true
         content:
           "application/json":
-            schema: { $ref: "#/components/schemas/OtpVerify" }
+            schema: { $ref: "#/components/schemas/PasskeyVerify" }
       responses:
         "200":
           description: "OK"
           content:
             "application/json":
-              schema: { $ref: "#/components/schemas/AuthSession" }
+              schema: { $ref: "#/components/schemas/AuthResult" }
         "400": { $ref: '#/components/responses/Error' }
+        "401": { $ref: '#/components/responses/Error' }
 
-  /api/auth/staff/login:
+  /api/auth/passkey/register:
     post:
       tags: ["auth"]
-      operationId: "staffLogin"
-      summary: "Email and password login for staff roles"
+      operationId: "registerPasskey"
+      summary: "Step 2 (first time) — set up a passkey on this device"
       security: []
       requestBody:
         required: true
         content:
           "application/json":
-            schema: { $ref: "#/components/schemas/StaffLogin" }
+            schema: { $ref: "#/components/schemas/PasskeyRegister" }
       responses:
         "200":
           description: "OK"
           content:
             "application/json":
-              schema: { $ref: "#/components/schemas/AuthSession" }
+              schema: { $ref: "#/components/schemas/AuthResult" }
+        "400": { $ref: '#/components/responses/Error' }
         "401": { $ref: '#/components/responses/Error' }
+
+  /api/auth/passkey/skip:
+    post:
+      tags: ["auth"]
+      operationId: "skipPasskey"
+      summary: "Skip passkey setup (not allowed for doctors and the regulator)"
+      security: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema: { $ref: "#/components/schemas/PasskeySkip" }
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema: { $ref: "#/components/schemas/AuthResult" }
+        "401": { $ref: '#/components/responses/Error' }
+        "403": { $ref: '#/components/responses/Error' }
 
   /api/auth/me:
     get:
@@ -115,31 +163,13 @@ paths:
               schema: { $ref: "#/components/schemas/User" }
         "401": { $ref: '#/components/responses/Error' }
 
-  /api/webauthn/register/options:
+  /api/auth/logout:
     post:
       tags: ["auth"]
-      operationId: "webauthnRegisterOptions"
-      summary: "Passkey registration options (doctor)"
-      responses:
-        "200":
-          description: "OK"
-          content:
-            "application/json":
-              schema: { type: "object", additionalProperties: true }
-
-  /api/webauthn/register/verify:
-    post:
-      tags: ["auth"]
-      operationId: "webauthnRegisterVerify"
-      summary: "Store a new passkey and bind it to the doctor's own DID"
-      requestBody:
-        required: true
-        content:
-          "application/json":
-            schema: { type: "object", additionalProperties: true }
+      operationId: "logout"
+      summary: "End this session"
       responses:
         "204": { description: "Done" }
-        "400": { $ref: '#/components/responses/Error' }
 
   /api/licences:
     get:
@@ -176,6 +206,25 @@ paths:
               schema: { $ref: "#/components/schemas/Licence" }
         "400": { $ref: '#/components/responses/Error' }
         "409": { $ref: '#/components/responses/Error' }
+
+  /api/licences/check/{did}:
+    get:
+      tags: ["licences"]
+      operationId: "checkLicence"
+      summary: "Public live licence status of any DID (counter QR, maker and pharmacy checks)"
+      security: []
+      parameters:
+        - name: "did"
+          in: "path"
+          required: true
+          schema: { type: "string" }
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema: { $ref: "#/components/schemas/LicenceCheck" }
+        "429": { $ref: '#/components/responses/Error' }
 
   /api/licences/mine:
     get:
@@ -342,6 +391,38 @@ paths:
       responses:
         "204": { description: "Done" }
 
+  /api/credentials/held:
+    get:
+      tags: ["vault"]
+      operationId: "listHeldCredentials"
+      summary: "Credentials held by the caller's DID (staff: licence, batch credentials, invoices)"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                type: "array"
+                items: { $ref: "#/components/schemas/VaultCredential" }
+
+  /api/files/{ref}:
+    get:
+      tags: ["vault"]
+      operationId: "getFile"
+      summary: "Encrypted file (lab report, photo); decrypt with the key from the credential"
+      parameters:
+        - name: "ref"
+          in: "path"
+          required: true
+          schema: { type: "string" }
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema: { $ref: "#/components/schemas/StoredFile" }
+        "404": { $ref: '#/components/responses/Error' }
+
   /api/vault/alerts:
     get:
       tags: ["vault"]
@@ -416,6 +497,20 @@ paths:
               schema: { $ref: "#/components/schemas/RespondPresentationResult" }
         "400": { $ref: '#/components/responses/Error' }
         "410": { $ref: '#/components/responses/Error' }
+
+  /api/records/issued:
+    get:
+      tags: ["fulfilment"]
+      operationId: "listIssuedRecords"
+      summary: "Records the caller's organisation issued (reports, receipts, invoices) with live status"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                type: "array"
+                items: { $ref: "#/components/schemas/IssuedRecord" }
 
   /api/dispenses:
     post:
@@ -550,7 +645,9 @@ paths:
       tags: ["lifecycle"]
       operationId: "listRevocations"
       summary: "Status-change log — public entries for everyone, all entries for the regulator"
-      security: []
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - name: "since"
           in: "query"
@@ -586,6 +683,18 @@ paths:
             "application/json":
               schema: { $ref: "#/components/schemas/CreateBatchResult" }
         "409": { $ref: '#/components/responses/Error' }
+    get:
+      tags: ["batches"]
+      operationId: "listBatches"
+      summary: "Manufacturer's own batches"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                type: "array"
+                items: { $ref: "#/components/schemas/BatchInfo" }
 
   /api/batches/{batchNo}:
     get:
@@ -669,8 +778,10 @@ paths:
     post:
       tags: ["batches"]
       operationId: "verifyPack"
-      summary: "Verify a scanned pack (public or at the counter)"
-      security: []
+      summary: "Verify a scanned pack (public, or at the counter with the pharmacist's token)"
+      security:
+        - {}
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -836,7 +947,9 @@ paths:
       tags: ["regulator"]
       operationId: "createReport"
       summary: "Report a fake doctor or pack (public), or a pharmacy or lab with evidence (patient)"
-      security: []
+      security:
+        - {}
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -911,7 +1024,7 @@ components:
       enum: ["patient", "doctor", "lab", "pharmacist", "regulator", "manufacturer"]
     Purpose:
       type: "string"
-      enum: ["dispense", "run-test", "report-to-doctor", "claim-insurer", "claim-employer", "doctor-licence"]
+      enum: ["patient-identity", "dispense", "run-test", "report-to-doctor", "claim-insurer", "claim-employer", "doctor-licence"]
     AgeBand:
       type: "string"
       enum: ["0-5", "6-12", "13-17", "18-59", "60+"]
@@ -963,40 +1076,78 @@ components:
         status: { type: "string", const: "ok" }
         sethuMode: { type: "string", enum: ["live", "mock"] }
         version: { type: "string" }
-    OtpRequest:
+    Gender:
+      type: "string"
+      enum: ["female", "male", "other", "undisclosed"]
+    BloodGroup:
+      type: "string"
+      enum: ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "unknown"]
+    RegisterPatient:
+      description: "Patient sign-up. Creates the patient's Sethu DID and the government issues a demo health ID card (T0) to it."
       type: "object"
-      required: ["phone"]
+      required: ["email", "password", "displayName", "yearOfBirth"]
       properties:
-        phone: { type: "string", pattern: "^\\+91\\d{10}$", examples: ["+919876543210"] }
-    OtpVerify:
-      type: "object"
-      required: ["phone", "otp"]
-      properties:
-        phone: { type: "string", pattern: "^\\+91\\d{10}$" }
-        otp: { type: "string", pattern: "^\\d{6}$" }
-    StaffLogin:
+        email: { type: "string", format: "email" }
+        password: { type: "string", minLength: 8, maxLength: 128 }
+        displayName: { type: "string", minLength: 1, maxLength: 80 }
+        yearOfBirth: { type: "integer", minimum: 1900, maximum: 2100 }
+        gender: { $ref: "#/components/schemas/Gender" }
+        bloodGroup: { $ref: "#/components/schemas/BloodGroup" }
+        emergencyContact: { type: "string", maxLength: 120 }
+    Login:
       type: "object"
       required: ["email", "password"]
       properties:
         email: { type: "string", format: "email" }
-        password: { type: "string", minLength: 8 }
+        password: { type: "string", minLength: 1, maxLength: 128 }
     User:
       description: "Every staff member acts through their own DID (doctor) or their organisation's DID (lab, pharmacy, manufacturer, regulator)."
       type: "object"
-      required: ["id", "role", "displayName"]
+      required: ["id", "role", "displayName", "hasPasskey"]
       properties:
         id: { type: "string" }
         role: { $ref: "#/components/schemas/Role" }
         displayName: { type: "string" }
         did: { type: "string", minLength: 8 }
         orgName: { type: "string" }
-    AuthSession:
+        hasPasskey: { type: "boolean" }
+    AuthResult:
+      description: "Step 1 (email + password) may finish sign-in or ask for the passkey step."
       type: "object"
-      required: ["token", "user"]
+      required: ["next", "user", "passkeyRequired"]
       properties:
-        token: { type: "string" }
+        next: { type: "string", enum: ["done", "verify_passkey", "register_passkey"] }
         user: { $ref: "#/components/schemas/User" }
-        isNewPatient: { type: "boolean" }
+        token: { type: "string", description: "Session token; present only when next = done" }
+        pendingToken: { type: "string", description: "5-minute token for the passkey step" }
+        webauthnOptions:
+          type: "object"
+          additionalProperties: true
+          description: "Authentication options (verify_passkey) or registration options (register_passkey)"
+        passkeyRequired: { type: "boolean", description: "Doctors and the regulator must use a passkey; others may skip setup" }
+    PasskeyRegister:
+      type: "object"
+      required: ["pendingToken", "attestation"]
+      properties:
+        pendingToken: { type: "string" }
+        attestation:
+          type: "object"
+          additionalProperties: true
+          description: "RegistrationResponseJSON from @simplewebauthn/browser"
+    PasskeyVerify:
+      type: "object"
+      required: ["pendingToken", "assertion"]
+      properties:
+        pendingToken: { type: "string" }
+        assertion:
+          type: "object"
+          additionalProperties: true
+          description: "AuthenticationResponseJSON from @simplewebauthn/browser"
+    PasskeySkip:
+      type: "object"
+      required: ["pendingToken"]
+      properties:
+        pendingToken: { type: "string" }
     CreateLicence:
       description: "T1. Regulator issues a sudophish-licence-v1 credential. Doctors need qualification; labs, pharmacies and manufacturers need address and gstin."
       type: "object"
@@ -1027,6 +1178,21 @@ components:
         statusReason: { type: "string" }
         validUntil: { $ref: "#/components/schemas/IsoDate" }
         registerSource: { type: "string", examples: ["DEMO-SEED"] }
+    LicenceCheck:
+      description: "Live licence status of any DID — behind the Trusted-by-MediTrust counter QR, and used by pharmacies to check makers and makers to check pharmacies."
+      type: "object"
+      required: ["did", "found", "status", "checkedAt"]
+      properties:
+        did: { type: "string", minLength: 8 }
+        found: { type: "boolean" }
+        licenceType: { $ref: "#/components/schemas/LicenceType" }
+        holderName: { type: "string" }
+        licenceNo: { type: "string" }
+        authority: { type: "string" }
+        status: { $ref: "#/components/schemas/LicenceStatus" }
+        registerSource: { type: "string" }
+        validUntil: { $ref: "#/components/schemas/IsoDate" }
+        checkedAt: { type: "string", format: "date-time" }
     Revoke:
       description: "Permanent. reasonCode must be in the schema's revokeReasons (schemas/registry.json)."
       type: "object"
@@ -1056,11 +1222,15 @@ components:
         reasonCode: { type: "string" }
         reasonText: { type: "string" }
     OrderDraft:
-      description: "Step 1. medicine is required when orderType = medicine, test when orderType = test."
+      description: "Step 1. The doctor must first verify the patient's health ID (purpose patient-identity). medicine is required when orderType = medicine, test when orderType = test."
       type: "object"
-      required: ["patientDid", "orderType", "patient"]
+      required: ["patientDid", "identityRequestId", "orderType", "patient"]
       properties:
         patientDid: { type: "string", minLength: 8 }
+        identityRequestId:
+          type: "string"
+          format: "uuid"
+          description: "The verified patient-identity request for this patient (T0 health ID checked)"
         orderType: { $ref: "#/components/schemas/OrderType" }
         patient:
           type: "object"
@@ -1209,13 +1379,16 @@ components:
         status: { $ref: "#/components/schemas/CredentialStatusValue" }
         report:
           type: "object"
-          required: ["cid", "key"]
+          required: ["ref", "sha256", "key"]
           properties:
-            cid: { type: "string" }
+            ref: { type: "string" }
+            sha256: { $ref: "#/components/schemas/Hex64" }
             key: { type: "string", description: "base64url AES-256-GCM key" }
+        orderQr: { type: "string", description: "Doctor orders: the mt:ord: Order QR the patient shows at the counter" }
+        verifyUrl: { type: "string", description: "Doctor orders: verify-web /o/ link" }
     VaultInboxItem:
       type: "object"
-      required: ["requestId", "purpose", "verifierName", "credentialId", "expiresAt"]
+      required: ["requestId", "purpose", "verifierName", "expiresAt"]
       properties:
         requestId: { type: "string", format: "uuid" }
         purpose: { $ref: "#/components/schemas/Purpose" }
@@ -1249,6 +1422,10 @@ components:
         orderToken:
           type: "string"
           description: "Token from a scanned Order QR; routes the request to that patient's vault inbox"
+        patientDid:
+          type: "string"
+          minLength: 8
+          description: "From a scanned patient ID QR (patient-identity); routes the request to that patient's inbox"
     RequestStatus:
       type: "string"
       enum: ["pending", "responded", "verified", "failed", "expired"]
@@ -1284,6 +1461,13 @@ components:
             prescriberReviewRequired:
               type: "boolean"
               description: "Doctor licence inactive since issue: H1/X blocked, others need pharmacist review"
+        identity:
+          type: "object"
+          required: ["patientDid", "healthId", "holderName"]
+          properties:
+            patientDid: { type: "string", minLength: 8 }
+            healthId: { type: "string" }
+            holderName: { type: "string" }
         errorCode: { type: "string" }
     PresentationRequest:
       type: "object"
@@ -1388,7 +1572,7 @@ components:
         recordId: { type: "string", format: "uuid" }
         credentialId: { type: "string" }
         orderRevoked: { type: "boolean" }
-        reportCid: { type: "string" }
+        reportRef: { type: "string" }
     BatchStatus:
       type: "string"
       enum: ["active", "on_hold", "recalled"]
@@ -1441,18 +1625,20 @@ components:
               qr: { type: "string" }
               url: { type: "string", format: "uri" }
     DispatchBatch:
-      description: "Backend checks the pharmacy's licence (T1), transfers the Sethu asset to the pharmacy and issues the batch credential to it."
+      description: "Backend checks the pharmacy's licence (T1), transfers the Sethu asset to the pharmacy, issues the batch credential and an invoice (T3) to it."
       type: "object"
-      required: ["pharmacyDid", "quantity"]
+      required: ["pharmacyDid", "quantity", "unitPrice"]
       properties:
         pharmacyDid: { type: "string", minLength: 8 }
         quantity: { type: "integer", minimum: 1 }
+        unitPrice: { $ref: "#/components/schemas/Money" }
     DispatchResult:
       type: "object"
-      required: ["dispatchId", "credentialId", "pharmacyName", "assetOwnerDid"]
+      required: ["dispatchId", "credentialId", "invoiceCredentialId", "pharmacyName", "assetOwnerDid"]
       properties:
         dispatchId: { type: "string" }
         credentialId: { type: "string" }
+        invoiceCredentialId: { type: "string" }
         pharmacyName: { type: "string" }
         assetOwnerDid: { type: "string", minLength: 8 }
     BatchHistoryEvent:
@@ -1466,8 +1652,9 @@ components:
         toName: { type: "string" }
         note: { type: "string" }
     StockItem:
+      description: "Received stock. The maker's licence is re-checked live on every read (triangle: pharmacy verifies manufacturer)."
       type: "object"
-      required: ["batchNo", "brand", "generic", "credentialId", "receivedQuantity", "status", "expiryDate", "receivedAt"]
+      required: ["batchNo", "brand", "generic", "credentialId", "receivedQuantity", "status", "expiryDate", "receivedAt", "maker"]
       properties:
         batchNo: { type: "string" }
         brand: { type: "string" }
@@ -1477,6 +1664,20 @@ components:
         status: { $ref: "#/components/schemas/BatchStatus" }
         expiryDate: { $ref: "#/components/schemas/IsoDate" }
         receivedAt: { type: "string", format: "date-time" }
+        maker:
+          type: "object"
+          required: ["did", "name", "licenceStatus"]
+          properties:
+            did: { type: "string", minLength: 8 }
+            name: { type: "string" }
+            licenceStatus: { $ref: "#/components/schemas/LicenceStatus" }
+        invoice:
+          type: "object"
+          required: ["credentialId", "totalAmount", "status"]
+          properties:
+            credentialId: { type: "string" }
+            totalAmount: { $ref: "#/components/schemas/Money" }
+            status: { $ref: "#/components/schemas/CredentialStatusValue" }
     PackVerify:
       type: "object"
       required: ["qr", "context"]
@@ -1586,9 +1787,16 @@ components:
         doctorDid: { type: "string", minLength: 8 }
     PendingDoctorCheck:
       type: "object"
-      required: ["checkId", "createdAt", "expiresAt"]
+      required: ["checkId", "matchCode", "challenge", "rpId", "allowCredentials", "createdAt", "expiresAt"]
       properties:
         checkId: { type: "string", format: "uuid" }
+        matchCode: { type: "string", minLength: 4, maxLength: 4 }
+        challenge: { type: "string", description: "base64url WebAuthn challenge to sign with the passkey" }
+        rpId: { type: "string" }
+        allowCredentials:
+          type: "array"
+          items: { type: "string" }
+          description: "The doctor's passkey credential ids"
         createdAt: { type: "string", format: "date-time" }
         expiresAt: { type: "string", format: "date-time" }
     DoctorCheck:
@@ -1644,6 +1852,27 @@ components:
         detail: { type: "string" }
         createdAt: { type: "string", format: "date-time" }
         geo: { $ref: "#/components/schemas/Geo" }
+    StoredFile:
+      type: "object"
+      required: ["ref", "sha256", "mediaType", "ciphertextBase64"]
+      properties:
+        ref: { type: "string" }
+        sha256: { $ref: "#/components/schemas/Hex64" }
+        mediaType: { type: "string" }
+        ciphertextBase64: { type: "string", description: "iv (12 bytes) || ciphertext || tag, base64" }
+    IssuedRecord:
+      type: "object"
+      required: ["credentialId", "recordId", "recordType", "status", "batchNos", "createdAt"]
+      properties:
+        credentialId: { type: "string" }
+        recordId: { type: "string", format: "uuid" }
+        recordType: { type: "string", enum: ["test_report", "receipt", "invoice"] }
+        status: { $ref: "#/components/schemas/CredentialStatusValue" }
+        batchNos:
+          type: "array"
+          items: { type: "string" }
+        totalAmount: { $ref: "#/components/schemas/Money" }
+        createdAt: { type: "string", format: "date-time" }
     AuditVerify:
       type: "object"
       required: ["ok", "length"]

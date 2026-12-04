@@ -1,34 +1,46 @@
-import { useEffect, useState } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
-import { CONTRACT_VERSION } from '@meditrust/shared';
-import { AppShell, StatusBadge } from '@meditrust/ui';
-import { api } from './api';
+import { AppShell, Button, SessionGate, useSession } from '@meditrust/ui';
+import { api, session } from './api';
 import { Link } from './Link';
-import { SCREENS } from './screens';
-import { Planned } from './screens/Planned';
+import { NAV } from './screens';
+import { Licences } from './screens/Licences';
+import { Alerts } from './screens/Alerts';
+import { Batches } from './screens/Batches';
+import { Recalls } from './screens/Recalls';
+import { Issued } from './screens/Issued';
+
+function RoleRoutes() {
+  const { user } = useSession();
+  return user.role === 'regulator' ? (
+    <Routes>
+      <Route path="/" element={<Licences />} />
+      <Route path="/alerts" element={<Alerts />} />
+      <Route path="*" element={<Licences />} />
+    </Routes>
+  ) : (
+    <Routes>
+      <Route path="/" element={<Batches />} />
+      <Route path="/recalls" element={<Recalls />} />
+      <Route path="/invoices" element={<Issued />} />
+      <Route path="*" element={<Batches />} />
+    </Routes>
+  );
+}
 
 export function App() {
   const { pathname } = useLocation();
-  const [backend, setBackend] = useState<'pending' | 'active' | 'failed'>('pending');
-
-  useEffect(() => {
-    api.getHealth().then(() => setBackend('active')).catch(() => setBackend('failed'));
-  }, []);
-
-  const nav = SCREENS.filter((s) => !s.path.includes(':')).map((s) => ({ label: s.label, href: s.path, active: s.path === pathname }));
-
   return (
-    <AppShell
-      app="regulator"
-      linkComponent={Link}
-      nav={nav}
-      user={<StatusBadge status={backend}>{backend === 'active' ? `API v${CONTRACT_VERSION}` : backend === 'pending' ? 'Connecting…' : 'Backend offline'}</StatusBadge>}
-    >
-      <Routes>
-        {SCREENS.map((s) => (
-          <Route key={s.path} path={s.path} element={<Planned spec={s} />} />
-        ))}
-      </Routes>
-    </AppShell>
+    <SessionGate api={api} session={session} roles={['regulator', 'manufacturer']} title="Regulator and manufacturer sign-in"
+      audience="The regulator licenses doctors, labs, pharmacies and manufacturers. Manufacturers create, ship and recall batches."
+      demoAccounts={[{ label: 'Regulator (demo)', email: 'regulator@demo.meditrust' }, { label: 'PharmaCo', email: 'qa@pharmaco.demo' }]}
+      frame={(content, user, signOut) => (
+        <AppShell app="regulator" linkComponent={Link}
+          nav={user && (user.role === 'regulator' || user.role === 'manufacturer') ? NAV[user.role].map((n) => ({ ...n, active: n.href === pathname })) : undefined}
+          user={user ? (user.orgName ?? user.displayName) : undefined} actions={user ? <Button size="sm" variant="ghost" onClick={signOut}>Sign out</Button> : undefined}>
+          {content}
+        </AppShell>
+      )}>
+      <RoleRoutes />
+    </SessionGate>
   );
 }

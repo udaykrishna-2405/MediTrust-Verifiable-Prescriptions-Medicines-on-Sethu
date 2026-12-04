@@ -1,34 +1,36 @@
-import { useEffect, useState } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
-import { CONTRACT_VERSION } from '@meditrust/shared';
-import { AppShell, StatusBadge } from '@meditrust/ui';
-import { api } from './api';
+import { AppShell, Button, SessionGate } from '@meditrust/ui';
+import { api, session } from './api';
 import { Link } from './Link';
-import { SCREENS } from './screens';
-import { Planned } from './screens/Planned';
+import { NAV } from './screens';
+import { Wallet } from './screens/Wallet';
+import { CredentialDetail } from './screens/CredentialDetail';
+import { Scan } from './screens/Scan';
+import { Inbox } from './screens/Inbox';
+import { Share } from './screens/Share';
+import { Alerts } from './screens/Alerts';
 
 export function App() {
   const { pathname } = useLocation();
-  const [backend, setBackend] = useState<'pending' | 'active' | 'failed'>('pending');
-
-  useEffect(() => {
-    api.getHealth().then(() => setBackend('active')).catch(() => setBackend('failed'));
-  }, []);
-
-  const nav = SCREENS.filter((s) => !s.path.includes(':')).map((s) => ({ label: s.label, href: s.path, active: s.path === pathname }));
-
   return (
-    <AppShell
-      app="vault"
-      linkComponent={Link}
-      nav={nav}
-      user={<StatusBadge status={backend}>{backend === 'active' ? `API v${CONTRACT_VERSION}` : backend === 'pending' ? 'Connecting…' : 'Backend offline'}</StatusBadge>}
-    >
+    <SessionGate api={api} session={session} roles={['patient']} title="Your health vault" allowSignUp
+      audience="Your health ID, prescriptions, lab reports and receipts — on your phone, shared only when you say so."
+      demoAccounts={[{ label: 'Asha (demo)', email: 'asha@demo.meditrust' }, { label: 'Ravi (demo)', email: 'ravi@demo.meditrust' }]}
+      frame={(content, user, signOut) => (
+        <AppShell app="vault" linkComponent={Link} nav={user ? NAV.map((n) => ({ ...n, active: n.href === '/' ? pathname === '/' : pathname.startsWith(n.href) })) : undefined}
+          user={user?.displayName} actions={user ? <Button size="sm" variant="ghost" onClick={signOut}>Sign out</Button> : undefined}>
+          {content}
+        </AppShell>
+      )}>
       <Routes>
-        {SCREENS.map((s) => (
-          <Route key={s.path} path={s.path} element={<Planned spec={s} />} />
-        ))}
+        <Route path="/" element={<Wallet />} />
+        <Route path="/credential/:id" element={<CredentialDetail />} />
+        <Route path="/scan" element={<Scan />} />
+        <Route path="/inbox" element={<Inbox />} />
+        <Route path="/share/:requestId" element={<Share />} />
+        <Route path="/alerts" element={<Alerts />} />
+        <Route path="*" element={<Wallet />} />
       </Routes>
-    </AppShell>
+    </SessionGate>
   );
 }

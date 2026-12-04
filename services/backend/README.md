@@ -1,40 +1,58 @@
 # Backend — `services/backend`
 
-**Owner:** P1 (core, Sethu client, orders) with P4 (batches, dispense, PII guard) · **Port:** 4000 ·
+**Owner:** Uday (backend, Sethu, DB, tests) · **Port:** 4000 ·
 **Brief:** [docs/08-team-modules.md](../../docs/08-team-modules.md)
 
 **Goal:** implement `contracts/openapi.yaml` exactly, be the **only** component that talks to Sethu
-(the API key never leaves this service), and store no patient health data.
+(the API key never leaves this service), and store no readable patient health data.
 
-## Planned layout
+## Run
+
+```bash
+cp ../../.env.example ../../.env        # defaults work locally (mock Sethu)
+npm run db:init                          # optional: the server also creates tables on start (idempotent)
+npm run seed                             # demo data; --reset wipes first (mock mode only)
+npm run dev                              # http://localhost:4000, GET /api/health
+npm test                                 # full demo journey on DATABASE_URL_TEST (15 steps)
+```
+
+## Layout
 
 ```
 src/
-├── index.ts              Express app, CORS, error handler (ApiError format)
-├── config.ts             env parsing with zod (.env.example)
-├── auth/                 OTP, staff login, sessions, WebAuthn (doctor passkeys bound to the doctor DID)
+├── index.ts / app.ts     initDb, sweeper (expired drafts, requests, checks), Express app, CORS, errors
+├── config.ts             zod env (.env loaded from here or the repo root)
+├── db.ts                 pg pool: q, one, tx
+├── audit.ts              hash-chained audit log (advisory lock) + verify
+├── auth/                 email + password (scrypt), passkeys (@simplewebauthn), sessions (sha256 tokens)
 ├── sethu/
-│   ├── client.ts         SethuClient interface (done — real /v1 endpoints from the Team Guide)
-│   ├── live.ts           REST implementation: Bearer key, rate-limit queue, Retry-After, error map
-│   └── mock.ts           In-memory implementation (SETHU_MOCK=true) — tests use this only
-├── licences/             T1: issue, list, status (regulator)
-├── orders/               T2: draft → passkey approval → issue from doctor DID; Order QR verify tokens
-├── presentations/        broker: requests, respond (disclosure.ts), Sethu presentations + /v1/verify, our rules
-├── fulfilment/           pharmacy dispense (atomic fill counter) → receipt; lab report → test_report (T3)
-├── lifecycle/            revoke / suspend / reinstate (issuer only), status_changes log
-├── batches/              T4: Merkle, Sethu asset create/transfer/history, dispatch credential, recalls, packs, stock
-├── vault/                outbox, held credentials, recall alerts (receipt batch_nos × recalled batches)
-├── doctors/              Doctor Identity profile, live checks with match code
-├── regulator/            alerts, reports
-├── audit/                hash chain + verify
-└── seed.ts               demo users + data from demo/fixtures.json (reuses DIDs from .env)
-db/schema.sql             Postgres schema (done — loads in Postgres 16)
+│   ├── client.ts         SethuClient interface — the Team Guide's /v1 endpoints, error map, verify checks
+│   ├── live.ts           REST: Bearer key, one rate-limited queue, Retry-After, response normalisers
+│   ├── mock.ts           Real Ed25519 SD-JWT + KB-JWT, state in the sethu_mock table, instant approvals
+│   └── schemas.ts        registry → schema definitions
+├── modules/
+│   ├── healthid.ts       T0 issue at sign-up
+│   ├── licences.ts       T1 issue / list / check / mine (photo stored encrypted)
+│   ├── presentations.ts  broker: requests, consent response, Sethu presentation + /v1/verify, our rules
+│   ├── orders.ts         T2: draft (needs verified health ID) → passkey → issue; Order QR verify
+│   ├── fulfilment.ts     dispense (atomic counter, receipt, revoke at 0, compensation); lab report (encrypted PDF)
+│   ├── lifecycle.ts      revoke / suspend / reinstate (issuer only), public revocation feed
+│   ├── batches.ts        T4: Merkle packs, assets, dispatch (licence check, invoice), stock, packs, returns, recalls
+│   ├── vault.ts          held credentials (+ report keys, Order QRs), inbox, alerts
+│   ├── doctors.ts        Doctor Identity profile, live checks (match code + passkey)
+│   ├── records.ts        records an organisation issued (receipts, reports, invoices)
+│   ├── files.ts          encrypted file store
+│   └── regulator.ts      public reports, alerts, audit verify
+├── scripts/db-init.ts
+└── seed.ts               demo/fixtures.json; live mode reuses DID_* and checks every approval first
+db/schema.sql             idempotent Postgres schema (RLS enabled on every table)
+test/demo.test.ts         end-to-end journey incl. attacks; test/softauth.ts = software passkey
 ```
 
 ## Non-negotiables
 
 - Validate every body with the zod schemas from `@meditrust/shared` (generated with the contract).
-- Never log credentials, presentations, OTPs, phones, names, diagnoses or the Sethu key.
+- Never log credentials, presentations, passwords, emails, names, diagnoses or the Sethu key.
 - `SETHU_MOCK=true` must behave like live (status, suspension, nonce, audience, disclosure, assets).
 - In live mode the seed **reuses** DIDs from `.env`; it never creates DIDs. No live calls in tests.
 - Respect ~60 Sethu requests/min: one queue for all Sethu calls; on `RATE_LIMITED` wait `Retry-After`.
@@ -56,9 +74,9 @@ revocation, suspension and holder binding. We add:
 | `doctor_passkey` | stored assertion verifies with the passkey bound to the issuer DID and its challenge = `content_hash` | `AUTHORISATION_MISMATCH` |
 | `doctor_licence_active` | issuing doctor's licence status now. Inactive since issue: H1/X fail; others pass with `order.prescriberReviewRequired = true` and need `pharmacistReviewedPrescriber` | `PRESCRIBER_LICENCE_BLOCKS_SCHEDULE` / `PRESCRIBER_REVIEW_REQUIRED` |
 
-Issuance gates for an order (draft and again at approval): the doctor's licence is `active` on Sethu
+Issuance gates for an order (draft and again at approval): a verified `patient-identity` request for the same patient (`HEALTH_ID_REQUIRED`) · the doctor's licence is `active` on Sethu
 (`LICENCE_INACTIVE` / `LICENCE_MISSING`) · draft unused and < 5 min old (`DRAFT_EXPIRED`,
 `DRAFT_ALREADY_USED`) · passkey bound to the doctor's DID (`PASSKEY_NOT_BOUND`).
 
-Dispatch gates for a batch: the receiving pharmacy's licence is `active`; the asset's current owner
+Dispatch gates for a batch: the manufacturer's and the receiving pharmacy's licences are `active` (`NOT_LICENSED`); dispense is blocked if the maker's licence is no longer active (`MAKER_NOT_LICENSED`); the asset's current owner
 is the manufacturer or the expected holder (`expected_owner_did`).

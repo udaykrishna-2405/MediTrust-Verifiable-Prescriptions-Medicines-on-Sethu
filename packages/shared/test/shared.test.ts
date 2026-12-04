@@ -99,7 +99,7 @@ test('disclosure map keeps the diagnosis home and gives each verifier only its f
   assert.equal(isDisclosureAllowed('claim-employer', ['total_amount']), true);
   assert.equal(isDisclosureAllowed('claim-employer', ['result_summary']), false);
   assert.equal(isDisclosureAllowed('claim-insurer', ['batch_nos']), false);
-  assert.equal(isDisclosureAllowed('doctor-licence', ['photo_cid', 'qualification']), true);
+  assert.equal(isDisclosureAllowed('doctor-licence', ['photo_ref', 'qualification']), true);
 });
 
 test('contract, zod mirror, disclosure map and JSON schemas agree', () => {

@@ -1,12 +1,13 @@
 {
-  "version": "0.5.0",
-  "note": "Demo data for the seed script and demo script (light four triangles, decision 010). Fictional people, firms and brands only — never real data in the Sethu sandbox.",
+  "version": "1.0.0",
+  "note": "Demo data for the seed script (npm run seed -w @meditrust/backend). Fictional people, firms and brands only. Health IDs are DEMO-HID numbers, never real ABHA numbers. All staff and patients use defaultPassword.",
   "staff": [
     {
       "role": "regulator",
       "email": "regulator@demo.meditrust",
       "displayName": "TN Health Regulator (demo)",
-      "didEnv": "DID_REGULATOR"
+      "didEnv": "DID_REGULATOR",
+      "passkey": "required — set up at first sign-in"
     },
     {
       "role": "doctor",
@@ -24,7 +25,7 @@
         "specialty": "Paediatrics",
         "validUntil": "2030-03-31"
       },
-      "passkey": "enrolled on the doctor's demo phone at first login; bound to DID_DR_A",
+      "passkey": "required — set up at first sign-in",
       "issuer": "sudophish-order-v1"
     },
     {
@@ -44,7 +45,8 @@
         "validUntil": "2030-03-31"
       },
       "issuer": null,
-      "note": "Holder only (no issuer slot). Used to show that a suspended doctor cannot order."
+      "note": "Holder only (no issuer slot). Used to show that a suspended doctor cannot order.",
+      "passkey": "required — set up at first sign-in"
     },
     {
       "role": "lab",
@@ -63,7 +65,8 @@
         "gstin": "33APXDG1234K1Z2",
         "validUntil": "2028-12-31"
       },
-      "issuer": "sudophish-record-v1"
+      "issuer": "sudophish-record-v1",
+      "passkey": "optional"
     },
     {
       "role": "pharmacist",
@@ -81,7 +84,8 @@
         "gstin": "33ABCDE1234F1Z5",
         "validUntil": "2028-06-30"
       },
-      "issuer": "sudophish-record-v1"
+      "issuer": "sudophish-record-v1",
+      "passkey": "optional"
     },
     {
       "role": "pharmacist",
@@ -89,7 +93,8 @@
       "displayName": "Pharmacy Y Counter",
       "didEnv": "DID_PHARMACY_Y",
       "licence": null,
-      "note": "Never licensed: the vault shows 'not licensed' and refuses to share."
+      "note": "Never licensed: the vault shows 'not licensed' and refuses to share.",
+      "passkey": "optional"
     },
     {
       "role": "manufacturer",
@@ -107,15 +112,19 @@
         "gstin": "33PHRMC9876L1Z9",
         "validUntil": "2029-03-31"
       },
-      "issuer": "sudophish-batch-v1"
+      "issuer": "sudophish-batch-v1",
+      "passkey": "optional"
     }
   ],
   "defaultPassword": "Demo@12345",
   "patients": [
     {
+      "email": "asha@demo.meditrust",
       "name": "Asha",
-      "phone": "+919000000001",
-      "ageBand": "18-59",
+      "yearOfBirth": 1994,
+      "gender": "female",
+      "bloodGroup": "B+",
+      "emergencyContact": "Kumar (husband) +91 90000 00011",
       "child": {
         "name": "Meera",
         "ageBand": "0-5",
@@ -123,12 +132,24 @@
       }
     },
     {
+      "email": "ravi@demo.meditrust",
       "name": "Ravi",
-      "phone": "+919000000002",
-      "ageBand": "60+"
+      "yearOfBirth": 1958,
+      "gender": "male",
+      "bloodGroup": "O+",
+      "emergencyContact": "Lakshmi (daughter) +91 90000 00012"
     }
   ],
   "drugTemplates": [
+    {
+      "generic": "Paracetamol",
+      "strength": "500 mg",
+      "form": "tablet",
+      "dosage": "1 tablet every 6 hours if fever, max 4 a day",
+      "quantityTotal": 10,
+      "maxPerFill": 5,
+      "schedule": "OTC"
+    },
     {
       "generic": "Paracetamol",
       "strength": "250 mg/5 ml",
@@ -189,6 +210,17 @@
   ],
   "batches": [
     {
+      "brand": "Feverex",
+      "generic": "Paracetamol",
+      "strength": "500 mg",
+      "batchNo": "PT10",
+      "mfgDate": "2026-10-01",
+      "expiryDate": "2028-09-30",
+      "mfgLicenceNo": "TN/25/1234",
+      "packCount": 30,
+      "formulationVersion": "v2-2026"
+    },
+    {
       "brand": "Feverex Kids",
       "generic": "Paracetamol",
       "strength": "250 mg/5 ml",
@@ -213,14 +245,22 @@
   ],
   "dispatches": [
     {
+      "batchNo": "PT10",
+      "to": "Pharmacy X",
+      "quantity": 20,
+      "unitPrice": "18.00"
+    },
+    {
       "batchNo": "PX22",
       "to": "Pharmacy X",
-      "quantity": 20
+      "quantity": 20,
+      "unitPrice": "42.00"
     },
     {
       "batchNo": "SR13",
       "to": "Pharmacy X",
-      "quantity": 10
+      "quantity": 10,
+      "unitPrice": "85.00"
     }
   ],
   "demoStatusChanges": [

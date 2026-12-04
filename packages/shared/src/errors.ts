@@ -6,14 +6,18 @@ export const ERROR_CODES = {
   FORBIDDEN: 'Your role cannot do this',
   NOT_FOUND: 'Not found',
   RATE_LIMITED: 'Too many requests, try again shortly',
+  INTERNAL_ERROR: 'Something went wrong on the server — try again',
   // Sethu (mapped from the Sethu error codes in the Team Guide)
   SETHU_UNAVAILABLE: 'Sethu did not respond — try again in a moment',
   SETHU_REJECTED: 'Sethu rejected the request',
   SETHU_QUOTA_EXCEEDED: 'Our Sethu team quota is used up',
   SCHEMA_NOT_APPROVED: 'This schema is not approved on Sethu yet',
   ISSUER_NOT_APPROVED: 'This DID is not an approved issuer for the schema yet',
-  // auth
-  OTP_INVALID: 'OTP is wrong or expired',
+  // auth (email + password, then passkey)
+  LOGIN_FAILED: 'Email or password is wrong',
+  EMAIL_TAKEN: 'An account with this email already exists — sign in instead',
+  PENDING_SESSION_EXPIRED: 'Sign-in took too long — start again',
+  PASSKEY_SETUP_REQUIRED: 'Your role must set up a passkey before continuing',
   PASSKEY_REQUIRED: 'Confirm with your passkey to sign',
   PASSKEY_INVALID: 'Passkey confirmation failed',
   PASSKEY_NOT_BOUND: 'This passkey is not registered to your doctor DID',
@@ -22,6 +26,7 @@ export const ERROR_CODES = {
   LICENCE_INACTIVE: 'Licence is suspended, revoked or expired',
   NOT_ISSUER: 'Only the issuer of a credential can revoke or suspend it — file a report instead',
   NOT_SUSPENDED: 'Only a suspended credential can be reinstated',
+  HEALTH_ID_REQUIRED: 'Verify the patient\'s health ID card before writing an order',
   // doctor orders (T2)
   DRAFT_EXPIRED: 'This draft expired — review and sign again',
   DRAFT_ALREADY_USED: 'This draft was already signed',
@@ -52,6 +57,8 @@ export const ERROR_CODES = {
   PACK_ON_HOLD: 'This batch is on quality hold',
   PACK_EXPIRED: 'This pack has expired',
   PACK_ALREADY_SOLD: 'This pack was already dispensed elsewhere',
+  MAKER_NOT_LICENSED: 'This manufacturer has no active licence — do not accept the stock',
+  FILE_NOT_FOUND: 'File not found',
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_CODES;

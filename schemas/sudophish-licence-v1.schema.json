@@ -43,13 +43,18 @@
       "type": "string",
       "description": "Pharmacies, labs, manufacturers: GSTIN"
     },
-    "photo_cid": {
-      "type": "string",
-      "description": "Doctors: IPFS CID of the encrypted register photo"
-    },
     "register_source": {
       "type": "string",
       "description": "Where the registration was checked. Demo: DEMO-SEED (not an official register)"
+    },
+    "photo_ref": {
+      "type": "string",
+      "description": "Doctors: id of the encrypted register photo in MediTrust file storage"
+    },
+    "photo_sha256": {
+      "type": "string",
+      "description": "Doctors: sha256 of the stored (encrypted) photo, so it cannot be swapped",
+      "pattern": "^[0-9a-f]{64}$"
     }
   },
   "required": [

@@ -33,6 +33,10 @@
       "type": "string",
       "description": "Patient's name"
     },
+    "health_id": {
+      "type": "string",
+      "description": "Patient's demo health ID from the government health ID card (not a real ABHA number)"
+    },
     "age_band": {
       "type": "string",
       "description": "Age band",

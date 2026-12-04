@@ -1,8 +1,8 @@
 # 02 · Architecture
 
-**Phone apps hold the patient's data, a thin backend holds only hashes, counters and logs, and Sethu
-holds DIDs, schemas, issuer approvals, credential status and batch assets. Four trust triangles share
-that one ledger.**
+**Sethu holds DIDs, schemas, issuer approvals, credentials, their status and batch assets; our backend
+holds accounts, counters, logs and encrypted files; the patient's phone is where they consent. Five
+credentials (T0 health ID, T1–T4) share that one ledger.**
 
 ## 1. Trust triangles on Sethu
 
@@ -28,15 +28,17 @@ that one ledger.**
 ```mermaid
 flowchart TB
   subgraph C["Clients · React + Vite PWAs · @meditrust/ui + generated client"]
-    DOC["Doctor (M1)<br/>orders, history, Doctor QR"]
-    LAB["Lab (M6)<br/>test orders → reports"]
-    VAULT["Vault (M2)<br/>orders, reports, receipts, alerts"]
-    PHARM["Pharmacy (M3)<br/>dispense, stock, returns"]
-    REG["Regulator + manufacturer (M5)<br/>licences, batches, dispatch, recalls"]
-    PUB["verify-web (M4)<br/>pack / order / doctor pages"]
+    DOC["Doctor<br/>health ID check, orders, history, Doctor QR"]
+    LAB["Lab<br/>test orders → encrypted reports, counter QR"]
+    VAULT["Vault<br/>health ID, orders, reports, receipts, consent, alerts"]
+    PHARM["Pharmacy<br/>dispense, stock + invoices, returns, counter QR"]
+    REG["Regulator + manufacturer<br/>licences, audit; batches, dispatch + invoice, recalls"]
+    PUB["verify-web<br/>pack / order / doctor / counter pages, recalls"]
   end
   subgraph B["Backend · Node.js + Express"]
-    AUTH[Auth: OTP, staff, WebAuthn]
+    AUTH[Auth: email + password, passkeys, sessions]
+    HID[Health ID T0]
+    FILES[Encrypted files]
     LIC[Licences T1]
     ORD[Orders T2: draft, passkey, issue]
     PRES[Presentation broker + rules]
@@ -51,11 +53,9 @@ flowchart TB
   subgraph S["Sethu /v1"]
     SD[DIDs] --- SS[Schemas + issuers] --- SCR[Credentials + status] --- SA[Assets]
   end
-  IPFS[(IPFS: encrypted PDFs, photos)]
   C -->|HTTPS JSON, session token| B
   B --> PG
   SC -->|Bearer sk_sethu_… server-side| S
-  B --> IPFS
 ```
 
 ## 3. Where data lives
@@ -63,11 +63,11 @@ flowchart TB
 | Tier | Where | What | Never |
 | --- | --- | --- | --- |
 | 1 | Sethu | DIDs, schemas, issuer approvals, credential status, asset owner + history + metadata hash | Personal or medical data |
-| 2 | IPFS (encrypted, AES-256-GCM) | Full lab report PDFs, doctor photos | Keys (they live in the vault or the licence holder) |
+| 2 | Postgres `files` (AES-256-GCM ciphertext, per-file key) | Full lab report PDFs, doctor photos | Plaintext; the report key reaches only the patient's vault view |
 | 3 | Patient's phone (vault) | Orders, reports, receipts (raw SD-JWTs + decoded claims), profile | — |
-| 3b | Our Postgres | Hashes of order ids, fill counters, licence mirror, batch / dispatch rows, status-change log, audit chain | Diagnoses, results, patient names, phones |
+| 3b | Our Postgres | Accounts (email hash, scrypt password, encrypted name), passkeys, sessions (token hashes), order-id hashes, fill counters, licence mirror, health-ID index, batch / dispatch / invoice rows, status-change log, audit chain; drafts and presentation results encrypted | Readable diagnoses, results, emails |
 
-Rules: (1) no PII on-chain; (2) no health data in Postgres or logs; (3) the Sethu key exists only in
+Rules: (1) no PII on-chain; (2) no readable health data in Postgres or logs; (3) the Sethu key exists only in
 the backend `.env`; (4) apps call only our backend, through the generated client.
 
 ## 4. Key sequences

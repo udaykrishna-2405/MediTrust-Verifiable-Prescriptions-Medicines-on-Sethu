@@ -1,10 +1,11 @@
 /**
- * Credential claim types — mirror of /schemas/*.schema.json (contract v0.5, decision 010).
- * Four credentials, one per trust triangle. Change only through a contract PR.
+ * Credential claim types — mirror of /schemas/*.schema.json (contract v1.0, decisions 010, 011).
+ * Five credentials. Change only through a contract PR.
  *
+ *   T0 Health ID card   Government   → Patient → Doctor (identity at the consultation)
  *   T1 Licence          Government   → Doctor / Lab / Pharmacy / Manufacturer DID → anyone
  *   T2 Doctor order     Doctor DID   → Patient → Pharmacy (medicine) or Lab (test)
- *   T3 Result & receipt Lab/Pharmacy → Patient → Doctor, insurer, employer
+ *   T3 Records          Lab/Pharmacy → Patient (report, receipt); Manufacturer → Pharmacy (invoice)
  *   T4 Medicine batch   Manufacturer → Pharmacy (plus a Sethu asset per batch)
  *
  * Sethu allows whole numbers up to 2^53 − 1 in claims, so counts are numbers; money stays a
@@ -12,6 +13,7 @@
  */
 
 export const SCHEMA_IDS = {
+  healthId: 'sudophish-healthid-v1',
   licence: 'sudophish-licence-v1',
   order: 'sudophish-order-v1',
   record: 'sudophish-record-v1',
@@ -22,7 +24,9 @@ export type SchemaId = (typeof SCHEMA_IDS)[keyof typeof SCHEMA_IDS];
 
 export type LicenceType = 'doctor' | 'lab' | 'pharmacy' | 'manufacturer';
 export type OrderType = 'medicine' | 'test';
-export type RecordType = 'test_report' | 'receipt';
+export type RecordType = 'test_report' | 'receipt' | 'invoice';
+export type Gender = 'female' | 'male' | 'other' | 'undisclosed';
+export type BloodGroup = 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-' | 'unknown';
 export type DrugForm =
   | 'tablet' | 'capsule' | 'syrup' | 'injection' | 'drops' | 'ointment' | 'inhaler' | 'other';
 export type DrugSchedule = 'OTC' | 'H' | 'H1' | 'X';
@@ -30,6 +34,18 @@ export type AgeBand = '0-5' | '6-12' | '13-17' | '18-59' | '60+';
 
 /** Shown on every demo licence: the issuer is our seeded mock regulator, not a real council. */
 export const DEMO_REGISTER_SOURCE = 'DEMO-SEED';
+
+/** T0 · sudophish-healthid-v1 · HealthIdCredential — Government → patient. Demo numbers only. */
+export interface HealthIdClaims {
+  health_id: string; // DEMO-HID-xxxx-xxxx, never a real ABHA number
+  holder_name: string;
+  year_of_birth?: number;
+  age_band: AgeBand;
+  gender?: Gender;
+  blood_group?: BloodGroup;
+  emergency_contact?: string;
+  register_source: string; // 'DEMO-SEED'
+}
 
 /** T1 · sudophish-licence-v1 · LicenceCredential — Government → licensee's own DID. */
 export interface LicenceClaims {
@@ -41,7 +57,8 @@ export interface LicenceClaims {
   specialty?: string;
   address?: string;
   gstin?: string;
-  photo_cid?: string;
+  photo_ref?: string;
+  photo_sha256?: string;
   register_source: string; // 'DEMO-SEED' in the hackathon
 }
 
@@ -53,6 +70,7 @@ export interface OrderClaims {
   prescriber_reg_no: string;
   issued_at: string; // ISO 8601 UTC of the passkey approval
   patient_name: string;
+  health_id?: string;
   age_band: AgeBand;
   weight_kg?: number;
   diagnosis?: string;
@@ -73,19 +91,22 @@ export interface OrderClaims {
   doctor_authz_id: string;
 }
 
-/** T3 · sudophish-record-v1 · HealthRecordCredential — lab or pharmacy → patient. */
+/** T3 · sudophish-record-v1 · HealthRecordCredential — lab or pharmacy → patient; manufacturer → pharmacy (invoice). */
 export interface RecordClaims {
   record_id: string;
   record_type: RecordType;
   issuer_name: string;
   order_id?: string;
   issued_at: string;
-  patient_name: string;
+  patient_name?: string;
   tests?: string[];
   result_summary?: string;
-  report_cid?: string;
+  report_ref?: string;
+  report_sha256?: string;
   items?: string[];
   batch_nos?: string[];
+  buyer_name?: string;
+  dispatch_id?: string;
   total_amount?: string;
   gst_amount?: string;
   gstin?: string;
@@ -110,6 +131,7 @@ export interface BatchClaims {
 }
 
 export interface ClaimsBySchema {
+  'sudophish-healthid-v1': HealthIdClaims;
   'sudophish-licence-v1': LicenceClaims;
   'sudophish-order-v1': OrderClaims;
   'sudophish-record-v1': RecordClaims;
@@ -120,6 +142,7 @@ export interface ClaimsBySchema {
 
 /** Permanent. Sethu: POST /v1/credentials/{id}/revoke */
 export const REVOCATION_REASONS = {
+  'sudophish-healthid-v1': ['issued_in_error', 'identity_merged'],
   'sudophish-licence-v1': ['removed_from_register', 'licence_cancelled', 'issued_in_error'],
   'sudophish-order-v1': ['used_up', 'cancelled_by_doctor', 'issued_in_error'],
   'sudophish-record-v1': ['wrong_result_withdrawn', 'refunded', 'issued_in_error'],
@@ -128,6 +151,7 @@ export const REVOCATION_REASONS = {
 
 /** Reversible. Sethu: POST /v1/credentials/{id}/suspend, then /reinstate */
 export const SUSPENSION_REASONS = {
+  'sudophish-healthid-v1': ['under_review'],
   'sudophish-licence-v1': ['under_inquiry', 'renewal_pending'],
   'sudophish-order-v1': [],
   'sudophish-record-v1': ['under_review'],

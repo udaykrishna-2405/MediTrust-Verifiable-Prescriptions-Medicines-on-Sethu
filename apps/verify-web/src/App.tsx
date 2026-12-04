@@ -1,33 +1,27 @@
-import { useEffect, useState } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
-import { CONTRACT_VERSION } from '@meditrust/shared';
-import { AppShell, StatusBadge } from '@meditrust/ui';
-import { api } from './api';
+import { AppShell } from '@meditrust/ui';
 import { Link } from './Link';
-import { SCREENS } from './screens';
-import { Planned } from './screens/Planned';
+import { NAV } from './screens';
+import { Home } from './screens/Home';
+import { PackPage } from './screens/PackPage';
+import { OrderPage } from './screens/OrderPage';
+import { DoctorPage } from './screens/DoctorPage';
+import { TrustedPage } from './screens/TrustedPage';
+import { Recalls } from './screens/Recalls';
 
+/** Public: whatever a phone camera opens. /p pack · /o order · /d doctor · /t trusted counter. */
 export function App() {
   const { pathname } = useLocation();
-  const [backend, setBackend] = useState<'pending' | 'active' | 'failed'>('pending');
-
-  useEffect(() => {
-    api.getHealth().then(() => setBackend('active')).catch(() => setBackend('failed'));
-  }, []);
-
-  const nav = SCREENS.filter((s) => !s.path.includes(':')).map((s) => ({ label: s.label, href: s.path, active: s.path === pathname }));
-
   return (
-    <AppShell
-      app="verify"
-      linkComponent={Link}
-      nav={undefined}
-      user={<StatusBadge status={backend}>{backend === 'active' ? `API v${CONTRACT_VERSION}` : backend === 'pending' ? 'Connecting…' : 'Backend offline'}</StatusBadge>}
-    >
+    <AppShell app="verify" linkComponent={Link} nav={NAV.map((n) => ({ ...n, active: n.href === pathname }))}>
       <Routes>
-        {SCREENS.map((s) => (
-          <Route key={s.path} path={s.path} element={<Planned spec={s} />} />
-        ))}
+        <Route path="/" element={<Home />} />
+        <Route path="/p/:payload" element={<PackPage />} />
+        <Route path="/o/:payload" element={<OrderPage />} />
+        <Route path="/d/:payload" element={<DoctorPage />} />
+        <Route path="/t/:payload" element={<TrustedPage />} />
+        <Route path="/recalls" element={<Recalls />} />
+        <Route path="*" element={<Home />} />
       </Routes>
     </AppShell>
   );

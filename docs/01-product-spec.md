@@ -109,12 +109,15 @@ batch numbers home.
 ## 7. User flows
 
 ### F0 · Onboarding
-1. **Patient:** phone + OTP in the vault → backend creates a Sethu `Human` DID; stores only `sha256(phone + pepper)`.
-2. **Doctor:** own DID (bootstrap); registers a passkey bound to it; regulator issues a doctor licence (T1).
+1. **Patient:** signs up in the vault with email + password → backend creates a Sethu `Human` DID and the
+   demo regulator issues a **health ID card (T0)** to it; the email is stored only as a peppered hash.
+2. **Doctor:** own DID (bootstrap); signs in with email + password and must register a passkey bound to it; regulator issues a doctor licence (T1).
 3. **Lab, pharmacy, manufacturer:** organisation DIDs; regulator issues their licences (T1).
 
 ### F1 · Doctor issues an order (T2)
-1. Doctor scans the patient's ID QR, chooses **Medicine** (drug, dose, quantity, max per visit) or
+1. Doctor scans the patient's **My ID QR**; the vault asks the patient to share their health ID
+   (`patient-identity`: age band, year of birth, gender, blood group — never the emergency contact).
+   Without a verified health ID the backend refuses the draft (`HEALTH_ID_REQUIRED`). Then the doctor chooses **Medicine** (drug, dose, quantity, max per visit) or
    **Test** (tests, notes). Weight is mandatory under 13.
 2. **Review** — backend checks the doctor's licence is `active` on Sethu, fixes `issued_at` and a
    random salt, and returns the content hash ("Signing order 3f9a…").

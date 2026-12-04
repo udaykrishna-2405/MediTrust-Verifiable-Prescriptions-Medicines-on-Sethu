@@ -46,22 +46,25 @@ Errors are `{ error: { code, message, detail } }`. Mapping to our codes is in
 | Kind | Items | Quota |
 | --- | --- | --- |
 | Issuer DIDs | `Health_Regulator_TN` (Org), `Dr_A` (Human), `Apex_Diagnostics` (Org), `Pharmacy_X` (Org), `PharmaCo` (Org) | 5 of 5 |
-| Holder-only DIDs | `Dr_B`, `Pharmacy_Y`, demo patients (created at first login) | ~6 of 20 active |
-| Schemas | `sudophish-licence-v1`, `-order-v1`, `-record-v1`, `-batch-v1` | 4 of 10 |
-| Credentials (demo + rehearsals) | 5 licences + ~10 orders + ~10 records + ~4 batch dispatches per run | well under 500 |
-| Assets | one per batch (PX22, SR13) | — |
+| Holder-only DIDs | `Dr_B`, `Pharmacy_Y`, demo patients (created at sign-up) | ~6 of 20 active |
+| Schemas | `sudophish-healthid-v1`, `-licence-v1`, `-order-v1`, `-record-v1`, `-batch-v1` | 5 of 10 |
+| Credentials (demo + rehearsals) | 5 licences + 2 health IDs + ~10 orders + ~10 records + ~4 batch dispatches per run | well under 500 |
+| Assets | one per batch (PT10, PX22, SR13) plus one lot asset per dispatch | — |
 
 | Schema | Issuer approval | Format | Disclosable |
 | --- | --- | --- | --- |
-| `sudophish-licence-v1` | Regulator | SD-JWT | qualification, specialty, address, gstin, photo_cid |
+| `sudophish-healthid-v1` | Regulator | SD-JWT | year_of_birth, age_band, gender, blood_group, emergency_contact |
+| `sudophish-licence-v1` | Regulator | SD-JWT | qualification, specialty, address, gstin, photo_ref, photo_sha256 |
 | `sudophish-order-v1` | Dr_A | SD-JWT | patient and medical fields, tests, content_salt (see `schemas/registry.json`) |
-| `sudophish-record-v1` | Apex_Diagnostics, Pharmacy_X | SD-JWT | everything except record id, type, issuer name, date |
+| `sudophish-record-v1` | Apex_Diagnostics, Pharmacy_X, PharmaCo | SD-JWT | everything except record id, type, issuer name, date |
 | `sudophish-batch-v1` | PharmaCo | VC-JWT | none (all public) |
 
 Bootstrap, step by step: [`scripts/sethu-bootstrap.md`](../scripts/sethu-bootstrap.md).
 
 ## 4. How each triangle maps to calls
 
+- **T0 health ID:** `POST /v1/credentials` (issuer = regulator, holder = patient) at sign-up. The doctor
+  verifies it through a presentation (`patient-identity`) before drafting an order.
 - **T1 licence:** `POST /v1/credentials` (issuer = regulator, holder = licensee). Suspend / reinstate
   / revoke from the regulator app. Everyone else reads `GET …/status`.
 - **T2 order:** status check of the doctor's licence → passkey verification (ours) →

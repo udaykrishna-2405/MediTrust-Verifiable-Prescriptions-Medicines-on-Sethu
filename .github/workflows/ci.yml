@@ -6,6 +6,19 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: meditrust
+          POSTGRES_PASSWORD: meditrust
+          POSTGRES_DB: meditrust_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U meditrust" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL_TEST: postgres://meditrust:meditrust@localhost:5432/meditrust_test
+      SETHU_MOCK: 'true'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,7 +35,7 @@ jobs:
         run: npm run check:contract
       - name: Every package and app type-checks
         run: npm run typecheck
-      - name: Shared tests
+      - name: Shared and backend tests (backend runs the full demo journey on mock Sethu + Postgres)
         run: npm test
       - name: Every app builds
         run: npm run build:apps

@@ -1,7 +1,39 @@
 {
-  "version": "0.5.0",
-  "note": "Schema ids are unique across the whole Sethu chain, so ours start with sudophish-. Register exactly these ids.",
+  "version": "1.0.0",
+  "note": "Schema ids are unique across the whole Sethu chain, so ours start with sudophish-. Register exactly these ids. Five schemas, five issuer DIDs (decision 011).",
   "schemas": [
+    {
+      "triangle": "T0",
+      "schemaId": "sudophish-healthid-v1",
+      "name": "Health ID card",
+      "version": "1.0.0",
+      "credentialType": "HealthIdCredential",
+      "format": "SD-JWT",
+      "disclosable": [
+        "year_of_birth",
+        "age_band",
+        "gender",
+        "blood_group",
+        "emergency_contact"
+      ],
+      "alwaysDisclosed": [
+        "health_id",
+        "holder_name",
+        "register_source"
+      ],
+      "approvedIssuers": [
+        "Health_Regulator_TN"
+      ],
+      "holders": "patient DIDs",
+      "revokeReasons": [
+        "issued_in_error",
+        "identity_merged"
+      ],
+      "suspendReasons": [
+        "under_review"
+      ],
+      "file": "sudophish-healthid-v1.schema.json"
+    },
     {
       "triangle": "T1",
       "schemaId": "sudophish-licence-v1",
@@ -14,7 +46,8 @@
         "specialty",
         "address",
         "gstin",
-        "photo_cid"
+        "photo_ref",
+        "photo_sha256"
       ],
       "alwaysDisclosed": [
         "licence_type",
@@ -47,6 +80,7 @@
       "format": "SD-JWT",
       "disclosable": [
         "patient_name",
+        "health_id",
         "age_band",
         "weight_kg",
         "diagnosis",
@@ -85,7 +119,7 @@
     {
       "triangle": "T3",
       "schemaId": "sudophish-record-v1",
-      "name": "Result & receipt",
+      "name": "Result, receipt & invoice",
       "version": "1.0.0",
       "credentialType": "HealthRecordCredential",
       "format": "SD-JWT",
@@ -94,12 +128,15 @@
         "order_id",
         "tests",
         "result_summary",
-        "report_cid",
+        "report_ref",
+        "report_sha256",
         "items",
         "batch_nos",
         "total_amount",
         "gst_amount",
-        "gstin"
+        "gstin",
+        "buyer_name",
+        "dispatch_id"
       ],
       "alwaysDisclosed": [
         "record_id",
@@ -109,9 +146,10 @@
       ],
       "approvedIssuers": [
         "Apex_Diagnostics",
-        "Pharmacy_X"
+        "Pharmacy_X",
+        "PharmaCo"
       ],
-      "holders": "patient DIDs",
+      "holders": "patient DIDs (reports, receipts); pharmacy DIDs (invoices)",
       "revokeReasons": [
         "wrong_result_withdrawn",
         "refunded",

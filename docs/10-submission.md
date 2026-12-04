@@ -18,9 +18,12 @@ recall reaches distributors, not the family that bought the bottle.
 **Gap.** Each fact exists in one silo — the council, the doctor, the lab, the manufacturer — but the
 next person in the chain cannot check it instantly, privately, or know that it has been used up or withdrawn.
 
-**Solution.** MediTrust connects them on Sethu with four trust triangles and one rule: whoever can
+**Solution.** MediTrust connects them on Sethu with five credentials and one rule: whoever can
 vouch for a fact issues it.
 
+0. **Health ID.** The government gives each patient a health ID card on their own DID. Before writing
+   anything, the doctor scans the patient's My ID QR and the patient shares age band, gender and blood
+   group — never the emergency contact.
 1. **Licences.** The government (a seeded demo regulator) licenses doctors, labs, pharmacies and
    manufacturers on their own DIDs, and can suspend, reinstate or revoke them. A permanent Doctor
    Identity QR shows the live licence; "Confirm in person" needs the doctor's passkey.
@@ -32,11 +35,12 @@ vouch for a fact issues it.
    numbers. The patient shares a report with the doctor, the bill with an insurer, only the amount
    with an employer.
 4. **Medicine batches.** Each batch is a Sethu asset with a Merkle root over every pack serial; the
-   manufacturer transfers it to a licensed pharmacy with a batch credential. Copied pack QRs are
+   manufacturer checks the pharmacy's licence, then transfers it with a batch credential and a signed
+   GST invoice; the pharmacy re-checks the maker's licence on every stock read. Copied pack QRs are
    detected. A recall revokes the batch: counters block the sale, and each patient's vault finds the
    batch on its own receipts and raises an alert — no patient list in the supply chain.
 
-**Innovation.** Use-able-up prescriptions, passkey-bound content hashes, purpose-based selective
+**Innovation.** Health-ID-gated orders, use-able-up prescriptions, passkey-bound content hashes, purpose-based selective
 disclosure, reversible suspension, and patient-side recall matching, all on one identity layer.
 
 Only issuers revoke. No personal data goes on-chain: Sethu holds DIDs, schemas, approvals, status

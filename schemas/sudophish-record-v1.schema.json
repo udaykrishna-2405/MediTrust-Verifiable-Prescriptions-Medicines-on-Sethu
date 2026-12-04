@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://meditrust.local/schemas/sudophish-record-v1.json",
-  "title": "MediTrust Result & receipt (T3)",
-  "description": "A lab's test report (record_type = test_report) or a pharmacy's receipt (record_type = receipt), issued to the patient. Receipts carry batch numbers so recalls reach the patient.",
+  "title": "MediTrust Result, receipt & invoice (T3)",
+  "description": "A lab's test report (test_report) or a pharmacy's receipt (receipt) issued to the patient, or a manufacturer's invoice (invoice) issued to the pharmacy. Receipts carry batch numbers so recalls reach the patient.",
   "type": "object",
   "properties": {
     "record_id": {
@@ -11,15 +11,16 @@
     },
     "record_type": {
       "type": "string",
-      "description": "Test report from a lab, or receipt from a pharmacy",
+      "description": "Test report from a lab, receipt from a pharmacy, or invoice from a manufacturer",
       "enum": [
         "test_report",
-        "receipt"
+        "receipt",
+        "invoice"
       ]
     },
     "issuer_name": {
       "type": "string",
-      "description": "Lab or pharmacy name"
+      "description": "Lab, pharmacy or manufacturer name"
     },
     "order_id": {
       "type": "string",
@@ -31,7 +32,7 @@
     },
     "patient_name": {
       "type": "string",
-      "description": "Patient's name"
+      "description": "Patient's name (test reports and receipts)"
     },
     "tests": {
       "type": "array",
@@ -44,9 +45,14 @@
       "type": "string",
       "description": "Test reports: short result text"
     },
-    "report_cid": {
+    "report_ref": {
       "type": "string",
-      "description": "Test reports: IPFS CID of the AES-GCM encrypted full report"
+      "description": "Test reports: id of the AES-GCM encrypted full report in MediTrust file storage"
+    },
+    "report_sha256": {
+      "type": "string",
+      "description": "Test reports: sha256 of the stored encrypted report, so it cannot be swapped",
+      "pattern": "^[0-9a-f]{64}$"
     },
     "items": {
       "type": "array",
@@ -61,6 +67,14 @@
         "type": "string"
       },
       "description": "Receipts: batch numbers sold (recall matching)"
+    },
+    "buyer_name": {
+      "type": "string",
+      "description": "Invoices: receiving pharmacy"
+    },
+    "dispatch_id": {
+      "type": "string",
+      "description": "Invoices: dispatch reference"
     },
     "total_amount": {
       "type": "string",
@@ -81,8 +95,7 @@
     "record_id",
     "record_type",
     "issuer_name",
-    "issued_at",
-    "patient_name"
+    "issued_at"
   ],
   "additionalProperties": false
 }

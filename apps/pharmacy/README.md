@@ -1,28 +1,29 @@
-# Pharmacy app — `apps/pharmacy` (M3)
+# Pharmacy app — `apps/pharmacy`
 
-**Owner:** P4 (pharmacy + batches) · **Port:** 5103 · **Brief:** [docs/08-team-modules.md](../../docs/08-team-modules.md)
+**Owner:** P4 (pharmacy + regulator) · **Port:** 5103 · **Demo login:** counter@pharmacyx.demo (licensed), counter@pharmacyy.demo (not licensed)
 
-**Goal:** A licensed pharmacy verifies a doctor's order without seeing the diagnosis, gives only what is left on it, sells only genuine stock it received, and gives the patient a signed receipt.
+**Goal:** A licensed pharmacy verifies a doctor's order without seeing the diagnosis, gives only what is left on it, sells only genuine stock from licensed makers, and gives the patient a signed receipt.
 
 ## Start
 
 ```bash
-npm install                        # once, from the repo root
-npm run mock:api                   # contract mock on :4000 (until the backend is up)
+npm install                                 # once, from the repo root
+npm run seed -w @meditrust/backend          # once
+npm run dev -w @meditrust/backend           # API on :4000
 npm run dev -w @meditrust/pharmacy
 ```
 
-Already scaffolded: `AppShell`, routes in `src/screens/index.ts`, the API client in `src/api.ts`.
-Replace each `<Planned>` route with a real screen built from `@meditrust/ui`
-([docs/12](../../docs/12-ui-design-system.md)); call the backend only through `api`
-([docs/13](../../docs/13-integration.md)); follow [AGENTS.md](../../AGENTS.md).
+Built from `@meditrust/ui` ([docs/12](../../docs/12-ui-design-system.md)); calls the backend only through
+`api` ([docs/13](../../docs/13-integration.md)); follows [AGENTS.md](../../AGENTS.md).
 
 ## Screens and the endpoints they call
 
 | Route | Screen | What it does | API calls |
 | --- | --- | --- | --- |
-| `/` | Dispense | Scan Order QR → patient shares medicine fields (purpose dispense) → checklist (Sethu checks + doctor passkey + licence + fills left) → scan packs → dispense → receipt to patient. | `createPresentationRequest`, `getPresentationRequest`, `verifyPack`, `createDispense` |
-| `/stock` | Stock | Batches received from manufacturers (batch credentials) with status; chain of custody per batch. | `listStock`, `getBatchHistory` |
-| `/returns` | Returns | Recalled, held or expired stock to send back; record the return. | `listStockToReturn`, `returnStock`, `listRecalls` |
+| `/` | Dispense | Scan Order QR → patient shares medicine fields (`dispense`) → checklist → scan packs (genuine, not sold, maker licensed) → dispense → receipt with batch numbers. | `createPresentationRequest`, `getPresentationRequest`, `verifyPack`, `createDispense` |
+| `/stock` | Stock | Batches received with the maker's licence checked live (check 5), the GST invoice, and the batch journey. | `listStock`, `getBatchHistory` |
+| `/returns` | Returns | Recalled, held or expired stock to send back. | `listStockToReturn`, `returnStock` |
+| `/receipts` | Receipts | Receipts this pharmacy issued; revoke / suspend / reinstate. | `listIssuedRecords`, `revokeCredential`, `suspendCredential`, `reinstateCredential` |
+| `/counter` | Counter QR | "Trusted by MediTrust" QR; manufacturers scan it before a dispatch (check 6). | `getMyLicence` |
 
-The contract is `contracts/openapi.yaml` (v0.5). Never call Sethu from an app: the backend holds the key.
+The contract is `contracts/openapi.yaml` (v1.0.0). Never call Sethu from an app: the backend holds the key.

@@ -6,7 +6,7 @@
 import { SCHEMA_IDS, type SchemaId } from './credentials';
 
 export const PURPOSES = [
-  'dispense', 'run-test', 'report-to-doctor', 'claim-insurer', 'claim-employer', 'doctor-licence',
+  'patient-identity', 'dispense', 'run-test', 'report-to-doctor', 'claim-insurer', 'claim-employer', 'doctor-licence',
 ] as const;
 export type Purpose = (typeof PURPOSES)[number];
 
@@ -25,10 +25,18 @@ export interface DisclosureRule {
 const ORDER_MEDICINE = ['drug_generic', 'strength', 'form', 'dosage', 'quantity_total', 'max_per_fill'];
 
 export const DISCLOSURE: Record<Purpose, DisclosureRule> = {
+  /** T0: patient → doctor at the consultation (identity check before writing an order). */
+  'patient-identity': {
+    schemaId: SCHEMA_IDS.healthId,
+    disclose: ['age_band', 'year_of_birth', 'gender', 'blood_group'],
+    forbidden: ['emergency_contact'],
+    verifierRoles: ['doctor'],
+    label: 'Show your health ID to the doctor',
+  },
   /** T2: patient → pharmacy. The diagnosis never leaves the vault. */
   dispense: {
     schemaId: SCHEMA_IDS.order,
-    disclose: [...ORDER_MEDICINE, 'patient_name', 'age_band', 'weight_kg'],
+    disclose: [...ORDER_MEDICINE, 'patient_name', 'health_id', 'age_band', 'weight_kg'],
     forbidden: ['diagnosis', 'content_salt', 'tests', 'test_notes'],
     verifierRoles: ['pharmacist'],
     label: 'Get your medicine',
@@ -36,7 +44,7 @@ export const DISCLOSURE: Record<Purpose, DisclosureRule> = {
   /** T2: patient → lab. */
   'run-test': {
     schemaId: SCHEMA_IDS.order,
-    disclose: ['tests', 'test_notes', 'patient_name', 'age_band'],
+    disclose: ['tests', 'test_notes', 'patient_name', 'health_id', 'age_band'],
     forbidden: ['diagnosis', 'content_salt', ...ORDER_MEDICINE],
     verifierRoles: ['lab'],
     label: 'Get your test done',
@@ -44,7 +52,7 @@ export const DISCLOSURE: Record<Purpose, DisclosureRule> = {
   /** T3: patient → doctor (report review or follow-up). */
   'report-to-doctor': {
     schemaId: SCHEMA_IDS.record,
-    disclose: ['patient_name', 'order_id', 'tests', 'result_summary', 'report_cid', 'items', 'batch_nos'],
+    disclose: ['patient_name', 'order_id', 'tests', 'result_summary', 'report_ref', 'report_sha256', 'items', 'batch_nos'],
     forbidden: ['total_amount', 'gst_amount', 'gstin'],
     verifierRoles: ['doctor'],
     label: 'Show your report or medicines to a doctor',
@@ -53,7 +61,7 @@ export const DISCLOSURE: Record<Purpose, DisclosureRule> = {
   'claim-insurer': {
     schemaId: SCHEMA_IDS.record,
     disclose: ['patient_name', 'order_id', 'tests', 'items', 'total_amount', 'gst_amount', 'gstin'],
-    forbidden: ['result_summary', 'report_cid', 'batch_nos'],
+    forbidden: ['result_summary', 'report_ref', 'report_sha256', 'batch_nos'],
     verifierRoles: ['insurer'],
     label: 'Claim insurance',
   },
@@ -61,14 +69,14 @@ export const DISCLOSURE: Record<Purpose, DisclosureRule> = {
   'claim-employer': {
     schemaId: SCHEMA_IDS.record,
     disclose: ['patient_name', 'total_amount', 'gst_amount', 'gstin'],
-    forbidden: ['tests', 'result_summary', 'report_cid', 'items', 'batch_nos', 'order_id'],
+    forbidden: ['tests', 'result_summary', 'report_ref', 'report_sha256', 'items', 'batch_nos', 'order_id'],
     verifierRoles: ['employer'],
     label: 'Claim reimbursement from your employer',
   },
   /** T1: doctor → patient, the live "Confirm in person" check from the Doctor Identity QR. */
   'doctor-licence': {
     schemaId: SCHEMA_IDS.licence,
-    disclose: ['qualification', 'specialty', 'photo_cid'],
+    disclose: ['qualification', 'specialty', 'photo_ref', 'photo_sha256'],
     forbidden: ['address', 'gstin'],
     verifierRoles: ['public'],
     label: 'Prove you are a licensed doctor',

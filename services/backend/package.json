@@ -1,22 +1,35 @@
 {
   "name": "@meditrust/backend",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
     "seed": "tsx src/seed.ts",
-    "test:contract": "echo \"run prism proxy against contracts/openapi.yaml (M4 to wire up)\"",
+    "db:init": "tsx src/scripts/db-init.ts",
+    "test": "node --import tsx --test --test-concurrency=1 test/*.test.ts",
     "typecheck": "tsc --noEmit -p ."
   },
   "meditrust": {
-    "module": "M4",
-    "owner": "Person 4",
-    "port": 4000,
-    "plannedDependencies": ["express", "zod", "pg", "ioredis", "jsonwebtoken", "bcryptjs", "@simplewebauthn/server", "kubo-rpc-client", "pdfkit", "pino", "@meditrust/shared"]
+    "module": "backend",
+    "owner": "P1",
+    "port": 4000
   },
   "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.0",
+    "@types/pg": "^8.11.10",
     "tsx": "^4.19.2",
     "typescript": "^5.6.3"
+  },
+  "dependencies": {
+    "@meditrust/shared": "0.1.0",
+    "@simplewebauthn/server": "^14.1.0",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "pg": "^8.16.0",
+    "zod": "^3.23.8"
   }
 }
