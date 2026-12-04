@@ -40,7 +40,11 @@ const Env = z.object({
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
 });
 
-export const config = Env.parse(process.env);
+// Older Node versions keep "   # comment" as the value of an empty line in .env: treat those (and empty strings) as unset.
+const cleaned = Object.fromEntries(Object.entries(process.env)
+  .map(([k, v]) => [k, v?.replace(/\s+#.*$/, '').trim()])
+  .filter(([, v]) => v !== '' && !String(v).startsWith('#')));
+export const config = Env.parse(cleaned);
 export const sethuMode: 'live' | 'mock' = config.SETHU_MOCK === 'true' ? 'mock' : 'live';
 export const corsOrigins = config.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean);
 
