@@ -84,6 +84,12 @@ presentationsRouter.post('/api/presentation-requests', requireAuth('doctor', 'la
     holderDid = b.patientDid;
   }
   const ttl = holderDid ? 300 : 120;
+  // One open request per verifier, patient and purpose: a newer one (double tap, re-scan, a
+  // re-rendered screen) closes the older pending one so the patient never sees a stale duplicate.
+  if (holderDid) {
+    await q(`UPDATE presentation_requests SET status = 'expired', expires_at = now()
+             WHERE verifier_account = $1 AND holder_did = $2 AND purpose = $3 AND status = 'pending'`, [me.id, holderDid, b.purpose]);
+  }
   const r = (await one<RequestRow>(
     `INSERT INTO presentation_requests (id, purpose, audience, nonce, verifier_account, holder_did, order_id_hash, expires_at)
      VALUES ($1,$2,$3,$4,$5,$6,$7, now() + make_interval(secs => $8)) RETURNING *`,

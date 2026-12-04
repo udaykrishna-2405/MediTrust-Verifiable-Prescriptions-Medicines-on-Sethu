@@ -64,6 +64,15 @@ test('full MediTrust journey with attacks', async (t) => {
   const lab = await signIn('desk@apexdiag.demo');
   const maker = await signIn('qa@pharmaco.demo');
 
+  await t.test('a newer request to the same patient closes the older duplicate', async () => {
+    const first = await drA.api.createPresentationRequest({ purpose: 'patient-identity', patientDid: asha.did });
+    const second = await drA.api.createPresentationRequest({ purpose: 'patient-identity', patientDid: asha.did });
+    const inbox = (await asha.api.getVaultRequests()).filter((i) => i.requestId === first.requestId || i.requestId === second.requestId);
+    assert.deepEqual(inbox.map((i) => i.requestId), [second.requestId]);
+    assert.equal((await drA.api.getPresentationRequest({ requestId: first.requestId })).status, 'expired');
+    assert.equal(await code(asha.api.respondPresentationRequest({ requestId: first.requestId }, { credentialId: 'x', disclose: ['age_band'] })), 'REQUEST_EXPIRED');
+  });
+
   await t.test('sign-in is email + password only, for every role', async () => {
     const api = createApiClient({ baseUrl: base });
     const r = await api.login({ email: 'dr.b@demo.meditrust', password: fixtures.pw });

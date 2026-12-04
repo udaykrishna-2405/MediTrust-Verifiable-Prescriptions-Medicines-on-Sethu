@@ -22,12 +22,25 @@ export interface AskPatientProps {
   onCancel?: () => void;
 }
 
+// Identical requests started within a few seconds share one call (React StrictMode runs effects
+// twice in development; a double render must not send the patient two requests).
+const inFlight = new Map<string, { at: number; p: Promise<PresentationRequest> }>();
+function createOnce(api: AskPatientProps['api'], body: Parameters<AskPatientProps['api']['createPresentationRequest']>[0]) {
+  const key = JSON.stringify(body);
+  const hit = inFlight.get(key);
+  if (hit && Date.now() - hit.at < 5000) return hit.p;
+  const p = api.createPresentationRequest(body);
+  inFlight.set(key, { at: Date.now(), p });
+  p.catch(() => inFlight.delete(key));
+  return p;
+}
+
 export function AskPatient({ api, purpose, orderToken, patientDid, onDone, onCancel }: AskPatientProps) {
   const [req, setReq] = useState<PresentationRequest | null>(null);
   const [error, setError] = useState<unknown>(null);
   useEffect(() => {
     let live = true;
-    api.createPresentationRequest({ purpose, ...(orderToken ? { orderToken } : {}), ...(patientDid ? { patientDid } : {}) })
+    createOnce(api, { purpose, ...(orderToken ? { orderToken } : {}), ...(patientDid ? { patientDid } : {}) })
       .then((r) => { if (live) setReq(r); }).catch((e) => { if (live) setError(e); });
     return () => { live = false; };
   }, [api, purpose, orderToken, patientDid]);
