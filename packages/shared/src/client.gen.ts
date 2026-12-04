@@ -8,13 +8,13 @@ export const CONTRACT_VERSION = '0.4.0';
 
 export function createApiClient(opts: ClientOptions) {
   return {
-    /** GET /api/health — Liveness and Setu mode */
+    /** GET /api/health — Liveness and Sethu mode */
     getHealth: () =>
       request(opts, { method: 'GET', path: '/api/health', auth: false, responseSchema: S.HealthSchema }),
     /** POST /api/auth/otp/request — Send an OTP to a patient phone (always 123456 when OTP_MOCK=true) */
     requestOtp: (body: z.input<typeof S.OtpRequestSchema>) =>
       request(opts, { method: 'POST', path: '/api/auth/otp/request', auth: false, body, bodySchema: S.OtpRequestSchema, responseSchema: undefined }),
-    /** POST /api/auth/otp/verify — Verify OTP; creates the patient's Setu DID on first login */
+    /** POST /api/auth/otp/verify — Verify OTP; creates the patient's Sethu DID on first login */
     verifyOtp: (body: z.input<typeof S.OtpVerifySchema>) =>
       request(opts, { method: 'POST', path: '/api/auth/otp/verify', auth: false, body, bodySchema: S.OtpVerifySchema, responseSchema: S.AuthSessionSchema }),
     /** POST /api/auth/staff/login — Email and password login for staff roles */
@@ -38,7 +38,7 @@ export function createApiClient(opts: ClientOptions) {
     /** POST /api/prescriptions — Step 2 — doctor's passkey assertion over the content hash; hospital issues the Prescription VC */
     authorisePrescription: (body: z.input<typeof S.AuthorisePrescriptionSchema>) =>
       request(opts, { method: 'POST', path: '/api/prescriptions', auth: true, body, bodySchema: S.AuthorisePrescriptionSchema, responseSchema: S.CreatePrescriptionResultSchema }),
-    /** POST /api/prescriptions/{rxId}/cancel — Hospital cancels a prescription → revocation bit on Setu (reasonCode cancelled_by_doctor | issued_in_error) */
+    /** POST /api/prescriptions/{rxId}/cancel — Hospital cancels a prescription → revocation bit on Sethu (reasonCode cancelled_by_doctor | issued_in_error) */
     cancelPrescription: (params: { rxId: string }, body: z.input<typeof S.RevokeSchema>) =>
       request(opts, { method: 'POST', path: `/api/prescriptions/${encodeURIComponent(params.rxId)}/cancel`, auth: true, body, bodySchema: S.RevokeSchema, responseSchema: undefined }),
     /** GET /api/doctor-authorisations/{id} — The stored doctor authorisation for one prescription (passkey assertion over the content hash) */
@@ -62,7 +62,7 @@ export function createApiClient(opts: ClientOptions) {
     /** GET /api/presentation-requests/{requestId} — Vault reads request details; verifier polls for the result */
     getPresentationRequest: (params: { requestId: string }) =>
       request(opts, { method: 'GET', path: `/api/presentation-requests/${encodeURIComponent(params.requestId)}`, auth: true, responseSchema: S.PresentationRequestSchema }),
-    /** POST /api/presentation-requests/{requestId}/respond — Patient approves; backend creates + verifies the presentation on Setu */
+    /** POST /api/presentation-requests/{requestId}/respond — Patient approves; backend creates + verifies the presentation on Sethu */
     respondPresentationRequest: (params: { requestId: string }, body: z.input<typeof S.RespondPresentationSchema>) =>
       request(opts, { method: 'POST', path: `/api/presentation-requests/${encodeURIComponent(params.requestId)}/respond`, auth: true, body, bodySchema: S.RespondPresentationSchema, responseSchema: z.unknown() }),
     /** POST /api/batches — Manufacturer creates a batch, Merkle root, batch DID and credential, pack QRs */
@@ -92,7 +92,7 @@ export function createApiClient(opts: ClientOptions) {
     /** GET /api/recalls — Public recall feed for vault matching */
     listRecalls: (query: { since?: string } = {}) =>
       request(opts, { method: 'GET', path: '/api/recalls', auth: false, query, responseSchema: z.array(S.RecallSchema) }),
-    /** POST /api/recalls — Manufacturer recalls or discontinues its own batch → revocation bit on Setu */
+    /** POST /api/recalls — Manufacturer recalls or discontinues its own batch → revocation bit on Sethu */
     createRecall: (body: z.input<typeof S.CreateRecallSchema>) =>
       request(opts, { method: 'POST', path: '/api/recalls', auth: true, body, bodySchema: S.CreateRecallSchema, responseSchema: S.RecallSchema }),
     /** GET /api/licences — List licences with status */

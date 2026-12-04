@@ -1,6 +1,6 @@
 # 11 · Revocation: who can revoke what, and why
 
-**Only the issuer of a credential can revoke it (Setu: the issuer flips its own credential's
+**Only the issuer of a credential can revoke it (Sethu: the issuer flips its own credential's
 revocation bit, 0 → 1). The government revokes doctor and pharmacy licences, the hospital revokes
 prescriptions, the manufacturer revokes batches.** Everyone else files a report.
 
@@ -14,7 +14,7 @@ prescriptions, the manufacturer revokes batches.** Everyone else files a report.
 | Hospital | `Prescription` "valid until" | — expires automatically, no revocation needed | Verification fails after that day (UTC) |
 | **Manufacturer** | `MedicineBatch` (T4) | `quality_recall`, `formulation_discontinued` | Pack scans fail everywhere; vaults holding that batch alert; pharmacies cannot sell it |
 
-Not credentials, so not revoked on Setu:
+Not credentials, so not revoked on Sethu:
 - **Hospital prescriber list** — the hospital removes a doctor who leaves; new prescriptions stop at once.
 - **Passkey binding** — the hospital or the doctor removes a lost phone's passkey.
 
@@ -32,7 +32,7 @@ revocation fast: the manufacturer recalls in minutes, the hospital cancels in on
 
 ## 3. Reasons live off-chain
 
-A Setu revocation is a single bit and carries no reason. MediTrust stores each reason in its
+A Sethu revocation is a single bit and carries no reason. MediTrust stores each reason in its
 revocation log (`revocations` table), hash-chained in the audit log:
 
 | Field | Example |

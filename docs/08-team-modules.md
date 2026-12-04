@@ -8,8 +8,8 @@ depend on, and how we know it is done.** If your work needs something not listed
 
 | Person | Modules | Folders |
 | --- | --- | --- |
-| P1 · Backend lead | M4 core (auth, Setu client, licences, prescriptions, broker, verification, refill counter, revocation) + contracts | `services/backend`, `packages/shared`, `contracts/` |
-| P2 · Issuer apps | M1 doctor app + M5 regulator / manufacturer view + Setu console bootstrap | `apps/doctor`, `apps/regulator`, `scripts/` |
+| P1 · Backend lead | M4 core (auth, Sethu client, licences, prescriptions, broker, verification, refill counter, revocation) + contracts | `services/backend`, `packages/shared`, `contracts/` |
+| P2 · Issuer apps | M1 doctor app + M5 regulator / manufacturer view + Sethu console bootstrap | `apps/doctor`, `apps/regulator`, `scripts/` |
 | P3 · Patient side | M2 vault + verify-web pages from M3 | `apps/vault`, `apps/verify-web` |
 | P4 · Pharmacy + medicine | M3 pharmacy app + backend for batches, Merkle packs, clone watch, recalls, dispense records, PII guard | `apps/pharmacy`, `services/backend/src/{batches,packs,recalls}` |
 | P5 · Presentation + QA | Brand (logo, colours in `packages/ui`), slides, demo video and props, docs, testing every flow | `packages/ui` (brand), `docs/`, `demo/` |
@@ -130,22 +130,22 @@ M4 endpoints; `qr.ts`, `merkle.ts` (read-only), `disclosure.ts`.
 
 ## M4 · Backend services — `services/backend` (P1; batches, packs, recalls and dispense by P4)
 
-**Goal:** implement `contracts/openapi.yaml` exactly, be the only component that talks to Setu and
+**Goal:** implement `contracts/openapi.yaml` exactly, be the only component that talks to Sethu and
 IPFS, and store no patient health data.
 
 ### Build
 1. Express + TypeScript app, `zod` validation from shared schemas, error format from `errors.ts`.
 2. Postgres schema `db/schema.sql`; Redis for nonces, OTP, rate limits.
-3. **Setu client** (`src/setu/`): interface in `docs/03` §3, live implementation + `SETU_MOCK=true` in-memory mock with the same behaviour (revocation honoured, nonce/audience checked).
+3. **Sethu client** (`src/sethu/`): interface in `docs/03` §3, live implementation + `SETHU_MOCK=true` in-memory mock with the same behaviour (revocation honoured, nonce/audience checked).
 4. **Auth**: OTP (mock `123456` when `OTP_MOCK=true`), staff login (bcrypt), session tokens (JWT, 12 h), WebAuthn via `@simplewebauthn/server` with passkeys bound to the doctor DID.
 5. **Licences (T1, T2)**: regulator issues and revokes practitioner and pharmacy licences; status cache; `practitioner_licence_revoked` alert to hospitals that list the doctor.
 6. **Prescriber list**: add only with an active T1 licence; remove.
 7. **Prescriptions (T3)**: draft (licence + prescriber-list gate, `rxContentHash` from shared, encrypted draft, 10 min) → approve (verify the passkey assertion against the DID-bound passkey, store `doctor_authorisations`, IPFS PDF, issue from City_Hospital's DID, Prescription QR token stored as `sha256`) → vault outbox. Public `GET /rx-verify/{token}`, `GET /doctor-authorisations/{id}`.
-8. **Presentation broker + verification**: requests (with `rxToken` routing to the vault inbox), respond (enforce `disclosure.ts`), Setu create + verify, MediTrust rules (pharmacy T2 licence, refills, schedule, expiry, doctor passkey, prescriber licence).
+8. **Presentation broker + verification**: requests (with `rxToken` routing to the vault inbox), respond (enforce `disclosure.ts`), Sethu create + verify, MediTrust rules (pharmacy T2 licence, refills, schedule, expiry, doctor passkey, prescriber licence).
 9. **Refill counter** with atomic decrement; revoke at zero. **Dispense** writes `dispenses` + audit entry and puts a dispense record in the vault outbox.
 10. **Batches (T4)**: Merkle tree + IPFS manifest, batch twin DID as holder, pack verify, sales lookup, scan logging, clone rules (`docs/04` #12), alerts.
-11. **Revocation service (docs/11)**: one internal `revoke(credentialId, reasonCode, reasonText, caller)` that refuses unless the caller's org DID is the issuer (`NOT_ISSUER`), checks the reason against `REVOCATION_REASONS`, flips the Setu bit, writes `revocations` + audit. Recalls, cancels and licence revocations all call it.
-12. **Doctor identity**: `GET /doctors/{did}` (status from `getCredentialStatus` if Setu has it, else the revocation log), live checks with match code and passkey.
+11. **Revocation service (docs/11)**: one internal `revoke(credentialId, reasonCode, reasonText, caller)` that refuses unless the caller's org DID is the issuer (`NOT_ISSUER`), checks the reason against `REVOCATION_REASONS`, flips the Sethu bit, writes `revocations` + audit. Recalls, cancels and licence revocations all call it.
+12. **Doctor identity**: `GET /doctors/{did}` (status from `getCredentialStatus` if Sethu has it, else the revocation log), live checks with match code and passkey.
 13. **Audit chain** + `/audit/verify`; IPFS client with AES-256-GCM helpers.
 14. Seed script `npm run seed` → staff users and demo data from `demo/fixtures.json` (in live mode it **reuses** DIDs from `.env`, never creates new ones).
 
@@ -153,25 +153,25 @@ IPFS, and store no patient health data.
 Admin UIs, multi-tenant orgs, email sending, real SMS, bills, stockists, ban lists.
 
 ### Depends on
-M5 for live Setu DIDs/schema ids in `.env`; nothing else.
+M5 for live Sethu DIDs/schema ids in `.env`; nothing else.
 
 ### Done when
 - [ ] All endpoints in `openapi.yaml` respond per contract.
-- [ ] Full demo runs with `SETU_MOCK=true` and with live Setu.
+- [ ] Full demo runs with `SETHU_MOCK=true` and with live Sethu.
 - [ ] No table or log contains diagnosis, names or phone numbers (drafts are encrypted and deleted within 10 minutes).
 - [ ] Changing any field after the doctor signed gives `AUTHORISATION_MISMATCH`; `content_hash` matches `rxContentHash` from shared.
 - [ ] Revocation path works (or a documented fallback if the sandbox has no revoke endpoint).
 
 ---
 
-## M5 · Setu setup, regulator + manufacturer view, demo — `scripts/`, `apps/regulator` (P2), `demo/`, `docs/` (P5)
+## M5 · Sethu setup, regulator + manufacturer view, demo — `scripts/`, `apps/regulator` (P2), `demo/`, `docs/` (P5)
 
-**Goal:** the Setu sandbox is configured correctly once, the regulator and the manufacturer can
+**Goal:** the Sethu sandbox is configured correctly once, the regulator and the manufacturer can
 drive their own credentials and revocations, and the demo runs without surprises.
 
 ### Build
-1. **Setu bootstrap (day one)** — `docs/03` §8: API key, 3 issuer DIDs + holder DIDs, 4 schemas, issuer approvals, seed licences. Record every id in the private `.env.shared`.
-2. `scripts/setu-bootstrap.md` ticked with dates (no secrets).
+1. **Sethu bootstrap (day one)** — `docs/03` §8: API key, 3 issuer DIDs + holder DIDs, 4 schemas, issuer approvals, seed licences. Record every id in the private `.env.shared`.
+2. `scripts/sethu-bootstrap.md` ticked with dates (no secrets).
 3. **Regulator view** (`apps/regulator`, every screen labelled **"Demo regulator"**)
    - Doctors tab (T1): issue `PractitionerLicence` to a doctor DID, list with status, revoke with `licence_suspended` / `removed_from_register` / `not_renewed` / `issued_in_error` + text.
    - Pharmacies tab (T2): issue `PharmacyLicence`, list, revoke with `licence_suspended` / `licence_cancelled` + text.
@@ -202,9 +202,9 @@ M4 endpoints; organisers for approvals.
 | Phase | Goal | Exit check |
 | --- | --- | --- |
 | P0 · Contracts frozen | Everyone agrees on `openapi.yaml`, schemas, shared types | v0.4 tag on `main` |
-| P1 · Build on mocks | Apps work against Prism; backend works with `SETU_MOCK=true` | Each module's own checks pass |
-| P2 · Integrate | Apps point at the real backend (mock Setu) | Demo script steps 1–9 pass on mock Setu |
-| P3 · Go live | Backend on live Setu with bootstrapped DIDs | Demo passes on live Setu |
+| P1 · Build on mocks | Apps work against Prism; backend works with `SETHU_MOCK=true` | Each module's own checks pass |
+| P2 · Integrate | Apps point at the real backend (mock Sethu) | Demo script steps 1–9 pass on mock Sethu |
+| P3 · Go live | Backend on live Sethu with bootstrapped DIDs | Demo passes on live Sethu |
 | P4 · Polish | Languages, print sheets, slides, rehearsal | Two clean rehearsals |
 
 A contract change after P0 needs approval from M4 and every module that calls the changed endpoint.

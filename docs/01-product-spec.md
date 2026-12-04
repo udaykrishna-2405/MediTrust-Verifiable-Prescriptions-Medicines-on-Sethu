@@ -1,6 +1,6 @@
 # 01 · Product spec
 
-**MediTrust makes doctors, prescriptions and medicines verifiable on Setu.**
+**MediTrust makes doctors, prescriptions and medicines verifiable on Sethu.**
 One identity layer answers three questions at the counter: is the doctor real, is the prescription
 real and unused, and is the medicine genuine and safe.
 
@@ -28,7 +28,7 @@ Sources are listed at the end of this file.
 
 ## 2. Solution
 
-> MediTrust replaces handwritten signatures with cryptographic ones and paper trust with Setu's
+> MediTrust replaces handwritten signatures with cryptographic ones and paper trust with Sethu's
 > shared ledger. The government licenses every doctor (on the doctor's own DID) and every pharmacy.
 > The doctor approves each prescription with a passkey, and the hospital issues it only while that
 > licence is live. Patients hold prescriptions in a phone vault and share them only with licensed
@@ -59,7 +59,7 @@ mobile apps, SMS fallback, drug-interaction checking, multi-tenant onboarding.
 
 ## 4. Trust triangles
 
-![Four MediTrust trust triangles around the Setu ledger](assets/trust-triangles.svg)
+![Four MediTrust trust triangles around the Sethu ledger](assets/trust-triangles.svg)
 
 | # | Triangle | Issuer | Holder | Verifier | Credential | Verifier sees | Stays hidden |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -79,7 +79,7 @@ mobile apps, SMS fallback, drug-interaction checking, multi-tenant onboarding.
 | "Our doctor prescribed this, for this patient, today" | The hospital (and the doctor who approved it) | Hospital (T3) |
 | "We made this batch, and these are its packs" | The manufacturer | Manufacturer (T4) |
 
-The government's second role is to **approve who may issue what** on Setu (issuer approval per
+The government's second role is to **approve who may issue what** on Sethu (issuer approval per
 DID and schema). It is the root of trust, not the signer of every credential. If it signed
 prescriptions and batches too, it would vouch for facts it never saw, recalls and cancellations
 would wait for a government action (only the issuer can revoke), every diagnosis would pass through
@@ -112,11 +112,11 @@ the prescriber's T1 licence now) and scans each pack against T4 before the sale.
 
 ### F0 · Onboard a patient
 1. Patient enters phone number and OTP in the vault.
-2. Backend creates a Setu DID (type human) and stores only `sha256(phone + pepper)`.
-3. Vault keeps profile (name, age, weight) locally; never sent to Setu.
+2. Backend creates a Sethu DID (type human) and stores only `sha256(phone + pepper)`.
+3. Vault keeps profile (name, age, weight) locally; never sent to Sethu.
 
 ### F0b · Onboard a doctor
-1. Backend creates the doctor's own Setu DID (type human); the doctor registers a passkey, bound to that DID.
+1. Backend creates the doctor's own Sethu DID (type human); the doctor registers a passkey, bound to that DID.
 2. Regulator issues a `PractitionerLicence` (T1) to the doctor's DID.
 3. Hospital admin adds the doctor's DID to the hospital's prescriber list; the backend refuses
    unless the licence is active.
@@ -140,7 +140,7 @@ the prescriber's T1 licence now) and scans each pack against T4 before the sale.
 1. Pharmacist scans the patient's Prescription QR (the request appears in the patient's vault) or
    shows a request QR for the vault to scan.
 2. Vault checks the pharmacy's T2 licence and shows "Pharmacy X will see: drug, dose, quantity, your name. Hidden: diagnosis."
-3. Patient approves → backend creates and verifies the presentation on Setu → checks the doctor's
+3. Patient approves → backend creates and verifies the presentation on Sethu → checks the doctor's
    passkey approval and the prescriber's T1 licence now → result to the pharmacy app. If the licence
    became inactive after issue: H1/X are blocked; other drugs need a logged pharmacist review.
 4. Pharmacist scans each pack (T4 Merkle proof + batch revocation bit).

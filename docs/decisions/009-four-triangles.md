@@ -22,7 +22,7 @@ verification, holder control and tamper-evidence would stay decentralised.
    | T4 | Medicine batch | Manufacturer | Batch DID | Patient, public, pharmacy | `MedicineBatch` | Manufacturer |
 
 3. **The government is the root of trust, not the signer of everything.** It issues licences and
-   approves which DIDs may issue which schema (Setu issuer approval). It does not issue
+   approves which DIDs may issue which schema (Sethu issuer approval). It does not issue
    prescriptions or batches, because:
    - it would vouch for facts it never saw;
    - only the issuer can revoke, so recalls and cancellations would wait for a government action;
@@ -40,7 +40,7 @@ verification, holder control and tamper-evidence would stay decentralised.
 
 ## Consequences
 
-- Setu budget: 3 of 5 issuer DIDs (Health_Regulator_TN, City_Hospital, PharmaCo), 10 of 20 active
+- Sethu budget: 3 of 5 issuer DIDs (Health_Regulator_TN, City_Hospital, PharmaCo), 10 of 20 active
   DIDs, 4 of 10 schemas.
 - About 40% fewer endpoints; three QR codes (Doctor Identity, Prescription, pack); a 4-minute demo.
 - Lost: verifiable proof of where a doctor works, manufacturer control over which pharmacy sells

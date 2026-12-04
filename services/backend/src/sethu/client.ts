@@ -1,11 +1,11 @@
 /**
- * Setu client interface (docs/03 §3). M4 implements `LiveSetuClient` and `MockSetuClient`.
+ * Sethu client interface (docs/03 §3). M4 implements `LiveSetuClient` and `MockSetuClient`.
  * Endpoint shapes come from the lecture notes; ⚠ confirm request/response bodies with organisers.
  */
 
 export type DidType = 'human' | 'organization' | 'agent';
 
-export interface SetuSchemaDefinition {
+export interface SethuSchemaDefinition {
   schemaId: string;
   name: string;
   version: string;
@@ -20,7 +20,7 @@ export interface IssueCredentialRequest {
   holderDid: string;
   schemaId: string;
   claims: Record<string, string>;
-  /** YYYY-MM-DD; Setu treats it as end of that day UTC. */
+  /** YYYY-MM-DD; Sethu treats it as end of that day UTC. */
   validUntil?: string;
 }
 
@@ -41,14 +41,14 @@ export interface VerifyPresentationResult {
   credentialId?: string;
 }
 
-export interface SetuClient {
+export interface SethuClient {
   readonly mode: 'live' | 'mock';
   /** POST /auth/login — caches Bearer JWT and API key. */
   login(): Promise<void>;
   /** POST /dids/create — NEVER call in loops or tests against live (quota). */
   createDid(type: DidType, alias: string): Promise<{ did: string }>;
   /** POST /schemas/post */
-  postSchema(schema: SetuSchemaDefinition): Promise<{ schemaId: string; status: string }>;
+  postSchema(schema: SethuSchemaDefinition): Promise<{ schemaId: string; status: string }>;
   /** POST /credentials/issue */
   issueCredential(req: IssueCredentialRequest): Promise<{ credentialId: string; credential: string }>;
   /** POST /presentations/create */

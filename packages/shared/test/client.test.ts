@@ -16,7 +16,7 @@ test('client sends the token on protected endpoints and parses a valid response'
   const api = createApiClient({
     baseUrl: 'http://localhost:4000',
     getToken: () => 'tok',
-    fetchImpl: fakeFetch(200, { status: 'ok', setuMode: 'mock', version: CONTRACT_VERSION }, seen),
+    fetchImpl: fakeFetch(200, { status: 'ok', sethuMode: 'mock', version: CONTRACT_VERSION }, seen),
   });
   const res = await api.getHealth();
   assert.equal(res.status, 'ok');

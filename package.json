@@ -2,7 +2,7 @@
   "name": "meditrust",
   "version": "0.4.0",
   "private": true,
-  "description": "MediTrust \u2014 verifiable doctors, prescriptions and medicines on Setu",
+  "description": "MediTrust \u2014 verifiable doctors, prescriptions and medicines on Sethu",
   "workspaces": [
     "packages/*",
     "services/*",

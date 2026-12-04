@@ -5,7 +5,7 @@ triangles.** Fixtures: [`demo/fixtures.json`](../demo/fixtures.json).
 
 ## Worked example: Asha's journey
 
-![Asha's medicine journey on Setu](assets/asha-journey-example.png)
+![Asha's medicine journey on Sethu](assets/asha-journey-example.png)
 
 The picture was drawn for an earlier, larger design. Read it with the four-triangle model
 ([decision 009](decisions/009-four-triangles.md)):
@@ -14,7 +14,7 @@ The picture was drawn for an earlier, larger design. Read it with the four-trian
 - There is no stockist credential, bill or GST claim any more; the pharmacy shows its government
   licence (T2) and Asha gets a dispense record, not a receipt credential.
 - A manufacturer revokes only its own batch (T4); only the government revokes licences. Reasons
-  live in MediTrust's revocation log; Setu holds only the bit.
+  live in MediTrust's revocation log; Sethu holds only the bit.
 
 ## Setup
 
@@ -37,7 +37,7 @@ hospital issues prescriptions, the manufacturer issues batches."
 
 | # | Time | Triangle | Action | What the audience sees | Attack shown |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 0:00 | — | Asha signs up with phone + OTP | Vault creates her Setu DID | — |
+| 1 | 0:00 | — | Asha signs up with phone + OTP | Vault creates her Sethu DID | — |
 | 2 | 0:15 | T1 | Asha scans Dr. A's **Doctor Identity QR**, taps **Confirm in person**; Dr. A approves with fingerprint | Amber "Licence valid — compare the photo", then both screens show 4821 → green "Verified now", "Demo regulator" label | Impostor with a copied QR |
 | 3 | 0:45 | T3 | Dr. A prescribes paracetamol syrup for Asha's child (14.5 kg), sees "Signing prescription 3f9a…", approves with fingerprint | City Hospital issues it; it lands in Asha's vault with its **Prescription QR** | No wet signature |
 | 4 | 1:15 | T2 + T3 | Pharmacist scans Asha's Prescription QR; Asha's phone shows "Pharmacy X (licensed ✓) will see… Hidden: diagnosis"; she approves | All checks green incl. "Doctor passkey ✓ · Licence active"; no diagnosis | Ghost pharmacy, over-sharing |
@@ -45,11 +45,11 @@ hospital issues prescriptions, the manufacturer issues batches."
 | 6 | 2:05 | T3 + T4 | Someone reuses the paper photocopy; replays the old presentation; an insider edits the dose of a signed draft; a counterfeit strip with a copied QR is scanned | "Used up"; "Wrong nonce"; "Passkey signature does not match"; "Already dispensed elsewhere" + pin on map | Reuse, replay, tampering, counterfeit |
 | 7 | 2:45 | T1 | Demo regulator suspends Dr. B's licence; Dr. B tries to prescribe; a patient scans his QR | "Your licence is suspended"; his page turns red; City Hospital gets an alert | Suspended doctor |
 | 8 | 3:15 | T4 | PharmaCo recalls PX22 (`quality_recall`) | Counter blocks PX22; Asha's phone: full-screen recall alert with the reason | Slow recalls |
-| 9 | 3:45 | — | Close on the four-triangle slide | "Government licenses, hospital issues, manufacturer signs, patient holds, everyone verifies on Setu" | — |
+| 9 | 3:45 | — | Close on the four-triangle slide | "Government licenses, hospital issues, manufacturer signs, patient holds, everyone verifies on Sethu" | — |
 
 ## Fallbacks
 
-- Sandbox down → switch backend to `SETU_MOCK=true` (one env var, restart) and say so.
+- Sandbox down → switch backend to `SETHU_MOCK=true` (one env var, restart) and say so.
 - Phone camera fails → paste the QR string (every scanner screen has a "Paste code" button).
 - Passkey prompt fails on the projector laptop → do steps 2 and 3 on Phone 2 only (WebAuthn needs HTTPS through the tunnel).
 - Network down → pre-recorded backup video (M5).

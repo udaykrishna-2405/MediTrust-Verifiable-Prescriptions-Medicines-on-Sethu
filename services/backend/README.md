@@ -2,7 +2,7 @@
 
 **Owner:** Person 4 · **Port:** 4000 · **Brief:** [docs/08-team-modules.md](../../docs/08-team-modules.md)
 
-**Goal:** implement `contracts/openapi.yaml` exactly, be the only component that talks to Setu and
+**Goal:** implement `contracts/openapi.yaml` exactly, be the only component that talks to Sethu and
 IPFS, and store no patient health data.
 
 ## Planned layout
@@ -12,15 +12,15 @@ src/
 ├── index.ts              Express app, CORS, error handler (ApiError format)
 ├── config.ts             env parsing with zod (.env.example)
 ├── auth/                 OTP, staff login, sessions, WebAuthn
-├── setu/
-│   ├── client.ts         SetuClient interface (done — see docs/03 §3)
+├── sethu/
+│   ├── client.ts         SethuClient interface (done — see docs/03 §3)
 │   ├── live.ts           REST implementation (Bearer JWT + API key)
-│   └── mock.ts           In-memory implementation (SETU_MOCK=true)
+│   └── mock.ts           In-memory implementation (SETHU_MOCK=true)
 ├── ipfs/                 Kubo client + AES-256-GCM helpers
 ├── licences/             T1 doctor + T2 pharmacy licences, hospital prescriber list
 ├── issuance/             T3 prescriptions (draft → passkey approval → issue), T4 batches (Merkle), vault outbox
 ├── doctor-authz/         content hash (shared rx-hash.ts), passkey ↔ doctor DID, stored authorisations, rx-verify tokens
-├── presentations/        broker: requests, respond (disclosure.ts), Setu create + verify, rules
+├── presentations/        broker: requests, respond (disclosure.ts), Sethu create + verify, rules
 ├── dispensing/           refill counter (atomic), dispense, revoke at zero
 ├── packs/                verify, sales, scans, clone rules, stock
 ├── recalls/              revoke batch, feed
@@ -35,11 +35,11 @@ db/schema.sql             Postgres schema (done)
 
 - Validate every body with the `zod` schemas from `@meditrust/shared`.
 - Never log credentials, presentations, OTPs, phones, names or diagnoses.
-- `SETU_MOCK=true` must give the same behaviour as live (revocation, nonce, audience, disclosure).
+- `SETHU_MOCK=true` must give the same behaviour as live (revocation, nonce, audience, disclosure).
 - In live mode the seed **reuses** DIDs from `.env`; it never creates DIDs.
 - Refill decrement: `UPDATE prescriptions SET quantity_left = quantity_left - $1 WHERE rx_id_hash = $2 AND quantity_left >= $1 RETURNING quantity_left`.
 
-## MediTrust verification rules (after Setu says Pass)
+## MediTrust verification rules (after Sethu says Pass)
 
 | Check name | Rule | Error code |
 | --- | --- | --- |

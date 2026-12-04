@@ -57,10 +57,10 @@ See [`.env.example`](../.env.example). Apps read only `VITE_API_BASE_URL` and
 - [ ] Works on a 360 px wide phone screen.
 - [ ] Uses `@meditrust/ui` components and the generated `api` client only.
 - [ ] `npm run check:client`, `typecheck`, `test` and `build:apps` pass locally.
-- [ ] Runs against the mock (Prism or `SETU_MOCK=true`).
+- [ ] Runs against the mock (Prism or `SETHU_MOCK=true`).
 - [ ] README of the module updated if setup changed.
 
-## Setu sandbox etiquette
+## Sethu sandbox etiquette
 
 - Only M5 (and M4 for issuance/verification) uses the live sandbox credentials.
 - Never create DIDs or schemas from code paths that can loop or run in tests (lifetime quota: 50 DIDs, 10 schemas, 500 credentials).

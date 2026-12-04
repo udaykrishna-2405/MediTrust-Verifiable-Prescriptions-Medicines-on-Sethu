@@ -1,10 +1,14 @@
-# 03 · Setu integration
+# 03 · Sethu integration
 
-**MediTrust uses Setu exactly as the lecture describes it — zero PII on-chain, three storage
+> Sethu here means the **private CyStar / IIT Madras beta** shared only with winter-school
+> participants, not the public "Setu" API platform. Use only the documented sandbox endpoints and
+> the Sethu Console; never probe or brute-force the system.
+
+**MediTrust uses Sethu exactly as the lecture describes it — zero PII on-chain, three storage
 tiers, revocation bits, the sandbox REST flow — and stays inside the team quota.**
 
 Two sources back this file:
-- **Lecture notes** (Setu = Sovereign Empowerment and Trust Harbor Utility): principles, storage
+- **Lecture notes** (Sethu = Sovereign Empowerment and Trust Harbor Utility): principles, storage
   model, REST endpoints.
 - **What we saw in the Sethu Console** (team Sudo Phish): roles, quotas, schema builder, SD-JWT,
   presentation and verify screens.
@@ -13,11 +17,11 @@ Anything neither source confirms is marked **⚠ confirm** and tracked in [open-
 
 ## 1. Lecture principles → MediTrust
 
-| Setu principle | MediTrust application |
+| Sethu principle | MediTrust application |
 | --- | --- |
 | Zero PII on-chain | Ledger holds only DIDs, keys, schemas, hashes, revocation bits |
-| Three-tier storage | Tier 1 Setu · Tier 2 IPFS (encrypted PDFs, photos, serial lists; CID in claims) · Tier 3 vault + app DB |
-| Decoupled verification | Pharmacy, patient and public verify on Setu; never call the hospital, regulator or manufacturer |
+| Three-tier storage | Tier 1 Sethu · Tier 2 IPFS (encrypted PDFs, photos, serial lists; CID in claims) · Tier 3 vault + app DB |
+| Decoupled verification | Pharmacy, patient and public verify on Sethu; never call the hospital, regulator or manufacturer |
 | Revocation bits (0 → 1), set only by the issuer | Government revokes doctor and pharmacy licences · hospital revokes prescriptions · manufacturer revokes batches (see [docs/11](11-revocation.md)) |
 | Selective disclosure (salts, sub-tree hashes) | Diagnosis hidden from pharmacies; registration date hidden on the doctor check |
 | Predicates ("age ≥ 18") | Issuer adds ready-made fields (`age_band`, `is_paediatric`); ⚠ confirm predicate support |
@@ -32,7 +36,7 @@ Anything neither source confirms is marked **⚠ confirm** and tracked in [open-
 | Fact | Consequence for us |
 | --- | --- |
 | DID roles: Issuer, Holder, Verifier; types: Organization, Human (lecture also lists `agent`) | Pick role and type per DID as in §4 |
-| DID method `did:sethu:<32 hex>` (lecture writes `did:setu:`) | Never hard-code the prefix; read it from responses |
+| DID method `did:sethu:<32 hex>` (lecture writes `did:sethu:`) | Never hard-code the prefix; read it from responses |
 | Issue form accepts holder `did:sethu` **or `did:key`** | Self-custody vault (v2) is possible |
 | A DID may issue a schema only after **issuer approval for that schema** (operator, or auto) | Approval = live licence to issue |
 | Schemas need operator approval; rejected → register under a new ID; revoked schema stops new issuance but issued credentials stay valid | Get all 4 schemas approved on day one |
@@ -48,7 +52,7 @@ Anything neither source confirms is marked **⚠ confirm** and tracked in [open-
 ## 3. REST flow (endpoints from the lecture)
 
 Base URL, exact request and response bodies: **⚠ confirm** against the sandbox docs. The shapes
-below are what the lecture lists; M4 adjusts `services/backend/src/setu` if the live API differs.
+below are what the lecture lists; M4 adjusts `services/backend/src/sethu` if the live API differs.
 
 | Step | Endpoint | Input (lecture) | Output | Used by |
 | --- | --- | --- | --- | --- |
@@ -63,14 +67,14 @@ below are what the lecture lists; M4 adjusts `services/backend/src/setu` if the 
 | 8 | `POST /presentations/verify` | presentation, expected nonce, expected audience | Pass/Fail (signature, schema, nonce, revocation bit) | Verification service |
 | 9 | Revocation (bit 0 → 1) | credential id | — | **⚠ confirm endpoint** — lecture describes it, lists no path |
 
-### Setu client interface (M4 implements, everyone else ignores)
+### Sethu client interface (M4 implements, everyone else ignores)
 
 ```ts
-// services/backend/src/setu/client.ts — interface only; implementation by M4
-export interface SetuClient {
+// services/backend/src/sethu/client.ts — interface only; implementation by M4
+export interface SethuClient {
   login(): Promise<void>;                                   // POST /auth/login, caches Bearer + API key
   createDid(type: 'human' | 'organization' | 'agent', alias: string): Promise<{ did: string }>;
-  postSchema(schema: SetuSchemaDefinition): Promise<{ schemaId: string; status: string }>;
+  postSchema(schema: SethuSchemaDefinition): Promise<{ schemaId: string; status: string }>;
   issueCredential(req: {
     issuerDid: string; holderDid: string; schemaId: string;
     claims: Record<string, unknown>; validUntil?: string;   // YYYY-MM-DD
@@ -88,7 +92,7 @@ export interface SetuClient {
 }
 ```
 
-`SETU_MOCK=true` in `.env` makes the backend use an in-memory mock with the same interface, so
+`SETHU_MOCK=true` in `.env` makes the backend use an in-memory mock with the same interface, so
 nobody is blocked by sandbox downtime or quota.
 
 ## 4. DID budget (10 of 20 active, 3 of 5 issuers)
@@ -105,7 +109,7 @@ nobody is blocked by sandbox downtime or quota.
 
 Rules:
 - **Never create DIDs in loops or tests against the real sandbox.** Created DIDs count toward the
-  lifetime limit of 50 even after deactivation. Use `SETU_MOCK=true` for development.
+  lifetime limit of 50 even after deactivation. Use `SETHU_MOCK=true` for development.
 - One DID per doctor, never shared and never reused when a doctor leaves (their licence and
   history stay tied to it).
 - The public verifier identity for doctor checks and pack pages is the string
@@ -133,8 +137,8 @@ prescriptions 30 days, batches their expiry date.
 
 | Version | Holder keys | Presentation | Status |
 | --- | --- | --- | --- |
-| v1 (demo) | Held by the Setu platform for `did:sethu` holders | Backend calls `/presentations/create` on the patient's behalf after the patient approves in the vault | Build this |
-| v2 (stretch) | `did:key` generated in the vault, non-extractable Web Crypto key | Vault builds SD-JWT + KB-JWT locally; backend only calls `/presentations/verify` | Only if v1 is done and Setu accepts it |
+| v1 (demo) | Held by the Sethu platform for `did:sethu` holders | Backend calls `/presentations/create` on the patient's behalf after the patient approves in the vault | Build this |
+| v2 (stretch) | `did:key` generated in the vault, non-extractable Web Crypto key | Vault builds SD-JWT + KB-JWT locally; backend only calls `/presentations/verify` | Only if v1 is done and Sethu accepts it |
 
 We state the v1 limitation openly in the pitch: the sandbox operator holds holder keys.
 
@@ -143,8 +147,8 @@ We state the v1 limitation openly in the pitch: the sandbox operator holds holde
 | Key | Where | Signs | Protection |
 | --- | --- | --- | --- |
 | Doctor passkey (v1) | Doctor's phone secure hardware (WebAuthn, user verification required) | The prescription's `content_hash` (WebAuthn challenge) and live-check nonces | Non-exportable; bound to the doctor's DID in `webauthn_credentials.bound_did`; signature counter checked |
-| Doctor DID key (v1) | Setu platform | Licence presentations in live checks only | Backend presents only after a valid passkey assertion |
-| DID proof per prescription (stretch v2) | Setu platform, later the doctor's own wallet | Licence presentation with nonce = `content_hash`, audience = hospital DID | ⚠ v2; needs Setu to allow `did:key` doctors or DID-document updates (open question 11) |
+| Doctor DID key (v1) | Sethu platform | Licence presentations in live checks only | Backend presents only after a valid passkey assertion |
+| DID proof per prescription (stretch v2) | Sethu platform, later the doctor's own wallet | Licence presentation with nonce = `content_hash`, audience = hospital DID | ⚠ v2; needs Sethu to allow `did:key` doctors or DID-document updates (open question 11) |
 
 In v1 the passkey is the doctor's protected signing key. Its signature over the content hash is
 stored and anyone can re-check it.
@@ -168,7 +172,7 @@ stateDiagram-v2
 ## 8. Bootstrap order (M5, day one)
 
 1. Request the API key (operator approval takes time).
-2. Create the 3 issuer DIDs and the holder DIDs in §4 (console or `scripts/setu-bootstrap.md`).
+2. Create the 3 issuer DIDs and the holder DIDs in §4 (console or `scripts/sethu-bootstrap.md`).
 3. Register the 4 schemas from `schemas/`.
 4. Request issuer approval for every (issuer, schema) pair in §4.
 5. Issue seed credentials: `PractitionerLicence` (regulator → Dr_A, Dr_B, `DEMO-SEED`) and

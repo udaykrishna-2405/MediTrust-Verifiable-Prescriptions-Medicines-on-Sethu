@@ -215,7 +215,7 @@ CREATE TABLE doctor_authorisations (
   authorised_at           timestamptz NOT NULL DEFAULT now()
 );
 
--- Revocation log: reasons live here, not on Setu (docs/11 §3)
+-- Revocation log: reasons live here, not on Sethu (docs/11 §3)
 CREATE TABLE revocations (
   credential_id text PRIMARY KEY,
   schema_id     text NOT NULL,

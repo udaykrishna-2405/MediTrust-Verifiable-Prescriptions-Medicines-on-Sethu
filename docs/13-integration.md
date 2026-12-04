@@ -69,8 +69,8 @@ against the real backend.
 
 ## 7. Integration day checklist
 
-- [ ] Backend runs with `SETU_MOCK=true`; `GET /api/health` returns `ok` (each app's header shows "API v0.4.0").
-- [ ] Every app's screens pass on the mock, then on the real backend, then on live Setu.
+- [ ] Backend runs with `SETHU_MOCK=true`; `GET /api/health` returns `ok` (each app's header shows "API v0.4.0").
+- [ ] Every app's screens pass on the mock, then on the real backend, then on live Sethu.
 - [ ] Run the demo script (`docs/07`) end to end on two phones and the laptop.
 - [ ] No `CONTRACT_MISMATCH` errors in any browser console.
 - [ ] Every screen uses `AppShell` + kit components (P5 reviews screenshots side by side).

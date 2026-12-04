@@ -1,4 +1,4 @@
-# Setu bootstrap checklist (M5, day one)
+# Sethu bootstrap checklist (M5, day one)
 
 Follow in order. Record ids in the team's private `.env.shared` (never commit). Tick here with
 the date — no secrets in this file.
@@ -33,7 +33,7 @@ they still count toward the 50 created.
 ## 5. Seed credentials and lists
 - [ ] PractitionerLicence → Dr_A, Dr_B (regulator; `register_source = DEMO-SEED`)
 - [ ] PharmacyLicence → Pharmacy_X (regulator)
-- [ ] Add Dr_A and Dr_B to City Hospital's prescriber list (MediTrust, not Setu)
+- [ ] Add Dr_A and Dr_B to City Hospital's prescriber list (MediTrust, not Sethu)
 
 ## 6. Smoke test (console)
 - [ ] Issue a test `mt-rx-v1` to a holder, present with diagnosis hidden, verify with nonce → Pass

@@ -6,7 +6,7 @@ export const ERROR_CODES = {
   FORBIDDEN: 'Your role cannot do this',
   NOT_FOUND: 'Not found',
   RATE_LIMITED: 'Too many requests, try again shortly',
-  SETU_UNAVAILABLE: 'Setu sandbox did not respond',
+  SETHU_UNAVAILABLE: 'Sethu sandbox did not respond',
   // auth
   OTP_INVALID: 'OTP is wrong or expired',
   PASSKEY_REQUIRED: 'Confirm with your passkey to sign',
@@ -38,7 +38,7 @@ export const ERROR_CODES = {
   RX_USED_UP: 'Prescription has no refills left',
   RX_EXPIRED: 'Prescription has expired',
   RX_CANCELLED: 'Prescription was cancelled by the doctor',
-  RX_REVOKED: 'Prescription is revoked on Setu',
+  RX_REVOKED: 'Prescription is revoked on Sethu',
   QUANTITY_EXCEEDS_LIMIT: 'Quantity exceeds max per fill or quantity left',
   // packs and batches
   PACK_INVALID: 'Pack code is not part of any signed batch',

@@ -42,7 +42,7 @@ export function statusInfo(status: string): StatusInfo {
 /** Labels for verification check names returned by the backend (docs/05, backend README). */
 export const CHECK_LABELS: Record<string, string> = {
   signature: 'Signature is genuine',
-  issuer_approved: 'Issuer is approved on Setu',
+  issuer_approved: 'Issuer is approved on Sethu',
   not_revoked: 'Not revoked',
   nonce: 'Fresh request (no replay)',
   audience: 'Meant for this verifier',

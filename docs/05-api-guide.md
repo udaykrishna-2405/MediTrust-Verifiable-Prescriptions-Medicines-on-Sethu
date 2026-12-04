@@ -26,7 +26,7 @@ Flow numbers refer to [docs/01 §6](01-product-spec.md#6-user-flows); T1–T4 ar
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/health` | Liveness + `setuMode` (`live` or `mock`) |
+| GET | `/health` | Liveness + `sethuMode` (`live` or `mock`) |
 | GET | `/auth/me` | Current user |
 
 ### Patient vault (M2)

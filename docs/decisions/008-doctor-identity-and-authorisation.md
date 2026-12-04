@@ -54,7 +54,7 @@ hidden diagnosis by hashing candidates.
 
 ## Consequences
 
-- Cost on Setu: one more schema (8 of 10), no new DID, one more issuer approval for the regulator.
+- Cost on Sethu: one more schema (8 of 10), no new DID, one more issuer approval for the regulator.
 - Two calls instead of one to prescribe (draft, then authorise); the doctor sees exactly what they sign.
 - v1 honesty: the doctor's DID key is platform-held, so the passkey is the protected key and the DID
   proof only links it to the ledger identity. A compromised backend could create a DID proof, but

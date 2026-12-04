@@ -1,20 +1,25 @@
 # MediTrust
 
-**Verifiable doctors, prescriptions and medicines on Setu.**
+**Verifiable doctors, prescriptions and medicines on Sethu.**
 
 > No wet signature. No fake doctor. No fake prescription. No fake medicine.
 
 MediTrust turns doctor and pharmacy licences, prescriptions and medicine batches into verifiable
-credentials on **Setu** (Sovereign Empowerment and Trust Harbor Utility), the IIT Madras / CyStar
+credentials on **Sethu** (Sovereign Empowerment and Trust Harbor Utility), the IIT Madras / CyStar
 decentralised trust layer. The government licenses doctors and pharmacies, hospitals issue
 prescriptions that the doctor approves with a passkey, and manufacturers sign every batch.
 Patients keep prescriptions in a vault on their phone and share them without the diagnosis.
-Anyone verifies a doctor, a prescription or a pack in seconds, against Setu, without calling
+Anyone verifies a doctor, a prescription or a pack in seconds, against Sethu, without calling
 the issuer.
 
 Built by **Team Sudo Phish** for the internal hackathon of the CyStar IIT Madras Winter School on
-Decentralised Trust (December 2026). The sandbox console spells the platform "Sethu"; these docs
-use "Setu", as the lecture does.
+Decentralised Trust (December 2026).
+
+> **About Sethu.** Sethu is the DID / verifiable-credential trust registry built by CyStar, IIT
+> Madras. It is a **private beta given only to winter-school participants**, reached through a
+> shared sandbox API and the Sethu Console. It is **not** the publicly available "Setu" API
+> platform, and nothing in this repo uses that product. Sethu is not production-ready: limits and
+> endpoints may change, so check [`docs/open-questions.md`](docs/open-questions.md).
 
 ---
 
@@ -29,7 +34,7 @@ modules in parallel. To avoid building the wrong thing:
    - Backend HTTP API: [`contracts/openapi.yaml`](contracts/openapi.yaml)
    - Shared TypeScript types: [`packages/shared/src`](packages/shared/src)
    - QR payload formats: [`docs/06-data-models.md`](docs/06-data-models.md#qr-payloads)
-   - Setu credential schemas: [`schemas/`](schemas/)
+   - Sethu credential schemas: [`schemas/`](schemas/)
 4. If a contract is wrong or missing something, **change the contract first in a PR**, tag the
    other module owners, then build. Never invent a field or endpoint locally.
 5. Until the backend is ready, run a mock server from the contract (see Quick start).
@@ -40,7 +45,7 @@ modules in parallel. To avoid building the wrong thing:
 | --- | --- |
 | [01 Product spec](docs/01-product-spec.md) | Problem, solution, modules, trust triangles, user flows |
 | [02 Architecture](docs/02-architecture.md) | Layers, components, sequence diagrams, storage tiers |
-| [03 Setu integration](docs/03-setu-integration.md) | Lecture principles, REST flow, DIDs, schemas, quotas, key custody |
+| [03 Sethu integration](docs/03-sethu-integration.md) | Lecture principles, REST flow, DIDs, schemas, quotas, key custody |
 | [04 Security](docs/04-security.md) | Security features and threat model |
 | [05 API guide](docs/05-api-guide.md) | How the modules talk to the backend, endpoint by endpoint |
 | [06 Data models](docs/06-data-models.md) | Postgres tables, vault storage, IPFS objects, QR payloads |
@@ -55,9 +60,9 @@ modules in parallel. To avoid building the wrong thing:
 | [Open questions](docs/open-questions.md) | What we still need to confirm with the organisers |
 | [Decisions](docs/decisions/) | Architecture decision records (why we chose what we chose) |
 
-## Four trust triangles, one Setu ledger
+## Four trust triangles, one Sethu ledger
 
-![Four MediTrust trust triangles around the Setu ledger: issuers write DIDs, schemas and revocation bits; verifiers read them](docs/assets/trust-triangles.svg)
+![Four MediTrust trust triangles around the Sethu ledger: issuers write DIDs, schemas and revocation bits; verifiers read them](docs/assets/trust-triangles.svg)
 
 | # | Triangle | Issuer | Holder | Verifier | Credential | Who revokes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -69,11 +74,11 @@ modules in parallel. To avoid building the wrong thing:
 **One rule for issuers: whoever can vouch for the fact issues it.** The government vouches that a
 person is a registered doctor and a shop is a licensed pharmacy. The hospital vouches that its
 doctor prescribed this, for this patient, today. The manufacturer vouches that it made this batch.
-The government's second job is to approve who may issue what on Setu (issuer approval), so it is
+The government's second job is to approve who may issue what on Sethu (issuer approval), so it is
 the root of trust, not the signer of everything ([decision 009](docs/decisions/009-four-triangles.md)).
 
 **Only the issuer revokes** ([docs/11](docs/11-revocation.md)). Reasons are logged off-chain; the
-revocation bit on Setu makes every verifier reject the credential at once.
+revocation bit on Sethu makes every verifier reject the credential at once.
 
 **Three QR codes** carry everything people scan: the doctor's permanent **Doctor Identity QR**
 (T1), each prescription's **Prescription QR** (T3), and the **pack QR** on every strip (T4).
@@ -97,14 +102,14 @@ flowchart TB
     REC[Recall and clone watch] --- AUD[Audit log]
     DB[(Postgres + Redis<br/>hashes, counters only)]
   end
-  subgraph Setu["Setu ledger · Tier 1"]
+  subgraph Sethu["Sethu ledger · Tier 1"]
     DIDS[DIDs + keys]
     SCH[Schemas + issuer approvals]
     REV[Revocation bits]
   end
   IPFS[(IPFS · Tier 2<br/>encrypted PDFs, photos, serial lists)]
   Clients -->|HTTPS, passkeys, presentations| Backend
-  Backend -->|Setu REST API, server-side key| Setu
+  Backend -->|Sethu REST API, server-side key| Sethu
   Backend -->|CIDs| IPFS
 ```
 
@@ -120,14 +125,14 @@ meditrust/
 │   ├── regulator/     M5  Regulator + manufacturer view      :5104
 │   └── verify-web/    M3  Public doctor / prescription / pack pages  :5105
 ├── services/
-│   └── backend/       M4  Node.js + Express backend (only thing that talks to Setu)
+│   └── backend/       M4  Node.js + Express backend (only thing that talks to Sethu)
 ├── packages/
 │   ├── shared/        Types, zod schemas, generated API client, QR codecs, Merkle, errors
 │   └── ui/            Design tokens + components used by every app (one look)
 ├── contracts/
 │   └── openapi.yaml   Backend HTTP contract (everyone builds against this)
-├── schemas/           Setu credential schemas (JSON Schema) + registry
-├── scripts/           Setu bootstrap checklist, API client generator
+├── schemas/           Sethu credential schemas (JSON Schema) + registry
+├── scripts/           Sethu bootstrap checklist, API client generator
 ├── demo/              Demo fixtures (people, drugs, batches)
 └── docs/              Everything above
 ```
@@ -137,7 +142,7 @@ meditrust/
 | Person | Owns | Folders |
 | --- | --- | --- |
 | P1 · Backend lead | Backend core, shared package, contract | `services/backend`, `packages/shared`, `contracts` |
-| P2 · Issuer apps | Doctor app, regulator + manufacturer view, Setu bootstrap | `apps/doctor`, `apps/regulator`, `scripts` |
+| P2 · Issuer apps | Doctor app, regulator + manufacturer view, Sethu bootstrap | `apps/doctor`, `apps/regulator`, `scripts` |
 | P3 · Patient side | Patient vault, public verify pages | `apps/vault`, `apps/verify-web` |
 | P4 · Pharmacy + medicine | Pharmacy app, backend batches / packs / recalls / dispense | `apps/pharmacy`, parts of `services/backend` |
 | P5 · Presentation + QA | Brand in the UI kit, slides, demo, docs, testing | `packages/ui` (brand), `docs`, `demo` |
@@ -150,7 +155,7 @@ Requirements: Node.js 20+, Docker, npm 10+.
 
 ```bash
 git clone <this repo> && cd <repo>
-cp .env.example .env                 # Setu credentials: P1 / P2 only
+cp .env.example .env                 # Sethu credentials: P1 / P2 only
 docker compose up -d                 # Postgres, Redis, IPFS (backend only)
 npm install                          # all workspaces
 npm run mock:api                     # contract mock on :4000 (frontend work before the backend exists)

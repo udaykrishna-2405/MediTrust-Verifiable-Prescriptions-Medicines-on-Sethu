@@ -1,6 +1,6 @@
 # 06 · Data models
 
-**Four places hold data: Setu (keys and bits), IPFS (encrypted files), the patient's phone (credentials)
+**Four places hold data: Sethu (keys and bits), IPFS (encrypted files), the patient's phone (credentials)
 and our Postgres (hashes and counters). This file fixes the exact shapes so modules agree.**
 
 ## 1. Credential claims

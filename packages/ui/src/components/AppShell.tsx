@@ -71,7 +71,7 @@ export function AppShell({ app, width, user, actions, nav, demoBanner = true, li
       <main className={`mt-main ${widthClass}`}>{children}</main>
       <footer className="mt-footer">
         <div className={`mt-footer-inner ${widthClass}`}>
-          <span>Every check is verified on Setu · no personal data on-chain</span>
+          <span>Every check is verified on Sethu · no personal data on-chain</span>
           <span>MediTrust · Team Sudo Phish</span>
         </div>
       </footer>

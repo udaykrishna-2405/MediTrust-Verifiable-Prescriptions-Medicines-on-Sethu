@@ -10,7 +10,7 @@ labels: contract
 
 **Modules affected:** M1 / M2 / M3 / M4 / M5
 
-**Setu impact** (new schema id? quota?):
+**Sethu impact** (new schema id? quota?):
 
 - [ ] `contracts/openapi.yaml` and `packages/shared/src/api.ts` updated together
 - [ ] Docs updated (`docs/05`, `docs/06`)

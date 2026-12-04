@@ -26,7 +26,7 @@ every app changes at once.
 
 | Group | Tokens | Use |
 | --- | --- | --- |
-| Brand | `--mt-brand` (Setu teal), `--mt-brand-strong`, `--mt-brand-soft` | Primary buttons, links, active nav, focus ring |
+| Brand | `--mt-brand` (Sethu teal), `--mt-brand-strong`, `--mt-brand-soft` | Primary buttons, links, active nav, focus ring |
 | Text | `--mt-ink`, `--mt-ink-muted`, `--mt-ink-faint` | Body, secondary, hints |
 | Surfaces | `--mt-bg`, `--mt-surface`, `--mt-surface-sunken`, `--mt-border` | Page, cards, stripes |
 | Trust roles | `--mt-issuer` (blue), `--mt-holder` (coral), `--mt-verifier` (grey) | Same as the four-triangle diagram |

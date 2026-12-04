@@ -7,7 +7,7 @@ two attacks no system can stop are made visible instead.**
 
 | # | Feature | How | Owner |
 | --- | --- | --- | --- |
-| 1 | Zero PII on-chain | Only DIDs, keys, schemas, hashes, revocation bits on Setu | M4, M5 |
+| 1 | Zero PII on-chain | Only DIDs, keys, schemas, hashes, revocation bits on Sethu | M4, M5 |
 | 2 | Nonce + audience binding | Every presentation bound to one verifier and one fresh 128-bit nonce; requests expire in 120 s | M4 |
 | 3 | Selective disclosure | Purpose → allowed claims map (`packages/shared/src/disclosure.ts`); vault shows consent screen | M2, M4 |
 | 4 | On-chain revocation bits | Licence suspension (T1, T2), used-up or cancelled Rx (T3), recalled batch (T4) | M4 |
@@ -18,7 +18,7 @@ two attacks no system can stop are made visible instead.**
 | 6b | Issuer-only revocation | Backend refuses a revoke unless the caller's org DID issued that credential (`NOT_ISSUER`); everyone else files a report | M4 |
 | 7 | Passkey bound to the doctor's DID | WebAuthn assertion per prescription and per live check; user verification `required`; passkey row bound to one doctor DID; signature counter must increase | M1, M4 |
 | 7b | Two doctor QRs with different jobs | Permanent Doctor Identity QR holds only a DID (status page, no secrets); live "Confirm in person" needs the doctor's passkey and shows a matching 4-digit code. The Prescription QR holds a random token stored only as a hash; its page shows no drug, diagnosis or patient | M1, M3, M4 |
-| 8 | Server-side Setu credentials | Bearer JWT + API key only in backend env | M4 |
+| 8 | Server-side Sethu credentials | Bearer JWT + API key only in backend env | M4 |
 | 9 | Verifier licence check in vault | Vault refuses requests whose audience lacks an active `PharmacyLicence` (T2) | M2, M4 |
 | 10 | Refill counter | `UPDATE ... SET quantity_left = quantity_left - $1 WHERE quantity_left >= $1` (atomic) | M4 |
 | 11 | Medicine proofs | Batch DID, Merkle proof per pack, dispense record links pack to buyer | M4, M3 |
@@ -27,7 +27,7 @@ two attacks no system can stop are made visible instead.**
 | 14 | Phone-anchored identity | DID only after OTP; store `sha256(phone + PHONE_PEPPER)` | M4, M2 |
 | 15 | Tamper-evident audit log | `hash = sha256(prev_hash + event_json)` chain; verify endpoint | M4 |
 | 16 | Rate limits | Redis: OTP 3/10 min per phone, verify 60/min per IP | M4 |
-| 17 | Consortium resilience | Setu BFT, 7 sandbox validators | (pitch) |
+| 17 | Consortium resilience | Sethu BFT, 7 sandbox validators | (pitch) |
 | 18 | DPDP compliance | Delete vault + IPFS object → document gone; hash irreversible | (pitch) |
 
 ## 2. Threat model
@@ -53,11 +53,11 @@ two attacks no system can stop are made visible instead.**
 | Backend database breach | Only hashes, counters, licence status | Metadata (timing, counts) |
 | Pharmacy sells without Rx | Not preventable; detected when purchases exceed verified sales | Needs purchase data |
 | Corrupt licensed doctor | Not preventable; every Rx signed, volume anomalies flagged | Audit, not a block |
-| Licence obtained with forged degree | Outside Setu: regulator is the issuer | Revoked once discovered |
+| Licence obtained with forged degree | Outside Sethu: regulator is the issuer | Revoked once discovered |
 | Government signs everything (rejected design) | Not used: each fact is issued by whoever can vouch for it; the government licenses and approves issuers (decision 009) | — |
 | Mock regulator in the demo | Every licence screen shows "Demo regulator"; PractitionerLicences carry `register_source = DEMO-SEED` | Not a real registration check until a regulator runs the issuer DID |
 | Platform-held holder keys (v1) | Disclosed; v2 self-custody | Trust in sandbox operator |
-| Setu API key leak | Server-only, `.env` never committed, rotate via console | — |
+| Sethu API key leak | Server-only, `.env` never committed, rotate via console | — |
 
 ## 3. Secure coding rules for all modules
 
@@ -66,4 +66,4 @@ two attacks no system can stop are made visible instead.**
 - All inputs validated with `zod` schemas from `packages/shared`.
 - HTTPS everywhere except `localhost` (WebAuthn and camera need it on phones).
 - `.env` files are git-ignored. Secrets go in the team's private channel, not in issues or PRs.
-- Do not call the real Setu sandbox from tests or loops (quota). Use `SETU_MOCK=true`.
+- Do not call the real Sethu sandbox from tests or loops (quota). Use `SETHU_MOCK=true`.

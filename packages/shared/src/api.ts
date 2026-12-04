@@ -23,7 +23,7 @@ export const GeoSchema = z.object({ lat: z.number(), lng: z.number() });
 /* ---------- system ---------- */
 export const HealthSchema = z.object({
   status: z.literal('ok'),
-  setuMode: z.enum(['live', 'mock']),
+  sethuMode: z.enum(['live', 'mock']),
   version: z.string(),
 });
 
@@ -172,7 +172,7 @@ export const VaultCredentialSchema = z.object({
   credentialType: z.string(),
   issuerDid: did,
   issuerName: z.string(),
-  /** Raw SD-JWT / VC-JWT string as issued by Setu. */
+  /** Raw SD-JWT / VC-JWT string as issued by Sethu. */
   credential: z.string(),
   /** Decoded claims (all of them — this is the holder's own copy). */
   claims: z.record(z.string()),
@@ -442,7 +442,7 @@ export const PrescriberSchema = z.object({
 /* ---------- doctor identity (permanent Doctor Identity QR, F6) ---------- */
 /**
  * Public profile behind the permanent `mt:doc` QR. Status comes from the ledger revocation bit
- * where Setu exposes it, else from our revocation log (statusSource says which).
+ * where Sethu exposes it, else from our revocation log (statusSource says which).
  * This proves the licence exists and is live, NOT that the person holding the QR is that doctor:
  * compare the photo, or press "Confirm in person" for a live check.
  */

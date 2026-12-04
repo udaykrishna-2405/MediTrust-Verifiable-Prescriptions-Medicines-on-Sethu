@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1008 736" width="1008" height="736" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="13">
-<title>MediTrust: four trust triangles on Setu</title>
+<title>MediTrust: four trust triangles on Sethu</title>
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#888780"/></marker><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0F6E56"/></marker></defs>
 <rect width="1008" height="736" fill="#ffffff"/>
-<text x="24" y="32" font-size="16" font-weight="600" fill="#2C2C2A">MediTrust: four trust triangles, one Setu ledger</text>
-<text x="24" y="52" font-size="12" fill="#5F5E5A">Credentials travel issuer → holder → verifier off-chain. Setu holds only what is needed to check them.</text>
+<text x="24" y="32" font-size="16" font-weight="600" fill="#2C2C2A">MediTrust: four trust triangles, one Sethu ledger</text>
+<text x="24" y="52" font-size="12" fill="#5F5E5A">Credentials travel issuer → holder → verifier off-chain. Sethu holds only what is needed to check them.</text>
 <text x="24" y="94" font-weight="600" fill="#2C2C2A">1 · Doctor licence</text>
 <text x="484" y="94" text-anchor="end" font-size="11.5" fill="#5F5E5A">government revokes</text>
 <rect x="24" y="110" width="180" height="56" rx="8" fill="#FAECE7" stroke="#D85A30" stroke-width="1.25"/>
@@ -81,19 +81,19 @@
 <path d="M934.0 586V423" fill="none" stroke="#0F6E56" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#g)"/>
 <text x="942.0" y="445.0" text-anchor="start" font-size="10.5" fill="#0F6E56">checks</text>
 <rect x="24" y="338" width="960" height="82" rx="10" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1.75"/>
-<text x="44" y="366" font-size="15" font-weight="700" fill="#04342C">Setu · shared trust ledger</text>
+<text x="44" y="366" font-size="15" font-weight="700" fill="#04342C">Sethu · shared trust ledger</text>
 <text x="44" y="386" font-size="11.5" fill="#085041">BFT consortium of validators</text>
 <text x="44" y="404" font-size="11.5" fill="#085041">No personal data on-chain</text>
 <text x="300" y="366" font-size="12" font-weight="600" fill="#04342C">Holds</text>
 <text x="300" y="386" font-size="11.5" fill="#085041">DIDs + public keys · approved schemas · issuer approvals (who may issue what)</text>
 <text x="300" y="404" font-size="11.5" fill="#085041">credential hashes · revocation bits (only the issuer flips 0 → 1)</text>
-<text x="964" y="366" text-anchor="end" font-size="12" font-weight="600" fill="#04342C">Verifier asks Setu:</text>
+<text x="964" y="366" text-anchor="end" font-size="12" font-weight="600" fill="#04342C">Verifier asks Sethu:</text>
 <text x="964" y="386" text-anchor="end" font-size="11.5" fill="#085041">signed by this DID? issuer approved?</text>
 <text x="964" y="404" text-anchor="end" font-size="11.5" fill="#085041">revoked? right nonce + audience?</text>
 <rect x="24" y="708" width="12" height="12" rx="3" fill="#E6F1FB" stroke="#378ADD" stroke-width="1.25"/><text x="42" y="718" font-size="11.5" fill="#5F5E5A">issuer</text>
 <rect x="100" y="708" width="12" height="12" rx="3" fill="#FAECE7" stroke="#D85A30" stroke-width="1.25"/><text x="118" y="718" font-size="11.5" fill="#5F5E5A">holder</text>
 <rect x="176" y="708" width="12" height="12" rx="3" fill="#ffffff" stroke="#B4B2A9" stroke-width="1.25"/><text x="194" y="718" font-size="11.5" fill="#5F5E5A">verifier</text>
 <path d="M262 714H290" stroke="#888780" stroke-width="1.4" marker-end="url(#a)"/><text x="298" y="718" font-size="11.5" fill="#5F5E5A">credential moves (off-chain)</text>
-<path d="M478 714H506" stroke="#0F6E56" stroke-width="1.4" marker-end="url(#g)"/><text x="514" y="718" font-size="11.5" fill="#5F5E5A">writes to Setu</text>
-<path d="M616 714H644" stroke="#0F6E56" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#g)"/><text x="652" y="718" font-size="11.5" fill="#5F5E5A">reads from Setu (no call to the issuer)</text>
+<path d="M478 714H506" stroke="#0F6E56" stroke-width="1.4" marker-end="url(#g)"/><text x="514" y="718" font-size="11.5" fill="#5F5E5A">writes to Sethu</text>
+<path d="M616 714H644" stroke="#0F6E56" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#g)"/><text x="652" y="718" font-size="11.5" fill="#5F5E5A">reads from Sethu (no call to the issuer)</text>
 </svg>

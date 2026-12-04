@@ -31,7 +31,7 @@ paths:
     get:
       tags: [system]
       operationId: getHealth
-      summary: Liveness and Setu mode
+      summary: Liveness and Sethu mode
       security: []
       responses:
         '200':
@@ -59,7 +59,7 @@ paths:
     post:
       tags: [auth]
       operationId: verifyOtp
-      summary: Verify OTP; creates the patient's Setu DID on first login
+      summary: Verify OTP; creates the patient's Sethu DID on first login
       security: []
       requestBody:
         required: true
@@ -195,7 +195,7 @@ paths:
     post:
       tags: [prescriptions]
       operationId: cancelPrescription
-      summary: Hospital cancels a prescription → revocation bit on Setu (reasonCode cancelled_by_doctor | issued_in_error)
+      summary: Hospital cancels a prescription → revocation bit on Sethu (reasonCode cancelled_by_doctor | issued_in_error)
       parameters:
         - { name: rxId, in: path, required: true, schema: { type: string, format: uuid } }
       requestBody:
@@ -319,7 +319,7 @@ paths:
     post:
       tags: [presentations]
       operationId: respondPresentationRequest
-      summary: Patient approves; backend creates + verifies the presentation on Setu
+      summary: Patient approves; backend creates + verifies the presentation on Sethu
       parameters:
         - { name: requestId, in: path, required: true, schema: { type: string, format: uuid } }
       requestBody:
@@ -476,7 +476,7 @@ paths:
     post:
       tags: [recalls]
       operationId: createRecall
-      summary: Manufacturer recalls or discontinues its own batch → revocation bit on Setu
+      summary: Manufacturer recalls or discontinues its own batch → revocation bit on Sethu
       requestBody:
         required: true
         content:
@@ -836,10 +836,10 @@ components:
 
     Health:
       type: object
-      required: [status, setuMode, version]
+      required: [status, sethuMode, version]
       properties:
         status: { type: string, const: ok }
-        setuMode: { type: string, enum: [live, mock] }
+        sethuMode: { type: string, enum: [live, mock] }
         version: { type: string }
 
     OtpRequest:

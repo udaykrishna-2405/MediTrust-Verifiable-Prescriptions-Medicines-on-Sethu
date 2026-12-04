@@ -7,7 +7,9 @@ into the tool's project rules before you start. **Read it fully before generatin
 
 ## 1. What MediTrust is (one paragraph)
 
-Verifiable doctors, prescriptions and medicines on Setu (a DID / verifiable-credential ledger).
+Verifiable doctors, prescriptions and medicines on **Sethu**, the private CyStar / IIT Madras DID /
+verifiable-credential registry given only to winter-school participants (not the public "Setu"
+API platform; do not use or reference that product).
 Four trust triangles: **T1** doctor licence (government → doctor DID), **T2** pharmacy licence
 (government → pharmacy), **T3** prescription (hospital issues after the doctor's passkey approval →
 patient → pharmacy), **T4** medicine batch (manufacturer → batch DID → anyone). Details:
@@ -53,10 +55,10 @@ Do not invent an endpoint, field, error code, colour or component locally.
 
 1. Implement `contracts/openapi.yaml` exactly; validate bodies with the zod schemas from
    `@meditrust/shared`; return errors as `{ error: { code, message } }` with codes from `errors.ts`.
-2. Only the backend talks to Setu and IPFS. API keys live in the backend `.env` only.
+2. Only the backend talks to Sethu and IPFS. API keys live in the backend `.env` only.
 3. No patient health data in Postgres or logs (see `docs/02` §2 rule 2).
-4. `SETU_MOCK=true` must behave like live Setu (revocation, nonce, audience).
-5. Never create Setu DIDs or schemas in loops or tests (quota: 50 DIDs lifetime).
+4. `SETHU_MOCK=true` must behave like live Sethu (revocation, nonce, audience).
+5. Never create Sethu DIDs or schemas in loops or tests (quota: 50 DIDs lifetime).
 
 ## 5. Before you open a pull request
 
@@ -75,7 +77,7 @@ CI runs the same commands; a red CI blocks the merge.
 | Person | Owns |
 | --- | --- |
 | P1 · Backend lead | `services/backend` (core), `packages/shared`, `contracts/` |
-| P2 · Issuer apps | `apps/doctor`, `apps/regulator`, Setu console bootstrap |
+| P2 · Issuer apps | `apps/doctor`, `apps/regulator`, Sethu console bootstrap |
 | P3 · Patient side | `apps/vault`, `apps/verify-web` |
 | P4 · Pharmacy + medicine | `apps/pharmacy`, backend batches / packs / recalls / dispense, PII guard |
 | P5 · Presentation + QA | `packages/ui` brand (logo, colours), `docs/`, `demo/`, slides, testing |

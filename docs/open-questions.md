@@ -5,7 +5,7 @@
 | # | Question | Affects | Fallback if the answer is "no" | Answer |
 | --- | --- | --- | --- | --- |
 | 1 | What is the endpoint (or console action) to flip a credential's revocation bit? | Used-up Rx, licence suspension, recalls (M4) | Keep status in our DB and fail verification in our rules layer; explain in pitch | _open_ |
-| 2 | Exact request/response bodies and base URL of the sandbox REST API | Setu client (M4) | Mirror what the console does; adjust client | _open_ |
+| 2 | Exact request/response bodies and base URL of the sandbox REST API | Sethu client (M4) | Mirror what the console does; adjust client | _open_ |
 | 3 | Does the sandbox provide IPFS, or do teams bring their own? | Tier 2 (M4) | Local Kubo node / Pinata free tier | _open_ |
 | 4 | Supported claim types beyond Text and enum (number, date, array)? | Schemas (M5) | Keep string encoding from `docs/06` | _open_ |
 | 5 | Do predicate proofs (e.g. "age ≥ 18") work? | Paediatric dosing, age bands | Issuer-computed `age_band` | _open_ |
@@ -21,7 +21,7 @@
 
 | Question | Answer | Source |
 | --- | --- | --- |
-| Does Setu support per-credential revocation? | Yes, as an on-chain bit that verification checks | Lecture notes §3.5 |
+| Does Sethu support per-credential revocation? | Yes, as an on-chain bit that verification checks | Lecture notes §3.5 |
 | Where should PII live? | Never on-chain; Tier 2 encrypted IPFS, Tier 3 vault | Lecture notes §3 |
 | Main REST endpoints | `/teams/register`, `/auth/login`, `/dids/create`, `/schemas/post`, `/credentials/issue`, `/presentations/create`, `/presentations/verify` | Lecture notes §5 |
 | Holder DID can be `did:key` | Yes (issue form) | Sethu Console |

@@ -1,12 +1,12 @@
 # 02 · Architecture
 
-**Phone apps hold the patient's data, a thin backend holds only hashes and counters, and Setu holds
+**Phone apps hold the patient's data, a thin backend holds only hashes and counters, and Sethu holds
 DIDs, schemas, issuer approvals and revocation bits — the lecture's three-tier model. Four trust
 triangles share that one ledger.**
 
-## 1. Trust triangles on Setu
+## 1. Trust triangles on Sethu
 
-![Four MediTrust trust triangles around the Setu ledger](assets/trust-triangles.svg)
+![Four MediTrust trust triangles around the Sethu ledger](assets/trust-triangles.svg)
 
 | # | Issuer | Holder | Verifier | Credential | Who revokes |
 | --- | --- | --- | --- | --- | --- |
@@ -15,12 +15,12 @@ triangles share that one ledger.**
 | T3 | Hospital (doctor approves with passkey) | Patient | Pharmacy | `Prescription` | Hospital |
 | T4 | Manufacturer | Batch DID | Patient, public, pharmacy | `MedicineBatch` | Manufacturer |
 
-- **Off Setu:** credentials travel issuer → holder → verifier. The credential itself (names, drugs)
+- **Off Sethu:** credentials travel issuer → holder → verifier. The credential itself (names, drugs)
   never goes on the ledger.
-- **Writes to Setu:** each issuer registers its DID and schema and flips the revocation bit when it
+- **Writes to Sethu:** each issuer registers its DID and schema and flips the revocation bit when it
   revokes. The government also approves which DIDs may issue which schema.
-- **Reads from Setu:** each verifier checks the signature, issuer approval, revocation bit, nonce
-  and audience directly on Setu, without calling the issuer.
+- **Reads from Sethu:** each verifier checks the signature, issuer approval, revocation bit, nonce
+  and audience directly on Sethu, without calling the issuer.
 
 ## 2. Layers
 
@@ -43,12 +43,12 @@ flowchart TB
     BATCH[Batches T4 + Merkle]
     RCL[Recall and clone watch]
     AUD[Audit log]
-    SC[Setu client]
+    SC[Sethu client]
     IP[IPFS client + AES-GCM]
   end
   PG[(Postgres)]
   RD[(Redis)]
-  subgraph S["Setu sandbox · Tier 1"]
+  subgraph S["Sethu sandbox · Tier 1"]
     SD[DIDs + keys]
     SS[Schemas + issuer approvals]
     SR[Revocation bits]
@@ -64,7 +64,7 @@ flowchart TB
 
 Rules that keep the architecture honest:
 
-1. **Only `services/backend` talks to Setu.** The Bearer token and API key never ship to a browser.
+1. **Only `services/backend` talks to Sethu.** The Bearer token and API key never ship to a browser.
 2. **No raw patient health data in Postgres.** Prescriptions are tracked by `sha256(rx_id)`;
    diagnoses and names live only inside credentials (vault) and encrypted IPFS files. One
    short-lived exception: a prescription draft is held AES-GCM encrypted for at most 10 minutes
@@ -83,7 +83,7 @@ Rules that keep the architecture honest:
 
 | Tier | Where | Holds | Never holds |
 | --- | --- | --- | --- |
-| 1 | Setu ledger | DIDs, public keys, schemas, issuer approvals, credential hashes, revocation bits | Any PII |
+| 1 | Sethu ledger | DIDs, public keys, schemas, issuer approvals, credential hashes, revocation bits | Any PII |
 | 2 | IPFS (Kubo locally / Pinata) | AES-256-GCM encrypted: prescription PDFs, doctor photos, batch serial manifests | Plaintext anything |
 | 3a | Patient vault (IndexedDB on phone) | Prescriptions (SD-JWT strings), decoded claims, dispense records, profile, IPFS keys | — |
 | 3b | Backend Postgres/Redis | Hashes, counters, request state, licence status cache, prescriber lists, audit chain, scan events | Diagnoses, names, item lists |
@@ -97,7 +97,7 @@ sequenceDiagram
   autonumber
   participant D as Doctor app
   participant B as Backend
-  participant S as Setu
+  participant S as Sethu
   participant I as IPFS
   participant V as Patient vault
   D->>B: POST /api/prescriptions/drafts {patientDid, patient, drug}
@@ -126,7 +126,7 @@ sequenceDiagram
   participant P as Pharmacy app
   participant B as Backend
   participant V as Patient vault
-  participant S as Setu
+  participant S as Sethu
   alt pharmacist scans the patient's Prescription QR
     P->>B: POST /api/presentation-requests {purpose: dispense, rxToken}
     B-->>V: request appears in vault inbox (GET /api/vault/requests)
@@ -162,7 +162,7 @@ sequenceDiagram
   autonumber
   participant M as Manufacturer view
   participant B as Backend
-  participant S as Setu
+  participant S as Sethu
   participant V as Patient vault
   participant P as Pharmacy app
   M->>B: POST /api/recalls {batchNo, reasonCode, reasonText, severity}
@@ -181,7 +181,7 @@ sequenceDiagram
   autonumber
   participant W as verify-web (patient phone)
   participant B as Backend
-  participant S as Setu
+  participant S as Sethu
   participant D as Doctor app
   W->>W: scan permanent QR mt:doc {did} (/d/<payload>)
   W->>B: GET /api/doctors/{doctorDid}
@@ -205,7 +205,7 @@ sequenceDiagram
   autonumber
   participant W as verify-web
   participant B as Backend
-  participant S as Setu
+  participant S as Sethu
   W->>W: scan mt:rx {t} (/r/<payload>)
   W->>B: GET /api/rx-verify/{token}
   B->>B: sha256(token) -> prescription row (no claims stored)
@@ -221,16 +221,16 @@ sequenceDiagram
 | Auth | M4 | Phone OTP (mocked in demo), staff login, WebAuthn registration bound to the doctor DID, session tokens |
 | Licences (T1, T2) | M4 | Regulator issues and revokes doctor and pharmacy licences; status cache; alerts hospitals when a listed doctor is suspended |
 | Prescriber list | M4 | Hospital adds a doctor DID only with an active T1 licence; removal stops new prescriptions |
-| Prescriptions (T3) | M4 | Drafts and content hash, passkey approval, IPFS upload, Setu issue, Prescription QR tokens, public `rx-verify` |
-| Presentation broker | M4 | Create requests (nonce, audience), vault inbox routing, call Setu create + verify |
-| Verification service | M4 | Setu verify + MediTrust rules (refills, schedule, pharmacy licence, doctor passkey, prescriber licence) |
+| Prescriptions (T3) | M4 | Drafts and content hash, passkey approval, IPFS upload, Sethu issue, Prescription QR tokens, public `rx-verify` |
+| Presentation broker | M4 | Create requests (nonce, audience), vault inbox routing, call Sethu create + verify |
+| Verification service | M4 | Sethu verify + MediTrust rules (refills, schedule, pharmacy licence, doctor passkey, prescriber licence) |
 | Refill counter | M4 | Atomic decrement on `rx_id_hash`, revoke at zero |
 | Batches (T4) + Merkle | M4 | Merkle tree of serials, manifest to IPFS, batch DID + credential, pack proofs |
 | Recall and clone watch | M4 | Manufacturer revokes its batches, recall feed, scan-count + distance clone flags |
 | Revocation log | M4 | Issuer-only revocation (docs/11), reason codes and text off-chain |
 | Doctor identity | M4 | Public profile behind the Doctor Identity QR, live checks with match code |
 | Audit log | M4 | Hash-chained events for dispenses, revocations, licence and prescriber changes |
-| Setu client | M4 | Typed wrapper for sandbox REST (see `docs/03`) |
+| Sethu client | M4 | Typed wrapper for sandbox REST (see `docs/03`) |
 
 ## 6. Deployment (demo)
 
