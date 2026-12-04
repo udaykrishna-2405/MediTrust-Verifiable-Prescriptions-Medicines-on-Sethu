@@ -3,7 +3,7 @@ import { encodeQr } from '@meditrust/shared';
 import { Card, EmptyState, ErrorNotice, KeyValue, Page, QrCode, Spinner, StatusBadge, fmtDate, useLoad, useSession } from '@meditrust/ui';
 import { api } from '../api';
 import { Link } from '../Link';
-import { KIND_TITLE, kindOf, titleOf, type Kind } from './kinds';
+import { KIND_TITLE, kindOf, stateOf, titleOf, type Kind } from './kinds';
 
 const ORDER: Kind[] = ['order', 'report', 'receipt', 'licence', 'other'];
 
@@ -51,7 +51,7 @@ export function Wallet() {
                     <strong>{titleOf(c)}</strong>
                     <div className="mt-hint">{c.issuerName} · {fmtDate(c.receivedAt)}{c.validUntil ? ` · until ${fmtDate(c.validUntil)}` : ''}</div>
                   </Link>
-                  <StatusBadge status={c.status ?? 'active'} />
+                  <StatusBadge status={stateOf(c).status}>{stateOf(c).label}</StatusBadge>
                 </li>
               ))}
             </ul>

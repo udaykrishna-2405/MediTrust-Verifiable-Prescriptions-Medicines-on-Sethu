@@ -226,8 +226,8 @@ test('full MediTrust journey with attacks', async (t) => {
     const d2 = await pharmX.api.createDispense({ requestId: v2.requestId, quantity: 5, lineItems: [{ name: 'Feverex 500 mg', qty: 5, unitPrice: '2.00', batchNo: 'TST1', serials: [batch.packs[1].serial] }] });
     assert.equal(d2.quantityLeft, 0);
     assert.equal(d2.orderRevoked, true);
-    const v3 = await share(pharmX, asha, { purpose: 'dispense', orderToken: token });
-    assert.equal(v3.status, 'failed');
+    // used up: refused at scan time, before the patient is asked
+    assert.equal(await code(pharmX.api.createPresentationRequest({ purpose: 'dispense', orderToken: token })), 'ORDER_USED_UP');
     assert.equal((await createApiClient({ baseUrl: base }).verifyOrderQr({ orderToken: token })).outcome, 'used_up');
     const receipts = (await asha.api.getVaultCredentials()).filter((c) => c.claims.record_type === 'receipt');
     assert.equal(receipts.length, 2);
@@ -238,8 +238,7 @@ test('full MediTrust journey with attacks', async (t) => {
     const d = await drA.api.createOrderDraft({ patientDid: asha.did, identityRequestId: ident.requestId, orderType: 'test', patient: { name: 'Asha', ageBand: '18-59' }, test: { tests: ['CBC'], notes: 'No fasting' } });
     const o = await drA.api.issueOrder({ draftId: d.draftId, confirmContentHash: d.contentHash });
     const t2 = (decodeQr(o.orderQr).payload as OrdPayload).t;
-    const wrong = await share(pharmX, asha, { purpose: 'dispense', orderToken: t2 }, undefined, o.credentialId);
-    assert.equal(wrong.errorCode, 'WRONG_ORDER_TYPE');
+    assert.equal(await code(pharmX.api.createPresentationRequest({ purpose: 'dispense', orderToken: t2 })), 'WRONG_ORDER_TYPE'); // a test order at a pharmacy
     const v = await share(lab, asha, { purpose: 'run-test', orderToken: t2 });
     assert.equal(v.status, 'verified', JSON.stringify(v.result?.checks));
     assert.equal(v.result?.disclosed.drug_generic, undefined);
@@ -253,6 +252,21 @@ test('full MediTrust journey with attacks', async (t) => {
     const dc = createDecipheriv('aes-256-gcm', Buffer.from(held.report!.key, 'base64url'), blob.subarray(0, 12));
     dc.setAuthTag(blob.subarray(blob.length - 16));
     assert.equal(Buffer.concat([dc.update(blob.subarray(12, blob.length - 16)), dc.final()]).toString(), pdf.toString());
+    // the same bytes decrypt with the pure-JS AES-GCM the vault now uses (works on plain-http LAN pages)
+    const { gcm } = await import('@noble/ciphers/aes.js');
+    const key = Buffer.from(held.report!.key, 'base64url');
+    assert.equal(Buffer.from(gcm(new Uint8Array(key), new Uint8Array(blob.subarray(0, 12))).decrypt(new Uint8Array(blob.subarray(12)))).toString(), pdf.toString());
+    // the order is closed: scanning it again is refused before the patient is asked, with the test wording
+    assert.equal(await code(lab.api.createPresentationRequest({ purpose: 'run-test', orderToken: t2 })), 'TEST_ALREADY_REPORTED');
+    assert.equal((await asha.api.getVaultCredentials()).find((c) => c.credentialId === o.credentialId)?.orderState, 'used_up');
+    // the lab can open what it issued again: claims, bill and the report key; the file is the lab's and Asha's only
+    const again = await lab.api.getIssuedRecord({ credentialId: rep.credentialId });
+    assert.equal(again.claims.result_summary, 'Hb 12.8 g/dL — normal');
+    assert.equal(again.claims.total_amount, '350.00');
+    assert.equal(again.report?.sha256, held.claims.report_sha256);
+    assert.equal(await code(pharmX.api.getIssuedRecord({ credentialId: rep.credentialId })), 'FORBIDDEN');
+    assert.equal(await code(pharmX.api.getFile({ ref: again.report!.ref })), 'FILE_NOT_FOUND');
+    assert.equal((await lab.api.getFile({ ref: again.report!.ref })).sha256, held.claims.report_sha256);
     const toDoc = await share(drA, asha, { purpose: 'report-to-doctor', patientDid: asha.did }, ['result_summary', 'tests', 'patient_name'], rep.credentialId);
     assert.equal(toDoc.status, 'verified');
     assert.equal(toDoc.result?.disclosed.result_summary, 'Hb 12.8 g/dL — normal');

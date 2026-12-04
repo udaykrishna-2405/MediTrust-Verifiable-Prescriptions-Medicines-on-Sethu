@@ -59,6 +59,7 @@ export const CHECK_LABELS: Record<string, string> = {
   disclosure_allowed: 'Only allowed details shared',
   verifier_licensed: 'Verifier licence active',
   fills_left: 'Quantity left on the order',
+  test_open: 'Test not yet reported',
   doctor_approval: "Doctor's approval matches",
   doctor_licence_active: "Doctor's licence active",
   merkle_proof: 'Pack belongs to this batch',

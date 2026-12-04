@@ -5,10 +5,12 @@
  * proof = ["L:<hex>" | "R:<hex>", ...] from leaf level upward.
  */
 
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
+
+// Pure-JS SHA-256: same result as WebCrypto, but also works on plain-http LAN addresses.
 async function sha256Hex(text: string): Promise<string> {
-  const data = new TextEncoder().encode(text);
-  const digest = await globalThis.crypto.subtle.digest('SHA-256', data);
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+  return bytesToHex(sha256(new TextEncoder().encode(text)));
 }
 
 export const serialFor = (batchNo: string, index: number): string =>

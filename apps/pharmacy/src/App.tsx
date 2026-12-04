@@ -8,6 +8,7 @@ import { Stock } from './screens/Stock';
 import { InvoicePrint } from './screens/InvoicePrint';
 import { Returns } from './screens/Returns';
 import { Issued } from './screens/Issued';
+import { RecordPage } from './screens/RecordPage';
 import { Counter } from './screens/Counter';
 
 export function App() {
@@ -27,6 +28,7 @@ export function App() {
         <Route path="/stock/invoice/:credentialId" element={<InvoicePrint />} />
         <Route path="/returns" element={<Returns />} />
         <Route path="/receipts" element={<Issued />} />
+        <Route path="/receipts/:credentialId" element={<RecordPage />} />
         <Route path="/counter" element={<Counter />} />
         <Route path="/profile" element={<ProfilePage api={api} />} />
         <Route path="*" element={<Dispense />} />

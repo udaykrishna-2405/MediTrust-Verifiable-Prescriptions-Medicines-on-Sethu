@@ -132,6 +132,7 @@ comp("VaultCredential", O({"credentialId": S(), "schemaId": S(examples=["sudophi
     "claims": ANYMAP, "receivedAt": DT, "validUntil?": R("IsoDate"), "status?": R("CredentialStatusValue"),
     "report?": O({"ref": S(), "sha256": R("Hex64"), "key": S(description="base64url AES-256-GCM key")}),
     "orderQr?": dict(S(), description="Doctor orders: the mt:ord: Order QR the patient shows at the counter"),
+    "orderState?": dict(S(), description="Doctor orders: issued | partly_filled | used_up | cancelled | expired (a used-up order is also revoked on Sethu)"),
     "verifyUrl?": dict(S(), description="Doctor orders: verify-web /o/ link")}))
 comp("VaultInboxItem", O({"requestId": UUID, "purpose": R("Purpose"), "verifierName": S(), "credentialId?": S(), "expiresAt": DT}))
 comp("VaultAck", O({"credentialIds": A(S())}))
@@ -251,6 +252,10 @@ comp("PrescriptionPrint", O({"orderId": UUID, "credentialId": S(), "orderType": 
     "tests?": A(S()), "testNotes?": S(), "given?": O({"fills": I(), "quantityLeft?": I()}),
     "orderQr": S(description="mt:ord: string"), "verifyUrl": S()}),
     "A prescription or test order laid out for printing, with its Order QR. For the issuing doctor and the patient.")
+comp("IssuedRecordDetail", O({"credentialId": S(), "recordId": UUID, "recordType": E("test_report", "receipt", "invoice"), "status": R("CredentialStatusValue"),
+    "statusReason?": S(), "issuedAt": DT, "issuerName": S(), "holderDid": DID, "claims": dict(ANYMAP, description="The record's claims as issued (salts removed)"),
+    "report?": O({"ref": S(), "sha256": R("Hex64"), "key": S(description="base64url AES-256-GCM key")})}),
+    "One record the caller's organisation issued, in full, to view or print again.")
 comp("AuditVerify", O({"ok": B, "length": I(), "brokenAtSeq?": I()}))
 
 # ---------------- paths ----------------
@@ -293,6 +298,7 @@ op("get", "/api/presentation-requests/{requestId}", "getPresentationRequest", "p
 op("post", "/api/presentation-requests/{requestId}/respond", "respondPresentationRequest", "presentations", "Patient approves; backend creates the presentation and verifies it on Sethu (POST /v1/presentations, /v1/verify)", params=(ID("requestId", "uuid"),), body="RespondPresentation", resp="RespondPresentationResult", errs=("400", "410"))
 
 op("get", "/api/records/issued", "listIssuedRecords", "fulfilment", "Records the caller's organisation issued (reports, receipts, invoices) with live status", resp=arr("IssuedRecord"))
+op("get", "/api/records/issued/{credentialId}", "getIssuedRecord", "fulfilment", "One issued record in full — claims, live status and the report file key (issuer only)", params=(ID("credentialId"),), resp="IssuedRecordDetail", errs=("403", "404"))
 op("get", "/api/invoices/{credentialId}", "getInvoice", "records", "A printable invoice — the issuing manufacturer or the receiving pharmacy", params=(ID("credentialId"),), resp="Invoice", errs=("403", "404"))
 op("post", "/api/dispenses", "createDispense", "fulfilment", "Pharmacy dispenses against a verified order, updates the fill counter, issues a receipt (T3) to the patient", body="Dispense", ok="201", resp="DispenseResult", errs=("409",))
 op("post", "/api/test-reports", "createTestReport", "fulfilment", "Lab issues a test report (T3) against a verified test order and closes the order", body="CreateTestReport", ok="201", resp="TestReportResult", errs=("409",))

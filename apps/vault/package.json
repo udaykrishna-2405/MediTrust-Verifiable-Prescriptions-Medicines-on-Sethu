@@ -12,6 +12,8 @@
   "dependencies": {
     "@meditrust/shared": "0.1.0",
     "@meditrust/ui": "1.0.0",
+    "@noble/ciphers": "^2.4.0",
+    "@noble/hashes": "^2.4.0",
     "html5-qrcode": "^2.3.8",
     "idb": "^8.0.3",
     "react": "^19.2.0",

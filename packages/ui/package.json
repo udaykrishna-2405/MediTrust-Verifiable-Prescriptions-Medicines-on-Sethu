@@ -20,8 +20,10 @@
   },
   "dependencies": {
     "@meditrust/shared": "0.1.0",
-    "qrcode.react": "^4.2.0",
-    "html5-qrcode": "^2.3.8"
+    "@noble/ciphers": "^2.4.0",
+    "@noble/hashes": "^2.4.0",
+    "html5-qrcode": "^2.3.8",
+    "qrcode.react": "^4.2.0"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",

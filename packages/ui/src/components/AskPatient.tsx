@@ -49,7 +49,17 @@ export function AskPatient({ api, purpose, orderToken, patientDid, onDone, onCan
   const doneRef = useRef(false);
   useEffect(() => { if (!doneRef.current && cur && (cur.status === 'verified' || cur.status === 'failed')) { doneRef.current = true; onDone(cur); } }, [cur, onDone]);
 
-  if (error) return <ErrorNotice error={error} />;
+  if (error) {
+    const code = (error as { code?: string }).code ?? '';
+    if (['ORDER_USED_UP', 'TEST_ALREADY_REPORTED', 'ORDER_CANCELLED', 'ORDER_EXPIRED', 'WRONG_ORDER_TYPE', 'ORDER_TOKEN_INVALID'].includes(code)) {
+      return (
+        <ResultBanner tone="bad" title={code === 'TEST_ALREADY_REPORTED' ? 'Test already completed' : code === 'WRONG_ORDER_TYPE' ? 'Wrong place for this order' : 'Order not accepted'} detail={(error as Error).message}>
+          {onCancel && <Button variant="secondary" onClick={onCancel}>Scan another</Button>}
+        </ResultBanner>
+      );
+    }
+    return <ErrorNotice error={error} />;
+  }
   if (!req) return <Spinner label="Creating request" />;
   if (cur?.status === 'expired') return <ResultBanner tone="bad" title="Request expired" detail="The patient did not answer in time. Try again.">{onCancel && <Button variant="secondary" onClick={onCancel}>Back</Button>}</ResultBanner>;
   const routed = !!(orderToken || patientDid);

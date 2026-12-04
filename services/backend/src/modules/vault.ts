@@ -27,7 +27,7 @@ export async function heldCredentials(did: string): Promise<VaultCredential[]> {
     };
     if (schemaId === SCHEMA_IDS.order) {
       const o = await one<OrderRow>('SELECT * FROM orders WHERE credential_id = $1', [c.credential_id]);
-      if (o) Object.assign(item, orderQrOf(o));
+      if (o) Object.assign(item, orderQrOf(o), { orderState: o.status });
     }
     if (schemaId === SCHEMA_IDS.record) {
       const r = await one<{ report_ref: string | null; report_key_enc: Buffer | null }>('SELECT report_ref, report_key_enc FROM records WHERE credential_id = $1', [c.credential_id]);

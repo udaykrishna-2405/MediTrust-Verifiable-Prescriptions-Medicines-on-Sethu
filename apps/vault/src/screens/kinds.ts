@@ -21,15 +21,21 @@ export function titleOf(c: VaultCredential): string {
   }
 }
 
-/** Decrypt a lab report: blob = iv(12) ‖ ciphertext ‖ tag(16), AES-256-GCM, key base64url. Checks sha256 first. */
-export async function decryptReport(ciphertextBase64: string, keyB64u: string, sha256: string): Promise<Blob> {
-  const blob = Uint8Array.from(atob(ciphertextBase64), (ch) => ch.charCodeAt(0));
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', blob));
-  const hex = Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('');
-  if (hex !== sha256.replace(/^0x/, '')) throw new Error('This report file does not match the hash the lab signed. Do not trust it.');
-  const b64 = keyB64u.replace(/-/g, '+').replace(/_/g, '/');
-  const raw = Uint8Array.from(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4)), (ch) => ch.charCodeAt(0));
-  const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
-  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: blob.slice(0, 12) }, key, blob.slice(12));
-  return new Blob([plain], { type: 'application/pdf' });
+export { decryptReport } from '@meditrust/ui';
+
+/** What the patient should read for a credential's state. Used-up orders are revoked on Sethu, but for the
+ * patient they are "Completed" (tests) or "Used up" (medicine), not "Revoked". */
+export function stateOf(c: VaultCredential): { status: string; label: string; detail?: string } {
+  if (kindOf(c) === 'order' && c.orderState) {
+    const test = c.claims.order_type === 'test';
+    switch (c.orderState) {
+      case 'used_up': return { status: test ? 'verified' : 'used_up', label: test ? 'Completed' : 'Used up', detail: test ? 'The lab has issued your report — find it under Lab reports.' : 'All the medicine on this prescription has been given.' };
+      case 'cancelled': return { status: 'revoked', label: 'Cancelled', detail: 'Your doctor cancelled this order. It cannot be used.' };
+      case 'expired': return { status: 'expired', label: 'Expired', detail: 'This order is past its validity date.' };
+      case 'partly_filled': return { status: 'active', label: 'Partly given' };
+      default: return { status: 'active', label: 'Valid' };
+    }
+  }
+  const st = c.status ?? 'active';
+  return { status: st, label: st === 'revoked' ? 'Withdrawn' : st === 'suspended' ? 'On hold' : 'Valid', ...(st !== 'active' ? { detail: 'The issuer withdrew or paused this.' } : {}) };
 }

@@ -86,6 +86,9 @@ export function createApiClient(opts: ClientOptions) {
     /** GET /api/records/issued — Records the caller's organisation issued (reports, receipts, invoices) with live status */
     listIssuedRecords: () =>
       request(opts, { method: 'GET', path: '/api/records/issued', auth: true, responseSchema: z.array(S.IssuedRecordSchema) }),
+    /** GET /api/records/issued/{credentialId} — One issued record in full — claims, live status and the report file key (issuer only) */
+    getIssuedRecord: (params: { credentialId: string }) =>
+      request(opts, { method: 'GET', path: `/api/records/issued/${encodeURIComponent(params.credentialId)}`, auth: true, responseSchema: S.IssuedRecordDetailSchema }),
     /** GET /api/invoices/{credentialId} — A printable invoice — the issuing manufacturer or the receiving pharmacy */
     getInvoice: (params: { credentialId: string }) =>
       request(opts, { method: 'GET', path: `/api/invoices/${encodeURIComponent(params.credentialId)}`, auth: true, responseSchema: S.InvoiceSchema }),

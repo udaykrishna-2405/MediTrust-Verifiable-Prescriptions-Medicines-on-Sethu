@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import { Button, Card, ErrorNotice, KeyValue, Page, QrCode, ResultBanner, Row, Spinner, StatusBadge, fmtDateTime, humanize, useLoad } from '@meditrust/ui';
 import { api } from '../api';
 import { Link } from '../Link';
-import { decryptReport, kindOf, titleOf } from './kinds';
+import { decryptReport, kindOf, stateOf, titleOf } from './kinds';
 
 const HIDDEN = new Set(['content_salt', 'report_ref', 'report_sha256']);
 const show = (v: unknown) => Array.isArray(v) ? v.map((x) => (typeof x === 'object' ? JSON.stringify(x) : String(x))).join(', ') : typeof v === 'object' ? JSON.stringify(v) : String(v);
@@ -28,8 +28,8 @@ export function CredentialDetail() {
   return (
     <Page title={titleOf(c)} subtitle={`From ${c.issuerName}`} actions={<Link href="/">Back</Link>}>
       {err ? <ErrorNotice error={err} /> : null}
-      {c.status && c.status !== 'active' && <ResultBanner status={c.status} detail={k === 'order' ? 'The doctor cancelled this, or it is used up. It cannot be used again.' : 'The issuer withdrew or paused this.'} />}
-      {k === 'order' && c.verifyUrl && c.status === 'active' && (
+      {stateOf(c).detail && <ResultBanner status={stateOf(c).status} title={stateOf(c).label} detail={stateOf(c).detail} />}
+      {k === 'order' && c.verifyUrl && !['used_up', 'cancelled', 'expired'].includes(c.orderState ?? '') && (
         <Card title="Show at the pharmacy or lab"><QrCode value={c.verifyUrl} caption="They scan this, then ask your vault for the details. The QR itself shows no medical details." /><Row><Link href={`/print/${String(c.claims.order_id)}`}>Print prescription</Link></Row></Card>
       )}
       {k === 'report' && c.report && (
@@ -45,7 +45,7 @@ export function CredentialDetail() {
         <KeyValue items={[
           { label: 'Issuer', value: <>{c.issuerName}<div className="mt-hint mt-mono">{c.issuerDid}</div></> },
           { label: 'Type', value: c.credentialType },
-          { label: 'Status (live)', value: <StatusBadge status={c.status ?? 'active'} /> },
+          { label: 'Status (live)', value: <StatusBadge status={stateOf(c).status}>{stateOf(c).label}</StatusBadge> },
           { label: 'Received', value: fmtDateTime(c.receivedAt) },
           { label: 'Credential id', value: <span className="mt-mono">{c.credentialId}</span> },
         ]} />

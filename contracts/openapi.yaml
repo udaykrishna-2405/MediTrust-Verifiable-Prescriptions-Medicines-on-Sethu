@@ -471,6 +471,25 @@ paths:
                 type: "array"
                 items: { $ref: "#/components/schemas/IssuedRecord" }
 
+  /api/records/issued/{credentialId}:
+    get:
+      tags: ["fulfilment"]
+      operationId: "getIssuedRecord"
+      summary: "One issued record in full — claims, live status and the report file key (issuer only)"
+      parameters:
+        - name: "credentialId"
+          in: "path"
+          required: true
+          schema: { type: "string" }
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema: { $ref: "#/components/schemas/IssuedRecordDetail" }
+        "403": { $ref: '#/components/responses/Error' }
+        "404": { $ref: '#/components/responses/Error' }
+
   /api/invoices/{credentialId}:
     get:
       tags: ["records"]
@@ -1326,6 +1345,9 @@ components:
             sha256: { $ref: "#/components/schemas/Hex64" }
             key: { type: "string", description: "base64url AES-256-GCM key" }
         orderQr: { type: "string", description: "Doctor orders: the mt:ord: Order QR the patient shows at the counter" }
+        orderState:
+          type: "string"
+          description: "Doctor orders: issued | partly_filled | used_up | cancelled | expired (a used-up order is also revoked on Sethu)"
         verifyUrl: { type: "string", description: "Doctor orders: verify-web /o/ link" }
     VaultInboxItem:
       type: "object"
@@ -1900,6 +1922,30 @@ components:
             quantityLeft: { type: "integer" }
         orderQr: { type: "string", description: "mt:ord: string" }
         verifyUrl: { type: "string" }
+    IssuedRecordDetail:
+      description: "One record the caller's organisation issued, in full, to view or print again."
+      type: "object"
+      required: ["credentialId", "recordId", "recordType", "status", "issuedAt", "issuerName", "holderDid", "claims"]
+      properties:
+        credentialId: { type: "string" }
+        recordId: { type: "string", format: "uuid" }
+        recordType: { type: "string", enum: ["test_report", "receipt", "invoice"] }
+        status: { $ref: "#/components/schemas/CredentialStatusValue" }
+        statusReason: { type: "string" }
+        issuedAt: { type: "string", format: "date-time" }
+        issuerName: { type: "string" }
+        holderDid: { type: "string", minLength: 8 }
+        claims:
+          type: "object"
+          additionalProperties: true
+          description: "The record's claims as issued (salts removed)"
+        report:
+          type: "object"
+          required: ["ref", "sha256", "key"]
+          properties:
+            ref: { type: "string" }
+            sha256: { $ref: "#/components/schemas/Hex64" }
+            key: { type: "string", description: "base64url AES-256-GCM key" }
     AuditVerify:
       type: "object"
       required: ["ok", "length"]

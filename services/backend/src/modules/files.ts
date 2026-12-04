@@ -17,7 +17,11 @@ export async function storeFile(ownerDid: string, mediaType: string, data: Buffe
 
 export const filesRouter = Router();
 filesRouter.get('/api/files/:ref', requireAuth(), ah(async (req, res) => {
-  const f = await one<{ ref: string; sha256: string; media_type: string; ciphertext: Buffer }>('SELECT * FROM files WHERE ref = $1', [req.params.ref]);
+  const f = await one<{ ref: string; owner_did: string; sha256: string; media_type: string; ciphertext: Buffer }>('SELECT * FROM files WHERE ref = $1', [req.params.ref]);
   if (!f) fail(404, 'FILE_NOT_FOUND');
+  // Only the patient the file belongs to, or the organisation whose record points at it.
+  const me = req.account!;
+  const issuer = await one('SELECT 1 FROM records WHERE report_ref = $1 AND issuer_did = $2', [f!.ref, me.did]);
+  if (f!.owner_did !== me.did && !issuer) fail(404, 'FILE_NOT_FOUND');
   res.json({ ref: f!.ref, sha256: f!.sha256, mediaType: f!.media_type, ciphertextBase64: f!.ciphertext.toString('base64') });
 }));

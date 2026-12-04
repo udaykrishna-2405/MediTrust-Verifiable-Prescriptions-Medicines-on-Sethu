@@ -13,6 +13,8 @@
  * it. A pharmacy or lab sees only the disclosed fields, so it relies on the Sethu signature. The
  * random salt stops anyone from guessing hidden fields (such as the diagnosis) by hashing guesses.
  */
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
 import type { OrderClaims } from './credentials';
 
 /** Outputs of the hashing step, so never part of its input. */
@@ -58,9 +60,10 @@ export async function orderContentHash(input: OrderHashInput): Promise<string> {
 }
 
 /** sha256 of a UTF-8 string, lowercase hex. Also used for Sethu asset metadata_hash (add "0x"). */
+// Pure-JS SHA-256 (@noble/hashes): works in every browser context, including plain-http LAN
+// addresses where crypto.subtle is unavailable.
 export async function sha256Hex(text: string): Promise<string> {
-  const digest = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+  return bytesToHex(sha256(new TextEncoder().encode(text)));
 }
 
 /** Random 32-byte hex salt. */

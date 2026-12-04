@@ -5,6 +5,7 @@ import { Link } from './Link';
 import { NAV } from './screens';
 import { TestOrders } from './screens/TestOrders';
 import { Issued } from './screens/Issued';
+import { RecordPage } from './screens/RecordPage';
 import { Counter } from './screens/Counter';
 
 export function App() {
@@ -21,6 +22,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<TestOrders />} />
         <Route path="/issued" element={<Issued />} />
+        <Route path="/issued/:credentialId" element={<RecordPage />} />
         <Route path="/counter" element={<Counter />} />
         <Route path="/profile" element={<ProfilePage api={api} />} />
         <Route path="*" element={<TestOrders />} />

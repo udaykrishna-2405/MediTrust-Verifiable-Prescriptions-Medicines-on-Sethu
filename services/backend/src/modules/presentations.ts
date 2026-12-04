@@ -76,8 +76,19 @@ presentationsRouter.post('/api/presentation-requests', requireAuth('doctor', 'la
   let holderDid: string | null = null;
   let orderIdHash: string | null = null;
   if (b.orderToken) {
-    const o = await one<{ holder_did: string; order_id_hash: string }>('SELECT holder_did, order_id_hash FROM orders WHERE verify_token_hash = $1', [sha256Hex(b.orderToken)]);
+    const o = await one<{ holder_did: string; order_id_hash: string; order_type: string; status: string; valid_until: string; last_filled_at: string | null }>(
+      'SELECT holder_did, order_id_hash, order_type, status, valid_until, last_filled_at FROM orders WHERE verify_token_hash = $1', [sha256Hex(b.orderToken)]);
     if (!o) fail(404, 'ORDER_TOKEN_INVALID');
+    // Refuse a closed order at scan time, before the patient is asked for anything.
+    const wantType = b.purpose === 'dispense' ? 'medicine' : b.purpose === 'run-test' ? 'test' : null;
+    if (wantType && o!.order_type !== wantType) fail(409, 'WRONG_ORDER_TYPE', wantType === 'test' ? 'This is a medicine prescription — it goes to a pharmacy, not a lab' : 'This is a test order — it goes to a lab, not a pharmacy');
+    if (o!.status === 'cancelled') fail(409, 'ORDER_CANCELLED');
+    if (o!.status === 'used_up') {
+      const when = o!.last_filled_at ? ` on ${new Date(o!.last_filled_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })}` : '';
+      if (o!.order_type === 'test') fail(409, 'TEST_ALREADY_REPORTED', `This test order is already completed — the lab report was issued${when}`);
+      fail(409, 'ORDER_USED_UP', `This prescription is used up — the last medicine was given${when}`);
+    }
+    if (new Date(`${String(o!.valid_until).slice(0, 10)}T23:59:59Z`).getTime() < Date.now()) fail(409, 'ORDER_EXPIRED');
     holderDid = o!.holder_did; orderIdHash = o!.order_id_hash;
   } else if (b.patientDid) {
     if (!(await one("SELECT 1 FROM accounts WHERE did = $1 AND role = 'patient'", [b.patientDid]))) fail(404, 'NOT_FOUND', 'Unknown patient QR');
@@ -170,8 +181,10 @@ presentationsRouter.post('/api/presentation-requests/:requestId/respond', requir
     if (!typeOk) failWith('WRONG_ORDER_TYPE');
     const left = o.order_type === 'medicine' ? (o.quantity_left ?? 0) : (o.status === 'used_up' ? 0 : 1);
     const fillsOk = left > 0 && o.status !== 'cancelled';
-    checks.push({ name: 'fills_left', ok: fillsOk, detail: o.order_type === 'medicine' ? `${left} of ${o.quantity_total} left` : fillsOk ? 'not yet reported' : 'already reported' });
-    if (!fillsOk) failWith(o.status === 'cancelled' ? 'ORDER_CANCELLED' : 'ORDER_USED_UP');
+    if (o.order_type === 'medicine') checks.push({ name: 'fills_left', ok: fillsOk, detail: `${left} of ${o.quantity_total} left` });
+    else checks.push({ name: 'test_open', ok: fillsOk, detail: fillsOk ? 'not yet reported' : o.status === 'cancelled' ? 'cancelled by the doctor' : 'the report was already issued' });
+    // The order's own state explains a failure better than Sethu's generic "revoked" (used-up orders are revoked too).
+    if (!fillsOk) { pass = false; errorCode = o.status === 'cancelled' ? 'ORDER_CANCELLED' : o.order_type === 'test' ? 'TEST_ALREADY_REPORTED' : 'ORDER_USED_UP'; }
     const contentOk = report.claims.content_hash === o.content_hash;
     const approvalOk = contentOk && (await doctorAuthorisationValid(o.doctor_authz_id, o.content_hash));
     checks.push({ name: 'doctor_approval', ok: approvalOk });

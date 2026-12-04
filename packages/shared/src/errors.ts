@@ -30,6 +30,7 @@ export const ERROR_CODES = {
   WEIGHT_REQUIRED: 'Weight is required for children under 13',
   ORDER_TOKEN_INVALID: 'This order QR is not recognised',
   ORDER_USED_UP: 'This order has nothing left to fill',
+  TEST_ALREADY_REPORTED: 'This test order is already completed — the lab report has been issued',
   ORDER_EXPIRED: 'This order has expired',
   ORDER_CANCELLED: 'This order was cancelled by the doctor',
   ORDER_REVOKED: 'This order is revoked on Sethu',
