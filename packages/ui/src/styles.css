@@ -11,7 +11,7 @@ body {
   background: var(--mt-bg);
   -webkit-font-smoothing: antialiased;
 }
-h1, h2, h3 { margin: 0; line-height: 1.25; font-weight: var(--mt-weight-bold); }
+h1, h2, h3 { margin: 0; line-height: 1.25; font-weight: 700; font-family: var(--mt-font-display); }
 h1 { font-size: var(--mt-text-xl); }
 h2 { font-size: var(--mt-text-lg); }
 h3 { font-size: var(--mt-text-md); }

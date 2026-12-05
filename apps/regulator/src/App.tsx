@@ -39,6 +39,7 @@ export function App() {
       accounts={[{ label: 'Regulator', email: 'regulator@demo.meditrust' }, { label: 'PharmaCo', email: 'qa@pharmaco.demo' }]}
       frame={(content, user, signOut) => (
         <AppShell app="regulator" linkComponent={Link}
+          actor={user?.role === 'manufacturer' ? 'manufacturer' : 'government'} appLabel={user?.role === 'manufacturer' ? 'Manufacturer' : 'Government'}
           nav={user && (user.role === 'regulator' || user.role === 'manufacturer') ? NAV[user.role].map((n) => ({ ...n, active: n.href === pathname })) : undefined}
           user={user ? (user.orgName ?? user.displayName) : undefined} actions={user ? <Button size="sm" variant="ghost" onClick={signOut}>Sign out</Button> : undefined}>
           {content}

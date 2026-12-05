@@ -13,6 +13,10 @@ export const APP_NAMES: Record<AppId, string> = {
   regulator: 'Regulator',
 };
 
+/** Ecosystem actor whose colours a portal wears (see tokens.css). */
+export type Actor = 'patient' | 'doctor' | 'pharmacy' | 'labs' | 'manufacturer' | 'government' | 'sethu';
+export const APP_ACTOR: Record<AppId, Actor> = { vault: 'patient', doctor: 'doctor', pharmacy: 'pharmacy', lab: 'labs', regulator: 'government', verify: 'sethu' };
+
 export interface NavItem { label: string; href: string; active?: boolean }
 
 /** Lets apps plug in their router link (e.g. react-router's Link) so nav does not reload the page. */
@@ -33,20 +37,24 @@ export interface AppShellProps {
   subheader?: ReactNode;
   /** Router link component; defaults to a plain <a>. */
   linkComponent?: ShellLink;
+  /** Override the actor colours (the regulator app is Government or Manufacturer by role). */
+  actor?: Actor;
+  /** Override the header chip text. */
+  appLabel?: string;
   children: ReactNode;
 }
 
-export function AppShell({ app, width, user, actions, nav, subheader, linkComponent: L = PlainLink, children }: AppShellProps) {
+export function AppShell({ app, width, user, actions, nav, subheader, linkComponent: L = PlainLink, actor, appLabel, children }: AppShellProps) {
   const w = width ?? (app === 'vault' || app === 'verify' ? 'narrow' : 'wide');
   const widthClass = w === 'narrow' ? 'mt-width-narrow' : 'mt-width-wide';
   return (
-    <div className="mt-shell">
+    <div className="mt-shell" data-actor={actor ?? APP_ACTOR[app]}>
       <header className="mt-header">
         <div className={`mt-header-inner ${widthClass}`}>
           <L href="/" className="mt-brand">
             <img src={logoUrl} alt="MediTrust" />
           </L>
-          <span className="mt-app-chip">{APP_NAMES[app]}</span>
+          <span className="mt-app-chip">{appLabel ?? APP_NAMES[app]}</span>
           <span className="mt-header-spacer" />
           {user && <span className="mt-user">{user}</span>}
           {actions}

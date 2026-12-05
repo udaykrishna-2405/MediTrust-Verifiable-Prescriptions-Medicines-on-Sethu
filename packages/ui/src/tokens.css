@@ -8,16 +8,16 @@
   --mt-brand: #037e8e;          /* MediTrust logo teal: primary actions, links, focus */
   --mt-brand-strong: #011945;   /* logo navy */
   --mt-brand-soft: #e2f3f5;
-  --mt-ink: #1f2a2e;            /* main text */
-  --mt-ink-muted: #5a676c;      /* secondary text */
-  --mt-ink-faint: #8a969b;      /* hints, placeholders */
+  --mt-ink: #181c1c;            /* main text */
+  --mt-ink-muted: #3e4947;      /* secondary text */
+  --mt-ink-faint: #6e7977;      /* hints, placeholders */
 
   /* surfaces */
-  --mt-bg: #f5f7f6;             /* page */
+  --mt-bg: #f7faf8;             /* page */
   --mt-surface: #ffffff;        /* cards, header */
-  --mt-surface-sunken: #eef2f1; /* table stripes, code */
-  --mt-border: #dde3e1;
-  --mt-border-strong: #c3ccc9;
+  --mt-surface-sunken: #f1f4f3; /* table stripes, code */
+  --mt-border: #d9e2df;
+  --mt-border-strong: #bdc9c6;
 
   /* trust roles (match the four-triangle diagram) */
   --mt-issuer: #378add;   --mt-issuer-soft: #e6f1fb;
@@ -25,14 +25,15 @@
   --mt-verifier: #888780; --mt-verifier-soft: #f1efe8;
 
   /* status — meaning is fixed across every app */
-  --mt-ok: #1e7a3c;      --mt-ok-soft: #e6f4ea;      /* verified, genuine, active */
-  --mt-warn: #9a5b00;    --mt-warn-soft: #fdf1dc;    /* needs review, compare photo, partly used */
-  --mt-bad: #b42318;     --mt-bad-soft: #fdecea;     /* failed, revoked, recalled, used up */
+  --mt-ok: #15803d;      --mt-ok-soft: #dcfce7;      /* verified, genuine, active */
+  --mt-warn: #a16207;    --mt-warn-soft: #fef9c3;    /* needs review, compare photo, partly used */
+  --mt-bad: #b91c1c;     --mt-bad-soft: #fee2e2;     /* failed, revoked, recalled, used up */
   --mt-info: #185fa5;    --mt-info-soft: #e6f1fb;    /* neutral information, pending */
 
   /* type */
-  --mt-font: "Noto Sans", "Noto Sans Tamil", "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --mt-font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --mt-font: "Instrument Sans", "Noto Sans", "Noto Sans Tamil", "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mt-font-display: "Mulish", "Instrument Sans", "Noto Sans", system-ui, sans-serif;
+  --mt-font-mono: "Source Code Pro", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --mt-text-xs: 12px;
   --mt-text-sm: 14px;
   --mt-text-md: 16px;   /* body, minimum for patient-facing screens */
@@ -49,14 +50,39 @@
 
   /* shape and depth */
   --mt-radius-sm: 6px;
-  --mt-radius: 10px;
+  --mt-radius: 8px;
+  --mt-radius-md: 12px;
   --mt-radius-lg: 16px;
+  --mt-radius-xl: 24px;
   --mt-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
   --mt-focus: 0 0 0 3px rgba(15, 110, 86, 0.35);
 
   /* layout */
   --mt-header-h: 60px;
-  --mt-content-max: 1080px;  /* staff apps */
+  --mt-content-max: 1280px;  /* staff apps, landing */
   --mt-content-narrow: 520px; /* patient vault, verify pages, mobile-first */
   --mt-tap: 48px;             /* minimum touch target */
+
+  /* Sethu chrome (universal) */
+  --mt-sethu: #334155; --mt-sethu-2: #475569; --mt-sethu-soft: #e2e8f0;
+  --mt-ok-ink: #14532d; --mt-warn-ink: #854d0f; --mt-bad-ink: #991b1b; --mt-sethu-ink: #1e293b;
+  --mt-on-dark: #ffffff; --mt-on-dark-muted: #f1f5f9; --mt-chip: #ebefed; --mt-chip-hover: #e5e9e7;
+  --mt-ease: 150ms ease-out; --mt-enter: 220ms cubic-bezier(0.2, 0, 0, 1);
+
+  /* Actor accents: base / on-base / container / container text / surface / border. Same in the landing page and every portal. */
+  --mt-patient: #6d28d9;      --mt-patient-c: #ede9fe;      --mt-patient-on-c: #4c1d95;      --mt-patient-s: #f5f3ff;      --mt-patient-b: #8b5cf6;
+  --mt-doctor: #a16207;       --mt-doctor-c: #fef9c3;       --mt-doctor-on-c: #713f12;       --mt-doctor-s: #fefce8;       --mt-doctor-b: #eab308;
+  --mt-pharmacy: #1d4ed8;     --mt-pharmacy-c: #dbeafe;     --mt-pharmacy-on-c: #1e3a8a;     --mt-pharmacy-s: #eff6ff;     --mt-pharmacy-b: #3b82f6;
+  --mt-labs: #c2410c;         --mt-labs-c: #ffedd5;         --mt-labs-on-c: #7c2d12;         --mt-labs-s: #fff7ed;         --mt-labs-b: #fb923c;
+  --mt-manufacturer: #0f766e; --mt-manufacturer-c: #ccfbf1; --mt-manufacturer-on-c: #134e4a; --mt-manufacturer-s: #f0fdfa; --mt-manufacturer-b: #14b8a6;
+  --mt-government: #78350f;   --mt-government-c: #f5efe6;   --mt-government-on-c: #451a03;   --mt-government-s: #faf7f2;   --mt-government-b: #a16207;
 }
+
+/* Each portal takes its actor's accent as its brand: buttons, links, nav, chip. Status colours stay universal. */
+[data-actor="patient"]      { --mt-brand: var(--mt-patient);      --mt-brand-strong: var(--mt-patient-on-c);      --mt-brand-soft: var(--mt-patient-c);      --mt-actor-surface: var(--mt-patient-s);      --mt-actor-border: var(--mt-patient-b); }
+[data-actor="doctor"]       { --mt-brand: var(--mt-doctor);       --mt-brand-strong: var(--mt-doctor-on-c);       --mt-brand-soft: var(--mt-doctor-c);       --mt-actor-surface: var(--mt-doctor-s);       --mt-actor-border: var(--mt-doctor-b); }
+[data-actor="pharmacy"]     { --mt-brand: var(--mt-pharmacy);     --mt-brand-strong: var(--mt-pharmacy-on-c);     --mt-brand-soft: var(--mt-pharmacy-c);     --mt-actor-surface: var(--mt-pharmacy-s);     --mt-actor-border: var(--mt-pharmacy-b); }
+[data-actor="labs"]         { --mt-brand: var(--mt-labs);         --mt-brand-strong: var(--mt-labs-on-c);         --mt-brand-soft: var(--mt-labs-c);         --mt-actor-surface: var(--mt-labs-s);         --mt-actor-border: var(--mt-labs-b); }
+[data-actor="manufacturer"] { --mt-brand: var(--mt-manufacturer); --mt-brand-strong: var(--mt-manufacturer-on-c); --mt-brand-soft: var(--mt-manufacturer-c); --mt-actor-surface: var(--mt-manufacturer-s); --mt-actor-border: var(--mt-manufacturer-b); }
+[data-actor="government"]   { --mt-brand: var(--mt-government);   --mt-brand-strong: var(--mt-government-on-c);   --mt-brand-soft: var(--mt-government-c);   --mt-actor-surface: var(--mt-government-s);   --mt-actor-border: var(--mt-government-b); }
+[data-actor="sethu"]        { --mt-brand: var(--mt-sethu);        --mt-brand-strong: var(--mt-sethu-ink);                   --mt-brand-soft: var(--mt-sethu-soft);     --mt-actor-surface: #f1f4f3;                  --mt-actor-border: var(--mt-border-strong); }
