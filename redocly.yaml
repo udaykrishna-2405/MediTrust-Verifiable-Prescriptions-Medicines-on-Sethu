@@ -4,3 +4,4 @@ rules:
   operation-4xx-response: off
   info-license: off
   tag-description: off
+  no-server-example.com: off   # localhost is the intended dev server

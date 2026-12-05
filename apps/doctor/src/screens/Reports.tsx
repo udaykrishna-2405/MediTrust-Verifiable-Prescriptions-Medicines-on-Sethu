@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { decodeQr, type PatPayload, type PresentationRequest, type RecPayload, type RecordVerifyResult } from '@meditrust/shared';
-import { AskPatient, Button, ResultBanner, Row, decryptReport, Card, ErrorNotice, KeyValue, Page, RecordVerifyView, Scanner, VerificationView } from '@meditrust/ui';
+import { AskPatient, Button, ResultBanner, Row, decryptReport, Card, ErrorNotice, KeyValue, LicenceCheckView, Page, RecordVerifyView, Scanner, Spinner, VerificationView, useLoad } from '@meditrust/ui';
 import { api } from '../api';
 
 /** Ask a patient to share a lab report or receipt (purpose report-to-doctor). */
@@ -51,6 +51,7 @@ export function Reports() {
       {res && (
         <>
           <VerificationView r={res} title={res.result?.pass ? 'Report verified' : 'Not verified'} />
+          {res.result?.pass && <IssuerLicence did={res.result.issuer.did} />}
           {res.result?.pass && (
             <Card title={`From ${res.result.issuer.name}`}>
               <KeyValue items={Object.entries(res.result.disclosed)
@@ -75,5 +76,15 @@ export function Reports() {
         </>
       )}
     </Page>
+  );
+}
+
+/** Trust triangle #4 inside the report flow: the issuing lab's (or pharmacy's) licence, live on Sethu. */
+function IssuerLicence({ did }: { did: string }) {
+  const lic = useLoad(() => api.checkLicence({ did }), [did]);
+  return (
+    <Card title="Issuer’s licence (live on Sethu)">
+      {lic.loading ? <Spinner label="Checking the licence" /> : lic.error ? <ErrorNotice error={lic.error} /> : lic.data && <LicenceCheckView c={lic.data} />}
+    </Card>
   );
 }

@@ -87,6 +87,9 @@ test('full MediTrust journey with attacks', async (t) => {
     assert.ok(lic.every((l) => l.status === 'active' && l.registerSource === 'TN-HEALTH-REGISTER'));
     const ck = await reg.api.checkLicence({ did: pharmX.did }); assert.equal(ck.status, 'active', JSON.stringify({ ck, did: pharmX.did }));
     assert.equal((await reg.api.checkLicence({ did: pharmY.did })).found, false);
+    // Triangle #4: the doctor checks the lab's licence live (Government → lab licence → doctor)
+    const labLic = await drA.api.checkLicence({ did: lab.did });
+    assert.deepEqual([labLic.found, labLic.licenceType, labLic.status], [true, 'lab', 'active']);
   });
 
   await t.test('patient sign-up issues a DID and a health ID card (T0)', async () => {

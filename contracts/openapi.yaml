@@ -12,7 +12,7 @@ info:
     The Sethu API key never reaches an app: only services/backend talks to Sethu.
 servers:
   - url: http://localhost:4000
-    description: Local backend or Prism mock
+    description: Local backend (SETHU_MOCK=true for offline work)
 security:
   - bearerAuth: []
 tags:

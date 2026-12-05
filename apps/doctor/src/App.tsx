@@ -7,6 +7,7 @@ import { Home } from './screens/Home';
 import { Consult } from './screens/Consult';
 import { History } from './screens/History';
 import { PrescriptionPrintPage } from './screens/PrescriptionPrintPage';
+import { Labs } from './screens/Labs';
 import { Reports } from './screens/Reports';
 import { Identity } from './screens/Identity';
 
@@ -27,6 +28,7 @@ export function App() {
         <Route path="/history" element={<History />} />
         <Route path="/history/:orderId/print" element={<PrescriptionPrintPage />} />
         <Route path="/reports" element={<Reports />} />
+        <Route path="/labs" element={<Labs />} />
         <Route path="/identity" element={<Identity />} />
         <Route path="/profile" element={<ProfilePage api={api} />} />
         <Route path="*" element={<Home />} />

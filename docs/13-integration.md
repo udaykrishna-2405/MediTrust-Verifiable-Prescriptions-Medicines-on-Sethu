@@ -34,8 +34,8 @@ npm run dev -w @meditrust/backend    # real backend on :4000, mock Sethu
 npm run dev -w @meditrust/vault      # app on http://localhost:5102
 ```
 
-`npm run mock:api` (Prism, example data from the contract) still works for UI-only work, but it has
-no state: use the real backend on mock Sethu for any flow.
+For UI-only work, run the real backend with `SETHU_MOCK=true` (no Sethu calls). The old Prism mock
+(`mock:api`) was removed: it had no state and its dependencies carried known vulnerabilities.
 
 ## 4. Changing the contract (the only way to change an interface)
 

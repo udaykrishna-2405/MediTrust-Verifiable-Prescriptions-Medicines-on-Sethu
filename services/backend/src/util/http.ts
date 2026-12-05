@@ -17,8 +17,8 @@ export const ah = (fn: (req: Request, res: Response) => Promise<unknown>): Reque
 
 export function parse<T extends z.ZodTypeAny>(schema: T, data: unknown): z.output<T> {
   const r = schema.safeParse(data);
-  if (!r.success) fail(400, 'VALIDATION_FAILED', 'Request failed validation', r.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })));
-  return r.data;
+  if (!r.success) fail(400, 'VALIDATION_FAILED', 'Request failed validation', r.error.issues.map((i) => ({ path: i.path.map(String).join('.'), message: i.message })));
+  return r.data as z.output<T>;
 }
 
 export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction): void {

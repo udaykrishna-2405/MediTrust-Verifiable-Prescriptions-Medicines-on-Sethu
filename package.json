@@ -2,14 +2,13 @@
   "name": "meditrust",
   "version": "1.0.0",
   "private": true,
-  "description": "MediTrust \u2014 verifiable doctors, prescriptions and medicines on Sethu",
+  "description": "MediTrust — verifiable doctors, prescriptions and medicines on Sethu",
   "workspaces": [
     "packages/*",
     "services/*",
     "apps/*"
   ],
   "scripts": {
-    "mock:api": "prism mock contracts/openapi.yaml --port 4000 --dynamic",
     "lint:contract": "redocly lint contracts/openapi.yaml",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm test --workspaces --if-present",
@@ -21,8 +20,7 @@
     "check:contract": "node scripts/py.mjs scripts/build-contract.py && npm run gen:client && git diff --exit-code -- contracts/openapi.yaml packages/shared/src/api.ts packages/shared/src/client.gen.ts"
   },
   "devDependencies": {
-    "@redocly/cli": "^1.25.0",
-    "@stoplight/prism-cli": "^5.12.0",
+    "@redocly/cli": "^2.87.0",
     "typescript": "^5.6.3",
     "yaml": "^2.9.1"
   },

@@ -5,7 +5,6 @@
 
 ```bash
 npm run lint:contract        # Redocly lint
-npm run mock:api             # Prism mock on http://localhost:4000 (paths start with /api)
 ```
 
 Rules
