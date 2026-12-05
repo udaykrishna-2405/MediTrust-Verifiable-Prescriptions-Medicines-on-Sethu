@@ -118,7 +118,7 @@ npm run seed -w @meditrust/backend
 ```
 
 The seed creates the regulator, two doctors, a lab, two pharmacies, a manufacturer, two patients,
-their health IDs and licences, and four medicine batches.
+their health IDs and licences, and three medicine batches already shipped to Pharmacy X.
 
 ### 6. Start everything
 
