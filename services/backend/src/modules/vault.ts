@@ -25,11 +25,11 @@ export async function heldCredentials(did: string): Promise<VaultCredential[]> {
     const issuerDid = dec.issuer ?? c.issuer_did ?? (await one<{ issuer_did: string }>(
       `SELECT issuer_did FROM records WHERE credential_id = $1 UNION ALL SELECT doctor_did FROM orders WHERE credential_id = $1 LIMIT 1`, [c.credential_id]).catch(() => undefined))?.issuer_did
       ?? (schemaId === SCHEMA_IDS.healthId || schemaId === SCHEMA_IDS.licence ? config.DID_REGULATOR : undefined) ?? 'did:sethu:unknown';
-    const exp = isoTime(dec.payload.exp) ?? isoTime(c.valid_until);
+    const exp = dec.validUntil ?? isoTime(c.valid_until);
     const item: VaultCredential = {
       credentialId: c.credential_id, schemaId, credentialType: credentialTypeOf(schemaId), issuerDid, issuerName: await nameOfDid(issuerDid),
       credential: c.credential, claims: dec.claims,
-      receivedAt: isoTime(dec.payload.iat) ?? isoTime(c.issued_at) ?? isoTime(dec.claims.issued_at) ?? new Date().toISOString(),
+      receivedAt: dec.issuedAt ?? isoTime(c.issued_at) ?? isoTime(dec.claims.issued_at) ?? new Date().toISOString(),
       ...(exp ? { validUntil: exp.slice(0, 10) } : {}),
       status,
     };

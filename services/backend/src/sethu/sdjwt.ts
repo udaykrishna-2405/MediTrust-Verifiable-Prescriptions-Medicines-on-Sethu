@@ -6,7 +6,9 @@
  */
 import { createHash } from 'node:crypto';
 
-const RESERVED = new Set(['iss', 'sub', 'iat', 'exp', 'nbf', 'jti', 'vct', 'cnf', '_sd', '_sd_alg', 'status', 'type', 'vc', '@context', 'credentialSchema', 'credentialStatus']);
+// JWT and W3C VC 2.0 envelope fields: never claims.
+const RESERVED = new Set(['iss', 'sub', 'iat', 'exp', 'nbf', 'jti', 'vct', 'cnf', '_sd', '_sd_alg', 'status', 'type', 'vc', '@context', 'credentialSchema', 'credentialStatus',
+  'credentialSubject', 'id', 'issuer', 'validFrom', 'validUntil', 'issuanceDate', 'expirationDate', 'proof', 'evidence', 'termsOfUse']);
 
 export const b64uJson = (v: unknown): string => Buffer.from(JSON.stringify(v)).toString('base64url');
 export const parseB64uJson = <T = Record<string, unknown>>(s: string): T => JSON.parse(Buffer.from(s, 'base64url').toString('utf8')) as T;
@@ -24,6 +26,10 @@ export interface DecodedCredential {
   holder?: string;
   schemaId?: string;
   credentialId?: string;
+  /** ISO, from iat or validFrom. */
+  issuedAt?: string;
+  /** ISO, from exp or validUntil. */
+  validUntil?: string;
 }
 
 export function decodeCredential(credential: string): DecodedCredential {
@@ -41,16 +47,20 @@ export function decodeCredential(credential: string): DecodedCredential {
     return { raw, name: String(arr[1]), value: arr[2] };
   });
   const base: Record<string, unknown> = {};
-  const subject = (payload.vc as { credentialSubject?: Record<string, unknown> } | undefined)?.credentialSubject;
-  for (const [k, v] of Object.entries(subject ?? {})) if (k !== 'id') base[k] = v;
+  // VC-JWT keeps the subject under vc; Sethu's SD-JWT (VC 2.0) keeps it at the top level.
+  const vc = payload.vc as { credentialSubject?: Record<string, unknown> } | undefined;
+  const subject = vc?.credentialSubject ?? (payload.credentialSubject as Record<string, unknown> | undefined);
+  for (const [k, v] of Object.entries(subject ?? {})) if (k !== 'id' && k !== '_sd') base[k] = v;
   for (const [k, v] of Object.entries(payload)) if (!RESERVED.has(k)) base[k] = v;
   for (const d of disclosures) base[d.name] = d.value;
   return {
     header, payload, jwt, disclosures, kbJwt, claims: base,
     issuer: didIn(payload.iss) ?? didIn((payload.vc as { issuer?: unknown } | undefined)?.issuer) ?? didIn(payload.issuer),
-    holder: (payload.sub as string | undefined) ?? ((payload.cnf as { kid?: string } | undefined)?.kid),
+    holder: (payload.sub as string | undefined) ?? didIn(subject?.id) ?? ((payload.cnf as { kid?: string } | undefined)?.kid),
     schemaId: schemaIn(payload),
-    credentialId: payload.jti as string | undefined,
+    credentialId: (payload.jti as string | undefined) ?? (typeof payload.id === 'string' ? payload.id : undefined),
+    issuedAt: isoTime(payload.iat) ?? isoTime(payload.validFrom) ?? isoTime(payload.issuanceDate),
+    validUntil: isoTime(payload.exp) ?? isoTime(payload.validUntil) ?? isoTime(payload.expirationDate),
   };
 }
 
