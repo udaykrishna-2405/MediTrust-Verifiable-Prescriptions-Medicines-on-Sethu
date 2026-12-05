@@ -10,7 +10,8 @@
     "db:init": "tsx src/scripts/db-init.ts",
     "test": "node --import tsx --test --test-concurrency=1 test/*.test.ts",
     "typecheck": "tsc --noEmit -p .",
-    "db:check": "tsx src/scripts/db-check.ts"
+    "db:check": "tsx src/scripts/db-check.ts",
+    "go-live": "tsx src/scripts/go-live.ts"
   },
   "meditrust": {
     "module": "backend",
