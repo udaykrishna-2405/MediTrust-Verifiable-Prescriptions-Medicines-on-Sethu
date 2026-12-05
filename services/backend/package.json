@@ -11,7 +11,8 @@
     "test": "node --import tsx --test --test-concurrency=1 test/*.test.ts",
     "typecheck": "tsc --noEmit -p .",
     "db:check": "tsx src/scripts/db-check.ts",
-    "go-live": "tsx src/scripts/go-live.ts"
+    "go-live": "tsx src/scripts/go-live.ts",
+    "sethu:peek": "tsx src/scripts/sethu-peek.ts"
   },
   "meditrust": {
     "module": "backend",

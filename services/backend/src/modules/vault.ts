@@ -4,6 +4,8 @@ import { DISCLOSURE, SCHEMA_IDS, type VaultAlert, type VaultCredential, type Vau
 import { one, q } from '../db';
 import { requireAuth } from '../auth';
 import { sethu, decodeCredential } from '../sethu';
+import { isoTime } from '../sethu/sdjwt';
+import { config } from '../config';
 import { credentialTypeOf } from '../sethu/schemas';
 import { ah } from '../util/http';
 import { decrypt } from '../util/crypto';
@@ -18,12 +20,17 @@ export async function heldCredentials(did: string): Promise<VaultCredential[]> {
     let dec;
     try { dec = decodeCredential(c.credential); } catch { continue; }
     const { status } = await sethu.getCredentialStatus(c.credential_id).catch(() => ({ status: 'active' as const }));
-    const schemaId = dec.schemaId ?? '';
+    // Live Sethu and our mock differ in small ways; take each field from wherever it is and fall back to what Sethu sent alongside.
+    const schemaId = (dec.schemaId && /^sudophish-/.test(dec.schemaId) ? dec.schemaId : c.schema_id) ?? dec.schemaId ?? '';
+    const issuerDid = dec.issuer ?? c.issuer_did ?? (await one<{ issuer_did: string }>(
+      `SELECT issuer_did FROM records WHERE credential_id = $1 UNION ALL SELECT doctor_did FROM orders WHERE credential_id = $1 LIMIT 1`, [c.credential_id]).catch(() => undefined))?.issuer_did
+      ?? (schemaId === SCHEMA_IDS.healthId || schemaId === SCHEMA_IDS.licence ? config.DID_REGULATOR : undefined) ?? 'did:sethu:unknown';
+    const exp = isoTime(dec.payload.exp) ?? isoTime(c.valid_until);
     const item: VaultCredential = {
-      credentialId: c.credential_id, schemaId, credentialType: credentialTypeOf(schemaId), issuerDid: dec.issuer ?? '', issuerName: await nameOfDid(dec.issuer ?? ''),
+      credentialId: c.credential_id, schemaId, credentialType: credentialTypeOf(schemaId), issuerDid, issuerName: await nameOfDid(issuerDid),
       credential: c.credential, claims: dec.claims,
-      receivedAt: new Date(((dec.payload.iat as number) ?? Date.now() / 1000) * 1000).toISOString(),
-      ...(dec.payload.exp ? { validUntil: new Date((dec.payload.exp as number) * 1000).toISOString().slice(0, 10) } : {}),
+      receivedAt: isoTime(dec.payload.iat) ?? isoTime(c.issued_at) ?? isoTime(dec.claims.issued_at) ?? new Date().toISOString(),
+      ...(exp ? { validUntil: exp.slice(0, 10) } : {}),
       status,
     };
     if (schemaId === SCHEMA_IDS.order) {

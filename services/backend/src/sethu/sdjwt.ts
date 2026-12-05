@@ -47,9 +47,31 @@ export function decodeCredential(credential: string): DecodedCredential {
   for (const d of disclosures) base[d.name] = d.value;
   return {
     header, payload, jwt, disclosures, kbJwt, claims: base,
-    issuer: payload.iss as string | undefined,
+    issuer: didIn(payload.iss) ?? didIn((payload.vc as { issuer?: unknown } | undefined)?.issuer) ?? didIn(payload.issuer),
     holder: (payload.sub as string | undefined) ?? ((payload.cnf as { kid?: string } | undefined)?.kid),
-    schemaId: (payload.vct as string | undefined) ?? (payload.schema_id as string | undefined),
+    schemaId: schemaIn(payload),
     credentialId: payload.jti as string | undefined,
   };
+}
+
+/** A DID from "did:…", { id: "did:…" } or a URL ending in a DID. */
+function didIn(v: unknown): string | undefined {
+  const s = typeof v === 'string' ? v : v && typeof v === 'object' ? (v as { id?: unknown }).id : undefined;
+  const m = typeof s === 'string' ? /did:[a-z0-9]+:[A-Za-z0-9._:%-]+/.exec(s) : null;
+  return m?.[0];
+}
+/** Our schema id, wherever this issuer put it (vct, schema_id, credentialSchema.id, or a URL ending in it). */
+function schemaIn(p: Record<string, unknown>): string | undefined {
+  const vc = p.vc as { credentialSchema?: { id?: string } | { id?: string }[] } | undefined;
+  const cs = vc?.credentialSchema ?? (p.credentialSchema as { id?: string } | { id?: string }[] | undefined);
+  const cands = [p.schema_id, p.vct, ...(Array.isArray(cs) ? cs.map((x) => x.id) : [cs?.id])].filter((x): x is string => typeof x === 'string');
+  for (const c of cands) { const m = /sudophish-[a-z]+-v\d+/.exec(c); if (m) return m[0]; }
+  return cands[0];
+}
+
+/** A JWT time (seconds or milliseconds) or an ISO string, as ISO; undefined when unreadable. */
+export function isoTime(v: unknown): string | undefined {
+  if (typeof v === 'number' && Number.isFinite(v)) return new Date(v > 1e12 ? v : v * 1000).toISOString();
+  if (typeof v === 'string' && v) { const d = new Date(/^\d+$/.test(v) ? Number(v) * (v.length > 12 ? 1 : 1000) : v); if (!Number.isNaN(d.getTime())) return d.toISOString(); }
+  return undefined;
 }

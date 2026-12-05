@@ -37,7 +37,7 @@ export interface IssueCredentialRequest {
   claims: Record<string, unknown>;
   valid_until?: string; // RFC 3339
 }
-export interface IssuedCredential { credential_id: string; format: string; credential: string }
+export interface IssuedCredential { credential_id: string; format: string; credential: string; schema_id?: string; issuer_did?: string; status?: string; issued_at?: string; valid_until?: string }
 
 /** POST /v1/presentations */
 export interface CreatePresentationRequest {
