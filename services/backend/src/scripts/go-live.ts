@@ -18,7 +18,7 @@ const ISSUERS: [keyof typeof DIDS, string][] = [
   ['DID_REGULATOR', SCHEMA_IDS.healthId], ['DID_REGULATOR', SCHEMA_IDS.licence], ['DID_DR_A', SCHEMA_IDS.order],
   ['DID_LAB', SCHEMA_IDS.record], ['DID_PHARMACY_X', SCHEMA_IDS.record], ['DID_PHARMACO', SCHEMA_IDS.record], ['DID_PHARMACO', SCHEMA_IDS.batch],
 ];
-const ok = (s: string) => /^(active|approved)$/i.test(s);
+const ok = (s: string) => /^\s*(active|approved)\b/i.test(s);
 
 async function main() {
   let bad = 0;
