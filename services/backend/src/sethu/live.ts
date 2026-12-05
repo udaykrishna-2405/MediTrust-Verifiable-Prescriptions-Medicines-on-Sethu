@@ -80,7 +80,32 @@ export class LiveSethuClient implements SethuClient {
     return this.call<{ status: string }>('GET', `/v1/issuers/${encodeURIComponent(did)}/schemas/${encodeURIComponent(schemaId)}`);
   }
 
-  issueCredential(req: IssueCredentialRequest) { return this.call<IssuedCredential>('POST', '/v1/credentials', req); }
+  /** Longest validity Sethu accepted in this run (days); learnt from "valid_until is too far ahead". */
+  private maxValidDays: number | null = null;
+  async issueCredential(req: IssueCredentialRequest): Promise<IssuedCredential> {
+    const capped = (days: number) => {
+      const max = new Date(Date.now() + days * 86_400_000);
+      return req.valid_until && new Date(req.valid_until) > max ? { ...req, valid_until: max.toISOString() } : req;
+    };
+    if (this.maxValidDays) return this.call<IssuedCredential>('POST', '/v1/credentials', capped(this.maxValidDays));
+    try {
+      return await this.call<IssuedCredential>('POST', '/v1/credentials', req);
+    } catch (e) {
+      if (!req.valid_until || !/too far ahead/i.test((e as Error).message)) throw e;
+    }
+    // Sethu caps how far ahead a credential may run. Keep the real date in our database; shorten it on Sethu.
+    for (const days of [365, 180, 90, 30, 7]) {
+      try {
+        const r = await this.call<IssuedCredential>('POST', '/v1/credentials', capped(days));
+        this.maxValidDays = days;
+        console.warn(`Sethu: credentials capped at ${days} days of validity (Sethu's limit).`);
+        return r;
+      } catch (e) {
+        if (!/too far ahead/i.test((e as Error).message)) throw e;
+      }
+    }
+    throw new Error('Sethu: valid_until is too far ahead even at 7 days');
+  }
   async listCredentials(role: 'issued' | 'held', did: string): Promise<IssuedCredential[]> {
     const r = await this.call<unknown>('GET', `/v1/credentials?role=${role}&did=${encodeURIComponent(did)}`);
     const arr = Array.isArray(r) ? r : ((r as { credentials?: unknown[] })?.credentials ?? []);
