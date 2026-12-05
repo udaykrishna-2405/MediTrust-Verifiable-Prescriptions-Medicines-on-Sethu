@@ -22,3 +22,18 @@ test('decodes a live-Sethu VC 2.0 SD-JWT', () => {
   assert.equal(d.issuedAt, '2026-12-05T05:22:52.000Z');
   assert.deepEqual(d.claims, { health_id: 'MT-HID-1', holder_name: 'Test Patient', register_source: 'TEST', blood_group: 'O+' });
 });
+
+import { parseAssetHistory } from '../src/sethu/live';
+
+test('reads live Sethu asset history (event.body.event_type + payload)', () => {
+  const reply = { events: [{ event: { body: { created_at: 1796449156158, event_type: 'AssetCreated', issuer_id: 'did:sethu:04184f587994111e8e271d0877233296', namespace: 'sethu-poc',
+    payload: { AssetCreated: { asset_id: 'sudophish-batch-12345', creator_id: 'did:sethu:04184f587994111e8e271d0877233296', initial_owner_id: 'did:sethu:04184f587994111e8e271d0877233296' } }, subject_id: 'sudophish-batch-12345', version: '2' } },
+    event_hash: '0x3b634bb291683fb157202ba1344d00b1cc6b6a2486f4445599b5339476cbd4f3', status: 'executed' }] };
+  const [e] = parseAssetHistory(reply);
+  assert.equal(e.event, 'created');
+  assert.equal(e.to_did, 'did:sethu:04184f587994111e8e271d0877233296');
+  assert.equal(e.at, new Date(1796449156158).toISOString());
+  assert.equal(e.tx, '0x3b634bb291683fb157202ba1344d00b1cc6b6a2486f4445599b5339476cbd4f3');
+  const [t] = parseAssetHistory({ events: [{ event: { body: { created_at: 1796449156158, event_type: 'AssetTransferred', issuer_id: 'did:sethu:a1', payload: { AssetTransferred: { asset_id: 'x', new_owner_id: 'did:sethu:b2' } } } }, event_hash: '0x1' }] });
+  assert.deepEqual([t.event, t.to_did, t.from_did], ['transferred', 'did:sethu:b2', 'did:sethu:a1']);
+});

@@ -147,17 +147,7 @@ export class LiveSethuClient implements SethuClient {
     await this.call('POST', `/v1/assets/${encodeURIComponent(id)}/transfer`, req);
   }
   async getAssetHistory(id: string): Promise<AssetHistoryEvent[]> {
-    const r = await this.call<unknown>('GET', `/v1/assets/${encodeURIComponent(id)}/history`);
-    // Accept a bare array or any wrapper key Sethu might use.
-    const o = (r ?? {}) as Record<string, unknown>;
-    const arr = (Array.isArray(r) ? r : ([o.events, o.history, o.items, o.data, o.records, o.transfers].find(Array.isArray) ?? [])) as Record<string, unknown>[];
-    return arr.map((e) => ({
-      event: String(e.event ?? e.type ?? e.action ?? e.kind ?? 'event').toLowerCase().includes('transfer') ? 'transferred' : String(e.event ?? e.type ?? 'created').toLowerCase().includes('creat') ? 'created' : String(e.event ?? e.type),
-      from_did: (e.from_did ?? e.from) as string | undefined,
-      to_did: (e.to_did ?? e.to ?? e.new_owner_did ?? e.owner_did ?? e.creator_did) as string | undefined,
-      at: String(e.at ?? e.timestamp ?? e.time ?? e.created_at ?? e.block_time ?? new Date().toISOString()),
-      tx: (e.tx ?? e.tx_hash) as string | undefined,
-    }));
+    return parseAssetHistory(await this.call<unknown>('GET', `/v1/assets/${encodeURIComponent(id)}/history`));
   }
   /** Raw replies, for the diagnostic route only. */
   raw(path: string) { return this.call<unknown>('GET', path); }
@@ -192,3 +182,25 @@ function normaliseChecks(c: unknown): VerifyReport['checks'] {
   }
   return [];
 }
+
+/** Sethu asset history, in whatever envelope it arrives (live: event.body.event_type + payload). */
+export function parseAssetHistory(r: unknown): AssetHistoryEvent[] {
+  const o = (r ?? {}) as Record<string, unknown>;
+  const arr = (Array.isArray(r) ? r : ([o.events, o.history, o.items, o.data, o.records, o.transfers].find(Array.isArray) ?? [])) as Record<string, unknown>[];
+  const ms = (v: unknown) => (typeof v === 'number' ? new Date(v > 1e12 ? v : v * 1000).toISOString() : typeof v === 'string' ? v : undefined);
+  return arr.map((raw) => {
+    // Live Sethu: { event: { body: { event_type, created_at, issuer_id, payload: { AssetCreated | AssetTransferred: {...} } } }, event_hash, status }
+    const body = ((raw.event as Record<string, unknown> | undefined)?.body ?? raw) as Record<string, unknown>;
+    const payloads = (body.payload ?? {}) as Record<string, Record<string, unknown>>;
+    const inner = (Object.values(payloads).find((x) => x && typeof x === 'object') ?? body) as Record<string, unknown>;
+    const type = String(body.event_type ?? raw.event_type ?? body.event ?? raw.type ?? body.action ?? Object.keys(payloads)[0] ?? 'event').toLowerCase();
+    const kind = type.includes('transfer') ? 'transferred' : type.includes('creat') ? 'created' : type;
+    return {
+      event: kind,
+      from_did: (inner.from_owner_id ?? inner.previous_owner_id ?? inner.from_id ?? inner.from_did ?? inner.from ?? body.issuer_id) as string | undefined,
+      to_did: (inner.new_owner_id ?? inner.to_owner_id ?? inner.to_id ?? inner.initial_owner_id ?? inner.creator_id ?? inner.to_did ?? inner.owner_did) as string | undefined,
+      at: ms(body.created_at ?? raw.at ?? raw.timestamp ?? raw.created_at) ?? new Date().toISOString(),
+      tx: (raw.event_hash ?? raw.tx_hash ?? raw.tx) as string | undefined,
+    } as AssetHistoryEvent;
+  });
+  }

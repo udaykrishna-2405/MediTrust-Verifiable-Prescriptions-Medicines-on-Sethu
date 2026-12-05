@@ -134,8 +134,8 @@ batchesRouter.get('/api/batches/:batchNo/history', ah(async (req, res) => {
     // Sethu holds the asset even when its history reply has another shape: read the asset itself.
     const a = await sethu.getAsset(b!.asset_id).catch(() => undefined) as Record<string, unknown> | undefined;
     if (a) {
-      const owner = String(a.creator_did ?? a.owner_did ?? b!.manufacturer_did);
-      events.push({ event: 'created', at: new Date(String(a.created_at ?? a.at ?? b!.created_at)).toISOString(), toDid: owner, toName: await nameOfDid(owner), note: `${b!.pack_count} packs made (asset on Sethu)` });
+      const owner = String(a.creator_id ?? a.creator_did ?? a.current_owner_id ?? a.owner_did ?? b!.manufacturer_did);
+      events.push({ event: 'created', at: new Date(typeof a.created_at === 'number' ? a.created_at : String(a.created_at ?? b!.created_at ?? Date.now())).toISOString(), toDid: owner, toName: await nameOfDid(owner), note: `${b!.pack_count} packs made (asset on Sethu)` });
     }
   }
   const lots = await q<{ batch_no: string; dispatch_id: string; quantity: number; pharmacy_did: string }>('SELECT * FROM batch_dispatches WHERE batch_no = $1 ORDER BY dispatched_at', [b!.batch_no]);
