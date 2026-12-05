@@ -21,6 +21,29 @@ Decentralised Trust (December 2026).
 > publicly available "Setu" API platform, and nothing in this repo uses that product. Its API
 > details come from the private Sethu Team Guide; sandbox addresses and keys are never committed here.
 
+## For the jury: run it in 3 steps
+
+```bash
+npm install
+npm run dev:all
+```
+
+Then open **http://localhost:5105**. That is the landing page: every portal (Patient, Doctor,
+Pharmacy, Labs, Manufacturer, Government) opens from its **Sign in as** buttons. Test accounts
+are listed on each sign-in screen (password `Demo@12345`).
+
+**Scanning QR codes with a phone:** keep the phone on the **same Wi-Fi** as the laptop. `dev:all`
+prints the laptop's network address (for example `http://192.168.1.20:5105`) and puts it inside
+every QR code, so the phone opens the right page. On Windows, allow Node.js on *Private networks*
+if the firewall asks. If the printed address is wrong, run `MEDITRUST_HOST=<laptop IP> npm run dev:all`
+(PowerShell: `$env:MEDITRUST_HOST="<laptop IP>"; npm run dev:all`).
+
+With the team's `.env` the backend runs live on Sethu with the shared database. Without it, copy `.env.example` to `.env`,
+start a local database with `docker compose up -d`, run `npm run db:init` and `npm run seed -w @meditrust/backend`;
+it then runs offline (`SETHU_MOCK=true`).
+
+---
+
 ---
 
 ## Read this first
