@@ -6,7 +6,7 @@ import { Router, type NextFunction, type Request, type Response } from 'express'
 import { LoginSchema, RegisterPatientSchema, UpdateOrganisationSchema, type AuthResult, type User } from '@meditrust/shared';
 import { one, q } from '../db';
 import { audit } from '../audit';
-import { sethu } from '../sethu';
+import { createPatientDid, sethu } from '../sethu';
 import { ah, fail, parse } from '../util/http';
 import { checkPassword, decrypt, emailHash, encrypt, hashPassword, randomToken, sha256Hex } from '../util/crypto';
 import { issueHealthId } from '../modules/healthid';
@@ -88,7 +88,7 @@ authRouter.post('/api/auth/register', ah(async (req, res) => {
   const b = parse(RegisterPatientSchema, req.body);
   throttle(`reg:${req.ip}`);
   if (await one('SELECT 1 FROM accounts WHERE email_hash = $1', [emailHash(b.email)])) fail(409, 'EMAIL_TAKEN');
-  const { did } = await sethu.createDid({ subject_type: 'Human', label: 'patient', role: 'holder' });
+  const did = await createPatientDid(randomToken(6));
   const a = (await one<Account>(
     `INSERT INTO accounts (role, email_hash, password_hash, display_name_enc, did) VALUES ('patient',$1,$2,$3,$4) RETURNING *`,
     [emailHash(b.email), hashPassword(b.password), encrypt(b.displayName), did]))!;

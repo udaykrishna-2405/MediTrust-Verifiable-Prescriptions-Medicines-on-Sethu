@@ -14,7 +14,7 @@ import { SCHEMA_IDS } from '@meditrust/shared';
 import { config, sethuMode } from './config';
 import { one, pool, q } from './db';
 import { initDb } from './scripts/db-init';
-import { sethu } from './sethu';
+import { createPatientDid, sethu } from './sethu';
 import { schemaDefinition } from './sethu/schemas';
 import { emailHash, encrypt, hashPassword } from './util/crypto';
 import { issueLicence } from './modules/licences';
@@ -101,7 +101,7 @@ export async function seed(opts: { reset?: boolean; quiet?: boolean } = {}): Pro
 
   // 5. Patients + health ID cards (T0)
   for (const p of fixtures.patients as { email: string; name: string; yearOfBirth: number; gender: string; bloodGroup: string; emergencyContact: string }[]) {
-    const { did: pdid } = await sethu.createDid({ subject_type: 'Human', label: 'patient', role: 'holder' });
+    const pdid = await createPatientDid(String(emailHash(p.email)).replace(/[^0-9a-z]/gi, '').slice(0, 12).toLowerCase());
     await q(`INSERT INTO accounts (role, email_hash, password_hash, display_name_enc, did) VALUES ('patient',$1,$2,$3,$4)`, [emailHash(p.email), hashPassword(PW), encrypt(p.name), pdid]);
     await issueHealthId({ patientDid: pdid, name: p.name, yearOfBirth: p.yearOfBirth, gender: p.gender, bloodGroup: p.bloodGroup, emergencyContact: p.emergencyContact });
   }
