@@ -15,10 +15,15 @@ import { recordQrOf } from './records';
 
 export async function heldCredentials(did: string): Promise<VaultCredential[]> {
   const list = await sethu.listCredentials('held', did);
-  const out: VaultCredential[] = [];
-  for (const c of list) {
+  // Each credential is independent: build them in parallel (the Sethu client rate-limits its own calls).
+  const built = await Promise.all(list.map((c) => buildOne(c).catch(() => null)));
+  return built.filter((x): x is VaultCredential => x !== null).sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
+}
+
+async function buildOne(c: Awaited<ReturnType<typeof sethu.listCredentials>>[number]): Promise<VaultCredential | null> {
+  {
     let dec;
-    try { dec = decodeCredential(c.credential); } catch { continue; }
+    try { dec = decodeCredential(c.credential); } catch { return null; }
     const { status } = await sethu.getCredentialStatus(c.credential_id).catch(() => ({ status: 'active' as const }));
     // Live Sethu and our mock differ in small ways; take each field from wherever it is and fall back to what Sethu sent alongside.
     const schemaId = (dec.schemaId && /^sudophish-/.test(dec.schemaId) ? dec.schemaId : c.schema_id) ?? dec.schemaId ?? '';
@@ -42,9 +47,8 @@ export async function heldCredentials(did: string): Promise<VaultCredential[]> {
       if (r) item.verifyUrl = recordQrOf(c.credential_id).verifyUrl;
       if (r?.report_ref && r.report_key_enc && dec.claims.report_sha256) item.report = { ref: r.report_ref, sha256: String(dec.claims.report_sha256), key: decrypt(r.report_key_enc).toString('utf8') };
     }
-    out.push(item);
+    return item;
   }
-  return out.sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
 }
 
 export const vaultRouter = Router();

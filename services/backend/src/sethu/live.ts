@@ -21,23 +21,52 @@ export class LiveSethuClient implements SethuClient {
   readonly mode = 'live' as const;
   private readonly base: string;
   private readonly key: string;
-  private readonly gapMs: number;
-  private chain: Promise<unknown> = Promise.resolve();
-  private last = 0;
+  /** Token bucket: up to BURST calls at once, refilled so any 60 s window stays within SETHU_MAX_RPM. */
+  private readonly burst: number;
+  private readonly refillPerMs: number;
+  private tokens: number;
+  private lastRefill = Date.now();
+  private gate: Promise<unknown> = Promise.resolve();
+  /** Short-lived read caches (live only). Our own writes clear what they change. */
+  private readonly credCache = new Map<string, IssuedCredential>();
+  private readonly statusCache = new Map<string, { at: number; v: { status: CredentialStatus } }>();
+  private readonly listCache = new Map<string, { at: number; v: IssuedCredential[] }>();
+  private readonly didCache = new Map<string, { at: number; v: Record<string, unknown> }>();
 
   constructor(base = config.SETHU_API_BASE!, key = config.SETHU_API_KEY!, rpm = config.SETHU_MAX_RPM) {
     this.base = base.replace(/\/$/, '');
     this.key = key;
-    this.gapMs = Math.ceil(60_000 / rpm);
+    this.burst = Math.max(1, Math.min(5, Math.floor(rpm / 10)));
+    this.refillPerMs = Math.max(1, rpm - this.burst) / 60_000;
+    this.tokens = this.burst;
   }
 
-  /** Every call goes through this queue, one at a time, spaced to the rate limit. */
+  /** Waits for a rate-limit token. Calls then run in parallel; only the token handout is serial. */
+  private acquire(): Promise<void> {
+    const take = async () => {
+      for (;;) {
+        const now = Date.now();
+        this.tokens = Math.min(this.burst, this.tokens + (now - this.lastRefill) * this.refillPerMs);
+        this.lastRefill = now;
+        if (this.tokens >= 1) { this.tokens -= 1; return; }
+        await sleep(Math.ceil((1 - this.tokens) / this.refillPerMs));
+      }
+    };
+    const p = this.gate.then(take, take);
+    this.gate = p.catch(() => undefined);
+    return p;
+  }
+
+  private clearReads(id?: string) {
+    this.listCache.clear();
+    if (id) this.statusCache.delete(id); else this.statusCache.clear();
+  }
+
+  /** Every call takes a rate-limit token first (see acquire), then runs. */
   private call<T>(method: 'GET' | 'POST' | 'PUT', path: string, body?: unknown, auth = true): Promise<T> {
     const run = async (): Promise<T> => {
       for (let attempt = 0; ; attempt++) {
-        const wait = this.last + this.gapMs - Date.now();
-        if (wait > 0) await sleep(wait);
-        this.last = Date.now();
+        await this.acquire();
         let res: Response;
         try {
           res = await fetch(`${this.base}${path}`, {
@@ -63,16 +92,20 @@ export class LiveSethuClient implements SethuClient {
         throw new ApiError(mapped.status, mapped.code as never, `Sethu: ${message}`);
       }
     };
-    const p = this.chain.then(run, run);
-    this.chain = p.catch(() => undefined);
-    return p;
+    return run();
   }
 
   async health(): Promise<boolean> {
     try { await this.call('GET', '/health', undefined, false); return true; } catch { return false; }
   }
   createDid(req: CreateDidRequest) { return this.call<{ did: string }>('POST', '/v1/dids', req); }
-  resolveDid(did: string) { return this.call<Record<string, unknown>>('GET', `/v1/resolve/${encodeURIComponent(did)}`, undefined, false); }
+  async resolveDid(did: string) {
+    const hit = this.didCache.get(did);
+    if (hit && Date.now() - hit.at < 600_000) return hit.v;
+    const v = await this.call<Record<string, unknown>>('GET', `/v1/resolve/${encodeURIComponent(did)}`, undefined, false);
+    this.didCache.set(did, { at: Date.now(), v });
+    return v;
+  }
   registerSchema(def: SchemaDefinition) { return this.call<{ schema_id: string; status: string }>('POST', '/v1/schemas', def); }
   getSchemaStatus(id: string) { return this.call<{ status: string }>('GET', `/v1/schemas/${encodeURIComponent(id)}`); }
   requestIssuer(req: { issuer_did: string; schema_id: string }) { return this.call<{ status: string }>('POST', '/v1/issuers', req); }
@@ -83,6 +116,10 @@ export class LiveSethuClient implements SethuClient {
   /** Longest validity Sethu accepted in this run (days); learnt from "valid_until is too far ahead". */
   private maxValidDays: number | null = null;
   async issueCredential(req: IssueCredentialRequest): Promise<IssuedCredential> {
+    this.listCache.clear();
+    try { return await this.issueCredentialRaw(req); } finally { this.listCache.clear(); }
+  }
+  private async issueCredentialRaw(req: IssueCredentialRequest): Promise<IssuedCredential> {
     const capped = (days: number) => {
       const max = new Date(Date.now() + days * 86_400_000);
       return req.valid_until && new Date(req.valid_until) > max ? { ...req, valid_until: max.toISOString() } : req;
@@ -107,19 +144,36 @@ export class LiveSethuClient implements SethuClient {
     throw new Error('Sethu: valid_until is too far ahead even at 7 days');
   }
   async listCredentials(role: 'issued' | 'held', did: string): Promise<IssuedCredential[]> {
+    const k = `${role}|${did}`;
+    const hit = this.listCache.get(k);
+    if (hit && Date.now() - hit.at < 10_000) return hit.v;
     const r = await this.call<unknown>('GET', `/v1/credentials?role=${role}&did=${encodeURIComponent(did)}`);
-    const arr = Array.isArray(r) ? r : ((r as { credentials?: unknown[] })?.credentials ?? []);
-    return arr as IssuedCredential[];
+    const arr = (Array.isArray(r) ? r : ((r as { credentials?: unknown[] })?.credentials ?? [])) as IssuedCredential[];
+    this.listCache.set(k, { at: Date.now(), v: arr });
+    for (const c of arr) if (c?.credential_id && c.credential) this.credCache.set(c.credential_id, c);
+    return arr;
   }
-  getCredential(id: string) { return this.call<IssuedCredential>('GET', `/v1/credentials/${encodeURIComponent(id)}`); }
+  /** A signed credential never changes, so it is kept once fetched. */
+  async getCredential(id: string) {
+    const hit = this.credCache.get(id);
+    if (hit) return hit;
+    const v = await this.call<IssuedCredential>('GET', `/v1/credentials/${encodeURIComponent(id)}`);
+    if (this.credCache.size > 2000) this.credCache.clear();
+    this.credCache.set(id, v);
+    return v;
+  }
 
   async getCredentialStatus(id: string): Promise<{ status: CredentialStatus }> {
+    const hit = this.statusCache.get(id);
+    if (hit && Date.now() - hit.at < 20_000) return hit.v;
     const r = await this.call<Record<string, unknown>>('GET', `/v1/credentials/${encodeURIComponent(id)}/status`);
-    return { status: normaliseStatus(r) };
+    const v = { status: normaliseStatus(r) };
+    this.statusCache.set(id, { at: Date.now(), v });
+    return v;
   }
-  async revokeCredential(id: string) { await this.call('POST', `/v1/credentials/${encodeURIComponent(id)}/revoke`); }
-  async suspendCredential(id: string) { await this.call('POST', `/v1/credentials/${encodeURIComponent(id)}/suspend`); }
-  async reinstateCredential(id: string) { await this.call('POST', `/v1/credentials/${encodeURIComponent(id)}/reinstate`); }
+  async revokeCredential(id: string) { this.clearReads(id); await this.call('POST', `/v1/credentials/${encodeURIComponent(id)}/revoke`); this.clearReads(id); }
+  async suspendCredential(id: string) { this.clearReads(id); await this.call('POST', `/v1/credentials/${encodeURIComponent(id)}/suspend`); this.clearReads(id); }
+  async reinstateCredential(id: string) { this.clearReads(id); await this.call('POST', `/v1/credentials/${encodeURIComponent(id)}/reinstate`); this.clearReads(id); }
 
   createPresentation(req: CreatePresentationRequest) { return this.call<{ format: string; presentation: string }>('POST', '/v1/presentations', req); }
 

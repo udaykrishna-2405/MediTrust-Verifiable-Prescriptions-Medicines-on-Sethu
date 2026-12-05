@@ -12,7 +12,7 @@ export function Wallet() {
   const { data, loading, error, reload } = useLoad(() => api.getVaultCredentials());
   // New prescriptions, reports and receipts appear without a reload: refresh every 5 s and when the tab comes back.
   useEffect(() => {
-    const t = setInterval(() => void reload(), 5000);
+    const t = setInterval(() => void reload(), 10000);
     const onFocus = () => void reload();
     window.addEventListener('focus', onFocus);
     return () => { clearInterval(t); window.removeEventListener('focus', onFocus); };
