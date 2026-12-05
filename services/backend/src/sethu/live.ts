@@ -148,15 +148,19 @@ export class LiveSethuClient implements SethuClient {
   }
   async getAssetHistory(id: string): Promise<AssetHistoryEvent[]> {
     const r = await this.call<unknown>('GET', `/v1/assets/${encodeURIComponent(id)}/history`);
-    const arr = (Array.isArray(r) ? r : ((r as { events?: unknown[]; history?: unknown[] })?.events ?? (r as { history?: unknown[] })?.history ?? [])) as Record<string, unknown>[];
+    // Accept a bare array or any wrapper key Sethu might use.
+    const o = (r ?? {}) as Record<string, unknown>;
+    const arr = (Array.isArray(r) ? r : ([o.events, o.history, o.items, o.data, o.records, o.transfers].find(Array.isArray) ?? [])) as Record<string, unknown>[];
     return arr.map((e) => ({
-      event: String(e.event ?? e.type ?? 'event').toLowerCase().includes('transfer') ? 'transferred' : String(e.event ?? e.type ?? 'created').toLowerCase().includes('creat') ? 'created' : String(e.event ?? e.type),
+      event: String(e.event ?? e.type ?? e.action ?? e.kind ?? 'event').toLowerCase().includes('transfer') ? 'transferred' : String(e.event ?? e.type ?? 'created').toLowerCase().includes('creat') ? 'created' : String(e.event ?? e.type),
       from_did: (e.from_did ?? e.from) as string | undefined,
-      to_did: (e.to_did ?? e.to ?? e.owner_did) as string | undefined,
-      at: String(e.at ?? e.timestamp ?? e.time ?? new Date().toISOString()),
+      to_did: (e.to_did ?? e.to ?? e.new_owner_did ?? e.owner_did ?? e.creator_did) as string | undefined,
+      at: String(e.at ?? e.timestamp ?? e.time ?? e.created_at ?? e.block_time ?? new Date().toISOString()),
       tx: (e.tx ?? e.tx_hash) as string | undefined,
     }));
   }
+  /** Raw replies, for the diagnostic route only. */
+  raw(path: string) { return this.call<unknown>('GET', path); }
   getAssetProofBundle(id: string) { return this.call<Record<string, unknown>>('GET', `/v1/assets/${encodeURIComponent(id)}/proof-bundle`); }
 }
 

@@ -22,7 +22,7 @@ import { randomUUID } from 'node:crypto';
 interface BatchRow {
   batch_no: string; asset_id: string; metadata_hash: string; media_hash: string; merkle_root: string; manufacturer_did: string; manufacturer_name: string;
   mfg_licence_no: string; brand: string; generic: string; strength: string | null; formulation_version: string; mfg_date: string; expiry_date: string;
-  pack_count: number; status: 'active' | 'on_hold' | 'recalled';
+  pack_count: number; status: 'active' | 'on_hold' | 'recalled'; created_at?: string;
 }
 const BATCH_SQL = `SELECT *, to_char(mfg_date, 'YYYY-MM-DD') AS mfg_date, to_char(expiry_date, 'YYYY-MM-DD') AS expiry_date FROM batches`;
 const batchOf = (no: string) => one<BatchRow>(`${BATCH_SQL} WHERE batch_no = $1`, [no]);
@@ -129,6 +129,14 @@ batchesRouter.get('/api/batches/:batchNo/history', ah(async (req, res) => {
   const events: BatchHistoryEvent[] = [];
   for (const e of await sethu.getAssetHistory(b!.asset_id)) {
     if (e.event === 'created') events.push({ event: 'created', at: new Date(e.at).toISOString(), ...(e.to_did ? { toDid: e.to_did, toName: await nameOfDid(e.to_did) } : {}), note: `${b!.pack_count} packs made` });
+  }
+  if (!events.length) {
+    // Sethu holds the asset even when its history reply has another shape: read the asset itself.
+    const a = await sethu.getAsset(b!.asset_id).catch(() => undefined) as Record<string, unknown> | undefined;
+    if (a) {
+      const owner = String(a.creator_did ?? a.owner_did ?? b!.manufacturer_did);
+      events.push({ event: 'created', at: new Date(String(a.created_at ?? a.at ?? b!.created_at)).toISOString(), toDid: owner, toName: await nameOfDid(owner), note: `${b!.pack_count} packs made (asset on Sethu)` });
+    }
   }
   const lots = await q<{ batch_no: string; dispatch_id: string; quantity: number; pharmacy_did: string }>('SELECT * FROM batch_dispatches WHERE batch_no = $1 ORDER BY dispatched_at', [b!.batch_no]);
   for (const [i, l] of lots.entries()) {
@@ -280,4 +288,15 @@ batchesRouter.post('/api/recalls', requireAuth('manufacturer'), ah(async (req, r
 batchesRouter.get('/api/recalls', ah(async (_req, res) => {
   const rows = await q<Parameters<typeof toRecall>[0]>('SELECT r.*, b.brand FROM recalls r JOIN batches b ON b.batch_no = r.batch_no ORDER BY r.at DESC LIMIT 100');
   res.json(rows.map(toRecall));
+}));
+
+/** Read-only: Sethu's raw replies for one batch asset, to compare with what the app shows. */
+batchesRouter.get('/api/diag/sethu-asset/:batchNo', requireAuth('manufacturer', 'regulator'), ah(async (req, res) => {
+  const b = await batchOf(String(req.params.batchNo));
+  if (!b) fail(404, 'NOT_FOUND');
+  const live = sethu as unknown as { raw?: (p: string) => Promise<unknown> };
+  if (!live.raw) { res.json({ mode: sethu.mode, note: 'Only in live mode' }); return; }
+  const id = encodeURIComponent(b!.asset_id);
+  const safe = (p: string) => live.raw!(p).catch((e: Error) => ({ error: e.message }));
+  res.json({ mode: sethu.mode, assetId: b!.asset_id, asset: await safe(`/v1/assets/${id}`), history: await safe(`/v1/assets/${id}/history`) });
 }));
