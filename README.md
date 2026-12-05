@@ -39,7 +39,7 @@ if the firewall asks. If the printed address is wrong, run `MEDITRUST_HOST=<lapt
 (PowerShell: `$env:MEDITRUST_HOST="<laptop IP>"; npm run dev:all`).
 
 With the team's `.env` the backend runs live on Sethu with the shared database. Without it, copy `.env.example` to `.env`,
-start a local database with `docker compose up -d`, run `npm run db:init` and `npm run seed -w @meditrust/backend`;
+start a local database with `docker compose up -d`, run `npm run db:init -w @meditrust/backend` and `npm run seed -w @meditrust/backend`;
 it then runs offline (`SETHU_MOCK=true`).
 
 ---
