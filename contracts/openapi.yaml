@@ -1429,6 +1429,9 @@ components:
           type: "string"
           minLength: 8
           description: "From a scanned patient ID QR (patient-identity); routes the request to that patient's inbox"
+        recordToken:
+          type: "string"
+          description: "report-to-doctor: token from the Record QR on a printed lab report; asks that report's patient for it"
     RequestStatus:
       type: "string"
       enum: ["pending", "responded", "verified", "failed", "expired"]

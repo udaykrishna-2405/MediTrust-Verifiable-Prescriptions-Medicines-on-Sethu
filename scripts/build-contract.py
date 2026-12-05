@@ -143,7 +143,8 @@ comp("VaultAlert", O({"alertId": S(), "kind": E("recall", "quality_hold", "order
 # ---- presentations
 comp("CreatePresentationRequest", O({"purpose": R("Purpose"),
     "orderToken?": S(description="Token from a scanned Order QR; routes the request to that patient's vault inbox"),
-    "patientDid?": dict(DID, description="From a scanned patient ID QR (patient-identity); routes the request to that patient's inbox")}))
+    "patientDid?": dict(DID, description="From a scanned patient ID QR (patient-identity); routes the request to that patient's inbox"),
+    "recordToken?": S(description="report-to-doctor: token from the Record QR on a printed lab report; asks that report's patient for it")}))
 comp("RequestStatus", E("pending", "responded", "verified", "failed", "expired"))
 comp("VerificationResult", O({"pass": B, "checks": A(R("Check")), "disclosed": ANYMAP, "schemaId": S(), "credentialId": S(),
     "issuer": O({"did": DID, "name": S(), "licenceStatus": R("LicenceStatus")}),

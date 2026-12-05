@@ -18,6 +18,7 @@ export interface AskPatientProps {
   purpose: Purpose;
   orderToken?: string;
   patientDid?: string;
+  recordToken?: string;
   onDone: (r: PresentationRequest) => void;
   onCancel?: () => void;
 }
@@ -35,15 +36,15 @@ function createOnce(api: AskPatientProps['api'], body: Parameters<AskPatientProp
   return p;
 }
 
-export function AskPatient({ api, purpose, orderToken, patientDid, onDone, onCancel }: AskPatientProps) {
+export function AskPatient({ api, purpose, orderToken, patientDid, recordToken, onDone, onCancel }: AskPatientProps) {
   const [req, setReq] = useState<PresentationRequest | null>(null);
   const [error, setError] = useState<unknown>(null);
   useEffect(() => {
     let live = true;
-    createOnce(api, { purpose, ...(orderToken ? { orderToken } : {}), ...(patientDid ? { patientDid } : {}) })
+    createOnce(api, { purpose, ...(orderToken ? { orderToken } : {}), ...(patientDid ? { patientDid } : {}), ...(recordToken ? { recordToken } : {}) })
       .then((r) => { if (live) setReq(r); }).catch((e) => { if (live) setError(e); });
     return () => { live = false; };
-  }, [api, purpose, orderToken, patientDid]);
+  }, [api, purpose, orderToken, patientDid, recordToken]);
   const poll = usePoll(req ? () => api.getPresentationRequest({ requestId: req.requestId }) : null, (r) => r.status !== 'pending' && r.status !== 'responded');
   const cur = poll.value;
   const doneRef = useRef(false);

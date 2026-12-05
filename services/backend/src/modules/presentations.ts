@@ -14,7 +14,7 @@ import { one, q } from '../db';
 import { requireAuth, displayName, type Account } from '../auth';
 import { sethu, decodeCredential } from '../sethu';
 import { ah, fail, parse } from '../util/http';
-import { approvalSeal, decryptJson, encryptJson, randomToken, sha256Hex, decrypt } from '../util/crypto';
+import { approvalSeal, decryptJson, encryptJson, randomToken, recordIdFromToken, sha256Hex, decrypt } from '../util/crypto';
 import { licenceCheck, licenceOf, nameOfDid } from './common';
 
 const LICENCE_TYPE_FOR_ROLE: Record<string, 'doctor' | 'lab' | 'pharmacy' | 'manufacturer' | undefined> = {
@@ -85,7 +85,14 @@ presentationsRouter.post('/api/presentation-requests', requireAuth('doctor', 'la
   if (!rule.verifierRoles.includes(roleForRule)) fail(403, 'FORBIDDEN', 'Your role cannot ask for this');
   let holderDid: string | null = null;
   let orderIdHash: string | null = null;
-  if (b.orderToken) {
+  let recordCredentialId: string | null = null;
+  if (b.recordToken) {
+    if (b.purpose !== 'report-to-doctor') fail(400, 'VALIDATION_FAILED', 'A Record QR is only used to ask for a report');
+    const id = recordIdFromToken(b.recordToken);
+    const rec = id ? await one<{ holder_did: string }>('SELECT holder_did FROM records WHERE credential_id = $1', [id]) : undefined;
+    if (!rec) fail(404, 'NOT_FOUND', 'This QR is not a MediTrust record');
+    holderDid = rec!.holder_did; recordCredentialId = id;
+  } else if (b.orderToken) {
     const o = await one<{ holder_did: string; order_id_hash: string; order_type: string; status: string; valid_until: string; last_filled_at: string | null }>(
       'SELECT holder_did, order_id_hash, order_type, status, valid_until, last_filled_at FROM orders WHERE verify_token_hash = $1', [sha256Hex(b.orderToken)]);
     if (!o) fail(404, 'ORDER_TOKEN_INVALID');
@@ -112,9 +119,9 @@ presentationsRouter.post('/api/presentation-requests', requireAuth('doctor', 'la
              WHERE verifier_account = $1 AND holder_did = $2 AND purpose = $3 AND status = 'pending'`, [me.id, holderDid, b.purpose]);
   }
   const r = (await one<RequestRow>(
-    `INSERT INTO presentation_requests (id, purpose, audience, nonce, verifier_account, holder_did, order_id_hash, expires_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7, now() + make_interval(secs => $8)) RETURNING *`,
-    [randomUUID(), b.purpose, me.did, randomToken(16), me.id, holderDid, orderIdHash, ttl]))!;
+    `INSERT INTO presentation_requests (id, purpose, audience, nonce, verifier_account, holder_did, order_id_hash, expires_at, record_credential_id)
+     VALUES ($1,$2,$3,$4,$5,$6,$7, now() + make_interval(secs => $8), $9) RETURNING *`,
+    [randomUUID(), b.purpose, me.did, randomToken(16), me.id, holderDid, orderIdHash, ttl, recordCredentialId]))!;
   res.status(201).json(await view(r, false, encodeQr('req', { v: 1, rid: r.id, api: config.PUBLIC_API_URL })));
 }));
 

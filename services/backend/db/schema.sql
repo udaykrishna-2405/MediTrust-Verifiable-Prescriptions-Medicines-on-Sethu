@@ -322,3 +322,6 @@ BEGIN
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
   END LOOP;
 END $$;
+
+-- A doctor scanned the Record QR on a printed report: the request points at that record.
+ALTER TABLE presentation_requests ADD COLUMN IF NOT EXISTS record_credential_id text;

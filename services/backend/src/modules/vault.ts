@@ -48,13 +48,14 @@ vaultRouter.post('/api/vault/ack', requireAuth('patient'), ah(async (_req, res) 
 
 vaultRouter.get('/api/vault/requests', requireAuth('patient'), ah(async (req, res) => {
   const me = req.account!;
-  const rows = await q<{ id: string; purpose: keyof typeof DISCLOSURE; order_id_hash: string | null; expires_at: string; verifier_account: string }>(
+  const rows = await q<{ id: string; purpose: keyof typeof DISCLOSURE; order_id_hash: string | null; record_credential_id: string | null; expires_at: string; verifier_account: string }>(
     `SELECT * FROM presentation_requests WHERE holder_did = $1 AND status = 'pending' AND expires_at > now() ORDER BY created_at DESC`, [me.did]);
   const out: VaultInboxItem[] = [];
   for (const r of rows) {
     const v = await one<{ org_name: string | null; display_name: string | null }>('SELECT org_name, display_name FROM accounts WHERE id = $1', [r.verifier_account]);
     let credentialId: string | undefined;
     if (r.order_id_hash) credentialId = (await one<{ credential_id: string }>('SELECT credential_id FROM orders WHERE order_id_hash = $1', [r.order_id_hash]))?.credential_id;
+    if (r.record_credential_id) credentialId = r.record_credential_id;
     if (r.purpose === 'patient-identity') credentialId = (await one<{ credential_id: string }>('SELECT credential_id FROM health_ids WHERE patient_did = $1', [me.did]))?.credential_id;
     out.push({ requestId: r.id, purpose: r.purpose, verifierName: v?.org_name ?? v?.display_name ?? 'Verifier', ...(credentialId ? { credentialId } : {}), expiresAt: new Date(r.expires_at).toISOString() });
   }

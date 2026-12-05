@@ -9,9 +9,11 @@ export function Reports() {
   const [res, setRes] = useState<PresentationRequest | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [paper, setPaper] = useState<RecordVerifyResult | null>(null);
+  const [recTok, setRecTok] = useState('');
+  const [askPdf, setAskPdf] = useState(false);
   const [pdf, setPdf] = useState<string | null>(null);
   const [opening, setOpening] = useState(false);
-  const reset = () => { setDid(''); setRes(null); setError(null); setPaper(null); setPdf(null); };
+  const reset = () => { setDid(''); setRes(null); setError(null); setPaper(null); setPdf(null); setRecTok(''); setAskPdf(false); };
   const openPdf = async () => {
     const rep = res?.result?.report;
     if (!rep) return;
@@ -26,15 +28,25 @@ export function Reports() {
     try {
       const d = decodeQr(t);
       if (d.kind === 'pat') setDid((d.payload as PatPayload).did);
-      else if (d.kind === 'rec') setPaper(await api.verifyRecordQr({ token: (d.payload as RecPayload).t }));
+      else if (d.kind === 'rec') { const t = (d.payload as RecPayload).t; setRecTok(t); setPaper(await api.verifyRecordQr({ token: t })); }
       else throw new Error('Scan the patient’s ID QR, or the QR printed on a lab report.');
     } catch (e) { setError(e); }
   };
   return (
     <Page title="Patient reports" subtitle="See a lab report or what was dispensed — only what the patient chooses to share, verified on Sethu.">
       {error ? <ErrorNotice error={error} /> : null}
-      {paper && <><Card title="Printed report check"><RecordVerifyView r={paper} /></Card><Button variant="secondary" onClick={reset}>Scan another</Button></>}
-      {!did && !paper && <Card title="Scan the patient’s ID QR or a printed lab report"><Scanner onScan={(t) => void onScan(t)} label="Patient ID QR, or the QR on a printed lab report or receipt" /></Card>}
+      {paper && !askPdf && !res && (
+        <>
+          <Card title="Printed report check"><RecordVerifyView r={paper} /></Card>
+          <Row>
+            {paper.outcome !== 'invalid' && paper.reportSha256 && <Button onClick={() => setAskPdf(true)}>Ask the patient for the PDF</Button>}
+            <Button variant="secondary" onClick={reset}>Scan another</Button>
+          </Row>
+          {paper.reportSha256 && <p className="mt-hint">The PDF is encrypted and only the patient holds the key. They approve in their vault, then you can open it here.</p>}
+        </>
+      )}
+      {askPdf && recTok && !res && <AskPatient api={api} purpose="report-to-doctor" recordToken={recTok} onDone={setRes} onCancel={reset} />}
+      {!did && !paper && !res && <Card title="Scan the patient’s ID QR or a printed lab report"><Scanner onScan={(t) => void onScan(t)} label="Patient ID QR, or the QR on a printed lab report or receipt" /></Card>}
       {did && !res && <AskPatient api={api} purpose="report-to-doctor" patientDid={did} onDone={setRes} onCancel={reset} />}
       {res && (
         <>

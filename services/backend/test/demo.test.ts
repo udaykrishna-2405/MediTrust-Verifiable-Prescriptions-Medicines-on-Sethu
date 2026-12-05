@@ -293,6 +293,12 @@ test('full MediTrust journey with attacks', async (t) => {
     assert.equal(await code(drA.api.getFile({ ref: again.report!.ref })), 'FILE_NOT_FOUND');
     const withPdf = await share(drA, asha, { purpose: 'report-to-doctor', patientDid: asha.did }, ['result_summary', 'tests', 'patient_name', 'report_ref', 'report_sha256'], rep.credentialId);
     const k = withPdf.result!.report!;
+    // From the paper: the doctor scans the Record QR and asks that report's patient for the PDF
+    const fromPaper = await drA.api.createPresentationRequest({ purpose: 'report-to-doctor', recordToken: recT });
+    const inboxItem = (await asha.api.getVaultRequests()).find((i) => i.requestId === fromPaper.requestId);
+    assert.equal(inboxItem?.credentialId, rep.credentialId);
+    await asha.api.respondPresentationRequest({ requestId: fromPaper.requestId }, { credentialId: rep.credentialId, disclose: ['tests', 'result_summary', 'report_ref', 'report_sha256'] });
+    assert.equal((await drA.api.getPresentationRequest({ requestId: fromPaper.requestId })).result?.report?.ref, k.ref);
     const df = await drA.api.getFile({ ref: k.ref });
     const fb = Buffer.from(df.ciphertextBase64, 'base64');
     assert.equal(createHash('sha256').update(fb).digest('hex'), k.sha256);
