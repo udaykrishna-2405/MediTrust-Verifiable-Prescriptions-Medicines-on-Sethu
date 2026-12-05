@@ -56,6 +56,9 @@ export function Reports() {
               {pdf && <><ResultBanner status="verified" title="File matches the lab’s signature" detail="The PDF’s fingerprint matches the one the lab signed on Sethu." /><iframe title="Lab report" src={pdf} style={{ width: '100%', height: 560, border: 0 }} /></>}
             </Card>
           )}
+          {res.result?.pass && !res.result.report && res.result.disclosed.tests !== undefined && (
+            <Card title="Report file"><p className="mt-hint">No PDF came with this report — either the lab did not attach one, or the patient chose not to share it. The verified result summary above is the signed report.</p></Card>
+          )}
           <Button variant="secondary" onClick={reset}>Another patient</Button>
         </>
       )}

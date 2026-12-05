@@ -22,9 +22,11 @@
         "authority": "Tamil Nadu Medical Council",
         "qualification": "MBBS, MD (Paediatrics)",
         "specialty": "Paediatrics",
-        "validUntil": "2030-03-31"
+        "validUntil": "2030-03-31",
+        "address": "14 Cathedral Road, Gopalapuram, Chennai 600086"
       },
-      "issuer": "sudophish-order-v1"
+      "issuer": "sudophish-order-v1",
+      "hospital": "Sunrise Children's Hospital, Chennai"
     },
     {
       "role": "doctor",
@@ -40,10 +42,12 @@
         "authority": "Tamil Nadu Medical Council",
         "qualification": "MBBS",
         "specialty": "General Medicine",
-        "validUntil": "2030-03-31"
+        "validUntil": "2030-03-31",
+        "address": "3 Gandhi Nagar 2nd Main Road, Adyar, Chennai 600020"
       },
       "issuer": null,
-      "note": "Holder only (no issuer slot). Used to show that a suspended doctor cannot order."
+      "note": "Holder only (no issuer slot). Used to show that a suspended doctor cannot order.",
+      "hospital": "Gandhi Nagar Multispeciality Clinic, Chennai"
     },
     {
       "role": "lab",

@@ -20,6 +20,9 @@ export function createApiClient(opts: ClientOptions) {
     /** GET /api/auth/me — Current user */
     getMe: () =>
       request(opts, { method: 'GET', path: '/api/auth/me', auth: true, responseSchema: S.UserSchema }),
+    /** PUT /api/auth/me/organisation — A doctor sets the hospital or clinic they practise at (shown on prescriptions) */
+    updateMyOrganisation: (body: z.input<typeof S.UpdateOrganisationSchema>) =>
+      request(opts, { method: 'PUT', path: '/api/auth/me/organisation', auth: true, body, bodySchema: S.UpdateOrganisationSchema, responseSchema: S.UserSchema }),
     /** POST /api/auth/logout — End this session */
     logout: () =>
       request(opts, { method: 'POST', path: '/api/auth/logout', auth: true, responseSchema: undefined }),

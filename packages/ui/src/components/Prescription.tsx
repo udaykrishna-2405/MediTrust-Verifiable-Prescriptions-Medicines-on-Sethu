@@ -14,6 +14,7 @@ export function PrescriptionDocument({ p }: { p: PrescriptionPrint }) {
       <header className="mt-inv-head">
         <div>
           <div className="mt-inv-title">{/^dr\.?\s/i.test(p.doctor.name) ? p.doctor.name : `Dr. ${p.doctor.name}`}</div>
+          {p.doctor.hospital && <div><strong>{p.doctor.hospital}</strong></div>}
           <div>{[p.doctor.qualification, p.doctor.specialty].filter(Boolean).join(' · ')}</div>
           <div className="mt-hint">Reg. no. {p.doctor.regNo}{p.doctor.authority ? ` · ${p.doctor.authority}` : ''}</div>
           {p.doctor.address && <div className="mt-hint">{p.doctor.address}</div>}

@@ -136,6 +136,9 @@ test('full MediTrust journey with attacks', async (t) => {
     assert.equal(pub.authorisation?.approvalVerified, true);
     // reprint: the doctor and the patient get the full prescription with the same Order QR; nobody else
     const rx = await drA.api.getPrescriptionPrint({ orderId: order.orderId });
+    assert.equal(rx.doctor.hospital, "Sunrise Children's Hospital, Chennai");
+    assert.equal((await drA.api.updateMyOrganisation({ orgName: 'Sunrise Children\'s Hospital, Chennai' })).orgName, "Sunrise Children's Hospital, Chennai");
+    assert.equal(await code(asha.api.updateMyOrganisation({ orgName: 'Hacker Hospital' })), 'FORBIDDEN');
     assert.equal(rx.orderQr, order.orderQr);
     assert.equal(rx.patient.name, 'Meera');
     assert.equal(rx.medicine?.generic, 'Paracetamol');

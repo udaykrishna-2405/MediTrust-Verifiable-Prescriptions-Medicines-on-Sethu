@@ -172,6 +172,7 @@ ordersRouter.get('/api/orders/:orderId/print', requireAuth('doctor', 'patient'),
     orderId: o!.order_id, credentialId: o!.credential_id, orderType: o!.order_type, issuedAt: String(c.issued_at ?? new Date(o!.created_at).toISOString()),
     validUntil: o!.valid_until, status: o!.status, contentHashShort: o!.content_hash.slice(0, 8),
     doctor: { name: String(c.prescriber_name ?? lic?.holder_name ?? ''), regNo: String(c.prescriber_reg_no ?? lic?.licence_no ?? ''), did: o!.doctor_did,
+      ...(await hospitalOf(o!.doctor_did)),
       ...(lic?.qualification ? { qualification: lic.qualification } : {}), ...(lic?.specialty ? { specialty: lic.specialty } : {}),
       ...(lic?.authority ? { authority: lic.authority } : {}), ...(lic?.address ? { address: lic.address } : {}) },
     patient: { name: String(c.patient_name ?? ''), ageBand: c.age_band, ...(c.health_id ? { healthId: String(c.health_id) } : {}),
@@ -204,6 +205,11 @@ ordersRouter.get('/api/doctor-authorisations/:authzId', requireAuth('doctor', 'r
 }));
 
 /** Public — behind the Order QR. Never returns the drug, tests, diagnosis or patient. */
+async function hospitalOf(did: string): Promise<{ hospital?: string }> {
+  const a = await one<{ org_name: string | null }>(`SELECT org_name FROM accounts WHERE did = $1 AND role = 'doctor' LIMIT 1`, [did]);
+  return a?.org_name ? { hospital: a.org_name } : {};
+}
+
 ordersRouter.get('/api/order-verify/:orderToken', ah(async (req, res) => {
   const o = await one<OrderRow>(`SELECT *, to_char(valid_until, 'YYYY-MM-DD') AS valid_until FROM orders WHERE verify_token_hash = $1`, [sha256Hex(String(req.params.orderToken))]);
   if (!o) {

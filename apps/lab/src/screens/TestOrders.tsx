@@ -68,7 +68,7 @@ export function TestOrders() {
               <Card title="Issue the signed report">
                 <div className="mt-stack">
                   <TextAreaField label="Result summary (goes on the signed report)" value={summary} onChange={(e) => setSummary(e.target.value)} error={errs.summary} placeholder="Hb 12.8 g/dL; WBC 7,200/µL — within normal range" />
-                  <label className="mt-field"><span className="mt-label">Full report PDF (optional, encrypted; only the patient gets the key)</span>
+                  <label className="mt-field"><span className="mt-label">Full report PDF — attach it so the patient and their doctor can open it (encrypted; only the patient holds the key)</span>
                     <input type="file" accept="application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
                     {errs.file && <span className="mt-error">{errs.file}</span>}
                   </label>

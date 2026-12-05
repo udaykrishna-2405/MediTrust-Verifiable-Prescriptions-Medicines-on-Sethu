@@ -3,7 +3,7 @@
  * Sessions are random bearer tokens; only their sha256 is stored.
  */
 import { Router, type NextFunction, type Request, type Response } from 'express';
-import { LoginSchema, RegisterPatientSchema, type AuthResult, type User } from '@meditrust/shared';
+import { LoginSchema, RegisterPatientSchema, UpdateOrganisationSchema, type AuthResult, type User } from '@meditrust/shared';
 import { one, q } from '../db';
 import { audit } from '../audit';
 import { sethu } from '../sethu';
@@ -106,6 +106,13 @@ authRouter.post('/api/auth/login', ah(async (req, res) => {
 }));
 
 authRouter.get('/api/auth/me', requireAuth(), ah(async (req, res) => { res.json(await toUser(req.account!)); }));
+
+/** A doctor's hospital or clinic. Printed on their prescriptions; organisations keep their licensed name. */
+authRouter.put('/api/auth/me/organisation', requireAuth('doctor'), ah(async (req, res) => {
+  const b = parse(UpdateOrganisationSchema, req.body);
+  const a = (await one<Account>('UPDATE accounts SET org_name = $2 WHERE id = $1 RETURNING *', [req.account!.id, b.orgName.trim()]))!;
+  res.json(await toUser(a));
+}));
 
 authRouter.post('/api/auth/logout', requireAuth(), ah(async (req, res) => {
   await q('DELETE FROM sessions WHERE token_hash = $1', [sha256Hex(req.headers.authorization!.slice(7).trim())]);

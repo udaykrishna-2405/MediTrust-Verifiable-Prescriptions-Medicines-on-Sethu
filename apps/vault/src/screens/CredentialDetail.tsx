@@ -38,6 +38,9 @@ export function CredentialDetail() {
           {pdf && <><ResultBanner status="verified" title="File matches the lab’s signature" /><iframe title="Lab report" src={pdf} style={{ width: '100%', height: 480, border: 0 }} /></>}
         </Card>
       )}
+      {k === 'report' && !c.report && (
+        <Card title="Report file"><p className="mt-hint">The lab did not attach a PDF to this report. The signed result summary below is the report. Ask the lab to re-issue it with the PDF if you need the full file.</p></Card>
+      )}
       {k !== 'order' && c.verifyUrl && (
         <Card title="Verify this record"><QrCode value={c.verifyUrl} caption="Your doctor or pharmacy can scan this to check it is genuine and not withdrawn." /></Card>
       )}

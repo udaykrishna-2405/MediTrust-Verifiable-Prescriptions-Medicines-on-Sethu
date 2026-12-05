@@ -250,7 +250,7 @@ comp("Invoice", O({"credentialId": S(), "invoiceNo": S(description="Short printa
     "A manufacturer's GST invoice to a pharmacy (T3 record_type = invoice), ready to print.")
 comp("PrescriptionPrint", O({"orderId": UUID, "credentialId": S(), "orderType": R("OrderType"), "issuedAt": DT, "validUntil": R("IsoDate"),
     "status": S(description="issued | partly_filled | used_up | expired | cancelled"), "contentHashShort": S(minLength=8, maxLength=8),
-    "doctor": O({"name": S(), "regNo": S(), "did": DID, "qualification?": S(), "specialty?": S(), "authority?": S(), "address?": S()}),
+    "doctor": O({"name": S(), "regNo": S(), "did": DID, "hospital?": S(), "qualification?": S(), "specialty?": S(), "authority?": S(), "address?": S()}),
     "patient": O({"name": S(), "ageBand": R("AgeBand"), "healthId?": S(), "weightKg?": N(description="kg")}),
     "diagnosis?": S(), "medicine?": O({"generic": S(), "strength?": S(), "form?": S(), "dosage?": S(), "quantityTotal?": I(), "maxPerFill?": I(), "schedule?": S()}),
     "tests?": A(S()), "testNotes?": S(), "given?": O({"fills": I(), "quantityLeft?": I()}),
@@ -268,6 +268,7 @@ comp("RecordVerifyResult", O({
     "details?": A(R("LabelValue"), description="What the printed page says, to compare against it"),
     "reportSha256?": R("Hex64")}),
     "Public check behind the Record QR on a lab report, receipt or invoice.")
+comp("UpdateOrganisation", O({"orgName": S(minLength=2, maxLength=120)}))
 comp("AuditVerify", O({"ok": B, "length": I(), "brokenAtSeq?": I()}))
 
 # ---------------- paths ----------------
@@ -282,6 +283,7 @@ op("get", "/api/health", "getHealth", "system", "Liveness and Sethu mode", publi
 op("post", "/api/auth/register", "registerPatient", "auth", "Patient sign-up — creates a DID and a health ID card", public=True, body="RegisterPatient", ok="201", resp="AuthResult", errs=("400", "409"))
 op("post", "/api/auth/login", "login", "auth", "Sign in with email and password (every role)", public=True, body="Login", resp="AuthResult", errs=("401", "429"))
 op("get", "/api/auth/me", "getMe", "auth", "Current user", resp="User", errs=("401",))
+op("put", "/api/auth/me/organisation", "updateMyOrganisation", "auth", "A doctor sets the hospital or clinic they practise at (shown on prescriptions)", body="UpdateOrganisation", resp="User", errs=("400", "403"))
 op("post", "/api/auth/logout", "logout", "auth", "End this session", ok="204")
 
 op("get", "/api/licences", "listLicences", "licences", "Regulator lists every licence it issued (T1)", query=(("licenceType", None),), resp=arr("Licence"))

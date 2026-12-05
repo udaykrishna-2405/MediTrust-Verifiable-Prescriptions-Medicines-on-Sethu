@@ -25,7 +25,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 const fixtures = JSON.parse(readFileSync(join(root, 'demo/fixtures.json'), 'utf8'));
 const PW: string = fixtures.defaultPassword;
 
-interface StaffFixture { role: string; email: string; displayName: string; didEnv: string; licence: (Record<string, string> & { licenceType: string; holderName: string }) | null }
+interface StaffFixture { role: string; email: string; displayName: string; didEnv: string; hospital?: string; licence: (Record<string, string> & { licenceType: string; holderName: string }) | null }
 
 export async function seed(opts: { reset?: boolean; quiet?: boolean } = {}): Promise<void> {
   const log = (m: string) => { if (!opts.quiet) console.log(m); };
@@ -80,7 +80,7 @@ export async function seed(opts: { reset?: boolean; quiet?: boolean } = {}): Pro
 
   // 3. Staff accounts
   for (const s of staff) {
-    const org = s.role === 'doctor' || s.role === 'regulator' ? null : (s.licence?.holderName ?? s.displayName.replace(/ Counter$| QA$/, ''));
+    const org = s.role === 'doctor' ? (s.hospital ?? null) : s.role === 'regulator' ? null : (s.licence?.holderName ?? s.displayName.replace(/ Counter$| QA$/, ''));
     await q(`INSERT INTO accounts (role, email_hash, password_hash, display_name, did, org_name) VALUES ($1,$2,$3,$4,$5,$6)`,
       [s.role, emailHash(s.email), hashPassword(PW), s.displayName, did(s.didEnv), s.role === 'regulator' ? 'TN Health Regulator' : org]);
   }
