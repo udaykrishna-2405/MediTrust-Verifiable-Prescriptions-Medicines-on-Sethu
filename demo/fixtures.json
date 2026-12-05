@@ -1,11 +1,11 @@
 {
   "version": "1.0.0",
-  "note": "Demo data for the seed script (npm run seed -w @meditrust/backend). Fictional people, firms and brands only. Health IDs are DEMO-HID numbers, never real ABHA numbers. All staff and patients use defaultPassword.",
+  "note": "Seed data for npm run seed -w @meditrust/backend. Fictional people, organisations and brands; health ID numbers are generated, never real ABHA numbers. All accounts use defaultPassword.",
   "staff": [
     {
       "role": "regulator",
       "email": "regulator@demo.meditrust",
-      "displayName": "TN Health Regulator (demo)",
+      "displayName": "TN Health Regulator",
       "didEnv": "DID_REGULATOR"
     },
     {
@@ -14,8 +14,8 @@
       "displayName": "Dr. Anitha Rao",
       "didEnv": "DID_DR_A",
       "licence": {
-        "issuedBy": "Health_Regulator_TN (demo regulator — DEMO-SEED)",
-        "registerSource": "DEMO-SEED",
+        "issuedBy": "Health_Regulator_TN",
+        "registerSource": "TN-HEALTH-REGISTER",
         "licenceType": "doctor",
         "holderName": "Anitha Rao",
         "licenceNo": "TNMC-104582",
@@ -34,8 +34,8 @@
       "displayName": "Dr. Bala Krishnan",
       "didEnv": "DID_DR_B",
       "licence": {
-        "issuedBy": "Health_Regulator_TN (demo regulator — DEMO-SEED)",
-        "registerSource": "DEMO-SEED",
+        "issuedBy": "Health_Regulator_TN",
+        "registerSource": "TN-HEALTH-REGISTER",
         "licenceType": "doctor",
         "holderName": "Bala Krishnan",
         "licenceNo": "TNMC-087311",
@@ -46,7 +46,6 @@
         "address": "3 Gandhi Nagar 2nd Main Road, Adyar, Chennai 600020"
       },
       "issuer": null,
-      "note": "Holder only (no issuer slot). Used to show that a suspended doctor cannot order.",
       "hospital": "Gandhi Nagar Multispeciality Clinic, Chennai"
     },
     {
@@ -55,8 +54,8 @@
       "displayName": "Apex Diagnostics",
       "didEnv": "DID_LAB",
       "licence": {
-        "issuedBy": "Health_Regulator_TN (demo regulator — DEMO-SEED)",
-        "registerSource": "DEMO-SEED",
+        "issuedBy": "Health_Regulator_TN",
+        "registerSource": "TN-HEALTH-REGISTER",
         "licenceType": "lab",
         "holderName": "Apex Diagnostics",
         "licenceNo": "NABL-MC-4471",
@@ -74,8 +73,8 @@
       "displayName": "Pharmacy X Counter",
       "didEnv": "DID_PHARMACY_X",
       "licence": {
-        "issuedBy": "Health_Regulator_TN (demo regulator — DEMO-SEED)",
-        "registerSource": "DEMO-SEED",
+        "issuedBy": "Health_Regulator_TN",
+        "registerSource": "TN-HEALTH-REGISTER",
         "licenceType": "pharmacy",
         "holderName": "Pharmacy X",
         "licenceNo": "TN-CHN-20B-55321",
@@ -91,8 +90,7 @@
       "email": "counter@pharmacyy.demo",
       "displayName": "Pharmacy Y Counter",
       "didEnv": "DID_PHARMACY_Y",
-      "licence": null,
-      "note": "Never licensed: the vault shows 'not licensed' and refuses to share."
+      "licence": null
     },
     {
       "role": "manufacturer",
@@ -100,8 +98,8 @@
       "displayName": "PharmaCo QA",
       "didEnv": "DID_PHARMACO",
       "licence": {
-        "issuedBy": "Health_Regulator_TN (demo regulator — DEMO-SEED)",
-        "registerSource": "DEMO-SEED",
+        "issuedBy": "Health_Regulator_TN",
+        "registerSource": "TN-HEALTH-REGISTER",
         "licenceType": "manufacturer",
         "holderName": "PharmaCo Ltd",
         "licenceNo": "TN/25/1234",
@@ -258,66 +256,6 @@
       "to": "Pharmacy X",
       "quantity": 10,
       "unitPrice": "85.00"
-    }
-  ],
-  "demoStatusChanges": [
-    {
-      "step": "6",
-      "action": "suspend",
-      "issuer": "Health_Regulator_TN (demo regulator)",
-      "credential": "Licence of Dr. B (T1)",
-      "reasonCode": "under_inquiry",
-      "reasonText": "Under council inquiry (demo)",
-      "then": "Dr. B's new order is blocked (LICENCE_INACTIVE); reinstate after the demo"
-    },
-    {
-      "step": "7",
-      "action": "recall",
-      "issuer": "PharmaCo",
-      "credential": "Batch PX22 credentials (T4)",
-      "reasonCode": "quality_recall",
-      "reasonText": "Failed stability test; stop use immediately",
-      "then": "Counter blocks PX22 packs; Asha's vault alerts her because her receipt lists PX22"
-    },
-    {
-      "step": "extra",
-      "action": "recall",
-      "issuer": "PharmaCo",
-      "credential": "Batch SR13 credentials (T4)",
-      "reasonCode": "formulation_discontinued",
-      "reasonText": "Old composition v1-2024 replaced by v2-2026; return stock"
-    }
-  ],
-  "demoAttacks": [
-    {
-      "step": "1",
-      "attack": "Impostor shows a copy of Dr. A's Doctor Identity QR",
-      "expected": "Amber until Confirm in person; real Dr. A's app shows the match code and the doctor must approve it"
-    },
-    {
-      "step": "2",
-      "attack": "Insider changes the dose after Dr. A approved the draft",
-      "expected": "AUTHORISATION_MISMATCH; nothing issued"
-    },
-    {
-      "step": "3",
-      "attack": "Photocopy of the order slip used at a second pharmacy after all 10 tablets were given",
-      "expected": "Used up — the order was revoked on Sethu when the counter reached 0"
-    },
-    {
-      "step": "3",
-      "attack": "Patient shows the order to unlicensed Pharmacy Y",
-      "expected": "Vault shows 'not licensed' and does not share"
-    },
-    {
-      "step": "4",
-      "attack": "Edited lab report PDF",
-      "expected": "Doctor's verification fails: only the signed test_report credential counts"
-    },
-    {
-      "step": "5",
-      "attack": "Copied pack QR scanned after the genuine sale",
-      "expected": "Already sold elsewhere + clone alert"
     }
   ]
 }
